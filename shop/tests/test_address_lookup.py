@@ -36,12 +36,23 @@ class TestAddressLookup(IntegrationTestCase):
 		self.assertEqual(reply["attribution"], "Addresses © OpenStreetMap contributors")
 		self.assertEqual(
 			reply["suggestions"],
-			[{"id": "12 Queen Street|Auckland", "label": "12 Queen Street", "detail": "Auckland", "address": ADDRESS}],
+			[
+				{
+					"id": "12 Queen Street|Auckland",
+					"label": "12 Queen Street",
+					"detail": "Auckland",
+					"address": ADDRESS,
+				}
+			],
 		)
 		self.assertEqual(address_lookup.status()["service"], "Photon")
 
 	def test_suggestions_that_need_their_address_looked_up(self):
-		result = {"label": "12 Queen Street", "description": "Auckland", "value": json.dumps({"place_id": "p1"})}
+		result = {
+			"label": "12 Queen Street",
+			"description": "Auckland",
+			"value": json.dumps({"place_id": "p1"}),
+		}
 		with (
 			patch(f"{GEOLOCATION}.autocomplete", return_value=[result]),
 			patch(f"{GEOLOCATION}.get_address", return_value=ADDRESS) as get_address,
@@ -49,9 +60,19 @@ class TestAddressLookup(IntegrationTestCase):
 			reply = address_lookup.suggest("12 Queen", session="s1")
 			found = address_lookup.address("p1", session="s1")
 
-		self.assertEqual(reply["suggestions"], [{"id": "p1", "label": "12 Queen Street", "detail": "Auckland"}])
+		self.assertEqual(
+			reply["suggestions"], [{"id": "p1", "label": "12 Queen Street", "detail": "Auckland"}]
+		)
 		get_address.assert_called_once_with("p1", session_token="s1")
 		self.assertEqual(found, ADDRESS)
+
+	def test_a_failing_provider_suggests_nothing(self):
+		with patch(
+			f"{GEOLOCATION}.autocomplete", side_effect=frappe.ValidationError("Address autocomplete failed")
+		):
+			reply = address_lookup.suggest("12 Queen")
+
+		self.assertEqual(reply["suggestions"], [])
 
 	def test_short_text_asks_nothing(self):
 		with patch(f"{GEOLOCATION}.autocomplete") as autocomplete:

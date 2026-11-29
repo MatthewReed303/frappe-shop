@@ -4,7 +4,6 @@ Geolocation Settings. These endpoints let shoppers who aren't signed in use it, 
 import json
 
 import frappe
-import requests
 from frappe.integrations.doctype.geolocation_settings import geolocation_settings
 from frappe.rate_limiter import rate_limit
 
@@ -32,13 +31,17 @@ def suggest(text: str, country: str | None = None, session: str | None = None) -
 
 	try:
 		results = geolocation_settings.autocomplete(text, country=country, session_token=session)
-	except requests.RequestException:
+	except frappe.ValidationError:
 		return reply
 
 	for result in results:
 		value = json.loads(result["value"])
 		detail = result.get("description") or ""
-		suggestion = {"id": value.get("place_id") or f"{result['label']}|{detail}", "label": result["label"], "detail": detail}
+		suggestion = {
+			"id": value.get("place_id") or f"{result['label']}|{detail}",
+			"label": result["label"],
+			"detail": detail,
+		}
 		if not value.get("place_id"):
 			suggestion["address"] = value
 		reply["suggestions"].append(suggestion)
@@ -48,10 +51,7 @@ def suggest(text: str, country: str | None = None, session: str | None = None) -
 @frappe.whitelist(allow_guest=True)
 @rate_limit(limit=30, seconds=60)
 def address(id: str, session: str | None = None) -> dict:
-	try:
-		return geolocation_settings.get_address(id, session_token=session)
-	except requests.RequestException:
-		frappe.throw(frappe._("The address couldn't be looked up just now. Please type it in."))
+	return geolocation_settings.get_address(id, session_token=session)
 
 
 def status() -> dict:
