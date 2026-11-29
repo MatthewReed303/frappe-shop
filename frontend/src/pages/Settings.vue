@@ -958,24 +958,20 @@
 				title="Address lookup"
 				description="Suggests addresses as customers type one at checkout, in their account and on trade applications."
 			>
-				<template v-if="data.address_lookup?.installed" #header-action>
+				<template v-if="data.address_lookup" #header-action>
 					<Button @click="openLookupSettings">
 						<template #prefix><LucideExternalLink class="size-3.5" /></template>
 						Set up in Desk
 					</Button>
 				</template>
 				<p class="max-w-2xl text-p-sm text-ink-gray-6">
-					<template v-if="!data.address_lookup?.installed">
-						No app on this site looks addresses up. ERPNext Shipping does, with Photon (OpenStreetMap, free) or
-						Google Places.
-					</template>
-					<template v-else-if="data.address_lookup.enabled">
-						{{ data.address_lookup.service }} suggests addresses here and in Desk's Address forms. The service is
-						chosen in Address Lookup Settings.
+					<template v-if="data.address_lookup?.enabled">
+						{{ data.address_lookup.service }} suggests addresses here and in Desk's Address forms. The provider is
+						chosen in Geolocation Settings.
 					</template>
 					<template v-else>
-						Off. Choose Photon (OpenStreetMap, free) or Google Places in Address Lookup Settings, and addresses are
-						suggested here and in Desk's Address forms.
+						Off. Turn on address autocompletion in Geolocation Settings and choose a provider, such as Photon
+						(OpenStreetMap, free) or Google Places, and addresses are suggested here and in Desk's Address forms.
 					</template>
 				</p>
 				<UiPicker

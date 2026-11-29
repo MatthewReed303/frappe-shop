@@ -1,39 +1,63 @@
-"""Addresses suggested in the storefront's address forms. The lookup belongs to another app (ERPNext
-Shipping), registered in the `shop_address_lookup` hook as a module with:
+"""Addresses suggested in the storefront's address forms, from the provider chosen in Frappe's
+Geolocation Settings. These endpoints let shoppers who aren't signed in use it, limited per visitor."""
 
-	suggestions(text, country, session) -> {"enabled", "suggestions": [{id, label, detail, address?}], "attribution"}
-	details(id, session) -> {address_line1, address_line2, city, state, pincode, country}
-	status() -> {"enabled", "service", "settings_url"}
-
-These endpoints let shoppers who aren't signed in use it, limited per visitor."""
+import json
 
 import frappe
+import requests
+from frappe.integrations.doctype.geolocation_settings import geolocation_settings
 from frappe.rate_limiter import rate_limit
+
+MIN_TEXT = 3
+ATTRIBUTION = {
+	"Photon": "Addresses © OpenStreetMap contributors",
+	"Nomatim": "Addresses © OpenStreetMap contributors",
+	"Geoapify": "Powered by Geoapify",
+	"HERE": "Addresses © HERE",
+	"Google Places": "Powered by Google",
+}
 
 
 @frappe.whitelist(allow_guest=True)
 @rate_limit(limit=90, seconds=60)
 def suggest(text: str, country: str | None = None, session: str | None = None) -> dict:
-	lookup = provider()
-	if not lookup:
+	settings = frappe.get_cached_doc("Geolocation Settings")
+	if not settings.enable_address_autocompletion:
 		return {"enabled": False, "suggestions": []}
-	return lookup.suggestions(text, country, session)
+
+	reply = {"enabled": True, "suggestions": [], "attribution": ATTRIBUTION.get(settings.provider)}
+	text = (text or "").strip()[:200]
+	if len(text) < MIN_TEXT:
+		return reply
+
+	try:
+		results = geolocation_settings.autocomplete(text, country=country, session_token=session)
+	except requests.RequestException:
+		return reply
+
+	for result in results:
+		value = json.loads(result["value"])
+		detail = result.get("description") or ""
+		suggestion = {"id": value.get("place_id") or f"{result['label']}|{detail}", "label": result["label"], "detail": detail}
+		if not value.get("place_id"):
+			suggestion["address"] = value
+		reply["suggestions"].append(suggestion)
+	return reply
 
 
 @frappe.whitelist(allow_guest=True)
 @rate_limit(limit=30, seconds=60)
 def address(id: str, session: str | None = None) -> dict:
-	lookup = provider()
-	if not lookup:
-		frappe.throw(frappe._("No address lookup is installed"))
-	return lookup.details(id, session)
+	try:
+		return geolocation_settings.get_address(id, session_token=session)
+	except requests.RequestException:
+		frappe.throw(frappe._("The address couldn't be looked up just now. Please type it in."))
 
 
 def status() -> dict:
-	lookup = provider()
-	return {"installed": bool(lookup), **(lookup.status() if lookup else {"enabled": False})}
-
-
-def provider():
-	modules = frappe.get_hooks("shop_address_lookup")
-	return frappe.get_module(modules[-1]) if modules else None
+	settings = frappe.get_cached_doc("Geolocation Settings")
+	return {
+		"enabled": bool(settings.enable_address_autocompletion and settings.provider),
+		"service": settings.provider,
+		"settings_url": "/app/geolocation-settings",
+	}

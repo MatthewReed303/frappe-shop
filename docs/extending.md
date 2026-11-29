@@ -73,17 +73,9 @@ shop_themes = [{"group": "acme", "title": "Acme", "description": "...", "order":
 
 ## Address lookup
 
-An app that looks addresses up (such as ERPNext Shipping's Address Lookup Settings) registers a
-module, and the storefront's address forms suggest addresses from it:
-
-```python
-shop_address_lookup = ["my_app.address_lookup"]
-```
-
-The module has `suggestions(text, country, session)`, returning
-`{"enabled", "suggestions": [{"id", "label", "detail", "address"?}], "attribution"}`,
-`details(id, session)` for a suggestion without its address, and `status()`. Shop calls them
-through its own guest endpoints, which limit each visitor.
+The storefront's address forms suggest addresses from the provider chosen in Frappe's
+Geolocation Settings (Photon, Google Places, Geoapify, Nominatim or HERE). Shop calls Frappe's
+`autocomplete` and `get_address` through its own guest endpoints, which limit each visitor.
 
 ## Payment links
 
