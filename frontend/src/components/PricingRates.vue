@@ -101,9 +101,12 @@
 							:options="[
 								{ label: '% off', value: 'discount' },
 								{ label: 'Fixed price', value: 'price' },
+								{ label: 'No discount', value: 'none' },
 							]"
 						/>
+						<span v-if="tier.kind === 'none'" />
 						<FormControl
+							v-else
 							v-model.number="tier.value"
 							type="number"
 							:min="0"
@@ -142,7 +145,7 @@ import LucideX from '~icons/lucide/x'
 
 interface Tier {
 	name?: string
-	kind: 'discount' | 'price'
+	kind: 'discount' | 'price' | 'none'
 	value: number
 	label?: string
 	from_qty: number

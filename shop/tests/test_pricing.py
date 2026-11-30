@@ -118,6 +118,16 @@ class TestRates(IntegrationTestCase):
 		self.save("customer", "Item Group", HARDWARE, (1, "discount", 20), customer=self.alpha)
 		self.assertEqual(self.price(TOOL, self.alpha), 80)
 
+	def test_no_discount_keeps_a_product_out_of_a_wider_rate(self):
+		self.save("trade", "Item Group", HARDWARE, (1, "discount", 15))
+		self.save("trade", "Product", TOOL, (1, "none", 0))
+		self.assertEqual((self.price(TOOL, self.beta), self.price(BOLT, self.beta)), (100, 85))
+		self.save("everyone", "Item Group", HARDWARE, (1, "discount", 5))
+		self.save("everyone", "Product", BOLT, (1, "none", 0))
+		self.assertEqual((self.price(BOLT, self.retail), self.price(TOOL, self.retail)), (100, 95))
+		tiers = pricing_api.get_rates("trade")["rates"]
+		self.assertIn(("none", "No discount"), [(t["kind"], t["label"]) for row in tiers for t in row["tiers"]])
+
 	def test_quantity_breaks(self):
 		self.save("trade", "Product", TOOL, (1, "price", 70), (10, "price", 60), (50, "discount", 50))
 		self.assertEqual(

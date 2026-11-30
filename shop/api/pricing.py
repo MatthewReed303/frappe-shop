@@ -15,7 +15,8 @@ from frappe.utils import cint, cstr, flt, fmt_money
 from shop.api import only_managers
 from shop.api.trade import trade_group
 
-DISCOUNT, PRICE = "discount", "price"
+# NONE is no discount, so a product or inner Item Group keeps its price when a wider rate applies
+DISCOUNT, PRICE, NONE = "discount", "price", "none"
 ITEM_GROUP, PRODUCT = "Item Group", "Product"
 # priority bands: everyone 1-6, trade accounts 7-12, a customer 13-18; within a band an Item Group
 # by its depth (5 and deeper alike), a product above any Item Group
@@ -187,6 +188,8 @@ def describe(rule) -> dict:
 	else:
 		kind, value = DISCOUNT, flt(rule.discount_percentage)
 		label = _("{0}% off").format(f"{value:g}")
+		if not value:
+			kind, label = NONE, _("No discount")
 	return {
 		"name": rule.name,
 		"kind": kind,
@@ -276,8 +279,10 @@ def clean_tiers(tiers: list[dict]) -> list[frappe._dict]:
 			frappe.throw(_("A discount is a percentage between 0 and 100"))
 		if tier.kind == PRICE and value <= 0:
 			frappe.throw(_("A price must be more than nothing"))
-		if tier.kind not in (DISCOUNT, PRICE):
-			frappe.throw(_("Choose percent off or a price"))
+		if tier.kind not in (DISCOUNT, PRICE, NONE):
+			frappe.throw(_("Choose percent off, a price or no discount"))
+		if tier.kind == NONE:
+			tier.kind, value = DISCOUNT, 0
 		cleaned.append(frappe._dict(min_qty=start, kind=tier.kind, value=value))
 	return sorted(cleaned, key=lambda tier: tier.min_qty)
 
