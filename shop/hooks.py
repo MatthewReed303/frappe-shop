@@ -37,7 +37,11 @@ doc_events = {
 	"Customer": {
 		"on_update": ["shop.storefront.statements.sync_customer", "shop.storefront.pricing.forget_rates"],
 	},
-	"Sales Order": {"before_insert": "shop.storefront.payment.forget_checkout_on_amend"},
+	"Sales Order": {
+		"before_insert": "shop.storefront.payment.forget_checkout_on_amend",
+		"before_save": "shop.storefront.terms.fill_text",
+	},
+	"Quotation": {"before_save": "shop.storefront.terms.fill_text"},
 	# prices worked out earlier in the request are worked out again
 	"Item Price": {
 		"on_update": "shop.storefront.pricing.forget_rates",

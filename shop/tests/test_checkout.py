@@ -33,6 +33,26 @@ class TestCheckout(IntegrationTestCase):
 		customer = frappe.db.get_value("Customer", sales_order.customer, "customer_name")
 		self.assertEqual(customer, "Jane Doe")
 
+	def test_the_order_carries_the_stores_terms_text(self):
+		name = "Shop Test Terms"
+		if not frappe.db.exists("Terms and Conditions", name):
+			frappe.get_doc(
+				{
+					"doctype": "Terms and Conditions",
+					"title": name,
+					"selling": 1,
+					"terms": "<p>Sold to {{ customer_name }} under our terms.</p>",
+				}
+			).insert(ignore_permissions=True)
+		cart.add_item("SHOP-DEMO-003")
+		with patch("shop.storefront.terms.record", return_value=name):
+			result = checkout.place_order(customer=BUYER, address=ADDRESS, payment_method="cod")
+		order = frappe.get_doc("Sales Order", result["sales_order"])
+		self.assertEqual(order.tc_name, name)
+		# the text is on the submitted order, so its prints and the documents made from it show it
+		self.assertIn("Sold to Jane Doe under our terms.", order.terms)
+		self.assertIn("Sold to Jane Doe under our terms.", frappe.get_print("Sales Order", order.name, doc=order))
+
 	def test_the_buyers_po_number_and_note_go_on_the_order(self):
 		cart.add_item("SHOP-DEMO-003")
 		result = checkout.place_order(

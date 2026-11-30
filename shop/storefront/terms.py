@@ -62,9 +62,21 @@ def text(doc=None) -> str:
 
 
 def apply_to(doc) -> None:
-	"""Pick the store's terms on a quotation or order, as choosing them in the desk would.
-	ERPNext fills in the text from the record when the document is saved."""
+	"""Pick the store's terms on a quotation or order, as choosing them in the desk would: the record
+	and its text, rendered against the document. Documents made from it copy the text, and their
+	prints show it (ERPNext fills missing terms in on drafts only). The text is filled in on save
+	(fill_text), once the document knows its customer."""
 	name = record()
 	if name and doc.meta.has_field("tc_name"):
 		doc.tc_name = name
 		doc.terms = None
+
+
+def fill_text(doc, method=None) -> None:
+	"""Before a quotation or order with the store's terms is saved: their text, rendered against it."""
+	if not doc.get("tc_name") or doc.get("terms") or doc.tc_name != record():
+		return
+	from shop.storefront.checkout import elevated
+
+	with elevated():
+		doc.set_missing_terms()
