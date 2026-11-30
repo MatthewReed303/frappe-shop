@@ -1322,6 +1322,7 @@ def search_form(refs):
 def products_blocks(refs):
 	header = named_section("Section · Listing Header", 
 		[
+			breadcrumbs(refs),
 			block(
 				"div",
 				styles={
@@ -1417,33 +1418,6 @@ def no_results(refs):
 		children=[
 			block("p", text="No products match these filters.", styles={"fontSize": "15px", "fontWeight": "500", "height": "fit-content", "width": "fit-content"}),
 			block("a", text="Clear filters", attrs={"href": "#"}, visibilityCondition={"key": "clear_url", "comesFrom": "dataScript"}, styles={"color": refs["ink"], "fontSize": "13px", "height": "fit-content", "textDecoration": "underline", "width": "fit-content"}, dynamicValues=[dv("clear_url", "href", "attribute")]),
-		],
-	)
-
-
-def breadcrumb(refs, trail_key):
-	crumb = {
-		"color": refs["muted"],
-		"fontSize": "12px",
-		"height": "fit-content",
-		"textDecoration": "none",
-		"width": "fit-content",
-	}
-	return block(
-		"div",
-		name="Breadcrumb",
-		styles={"alignItems": "center", "display": "flex", "flexDirection": "row", "gap": "8px", "width": "100%"},
-		children=[
-			block("a", text="Home", attrs={"href": "/"}, styles=dict(crumb)),
-			block("span", text="/", styles=dict(crumb)),
-			block("a", text="Products", attrs={"href": "/products"}, styles=dict(crumb)),
-			block("span", text="/", styles=dict(crumb)),
-			block(
-				"span",
-				text="Product",
-				styles={**crumb, "color": refs["ink"], "fontWeight": "500"},
-				dynamicValues=[dv(trail_key, "innerHTML")],
-			),
 		],
 	)
 
@@ -2392,7 +2366,7 @@ def apparel_band(refs):
 
 def product_blocks(refs):
 	below = THEME.product_description == "below"
-	crumbs = named_section("Section · Breadcrumb", [breadcrumb(refs, "product.product_name")], styles={"padding": "24px 40px 0"})
+	crumbs = named_section("Section · Breadcrumb", [breadcrumbs(refs, size="12px")], styles={"padding": "24px 40px 0"})
 	gallery = pdp_gallery(refs)
 	if below:
 		# the images stay in view beside the buy box while it scrolls

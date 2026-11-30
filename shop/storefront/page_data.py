@@ -27,7 +27,25 @@ LIST_PARAMS = ("search", "sort", "price", "stock", "per_page", "view", "collecti
 @frappe.whitelist(allow_guest=True)
 def listing() -> dict:
 	"""Every published product, narrowed by what the shopper picked."""
-	return {**browse(title=_("All Products")), **page_meta(_("All Products"))}
+	return {
+		"breadcrumbs": breadcrumbs([], _("All Products"), with_listing=False),
+		**browse(title=_("All Products")),
+		**page_meta(_("All Products")),
+	}
+
+
+def breadcrumbs(trail: list, current: str, with_listing: bool = True) -> list[dict]:
+	"""Where a page sits in the store: the store's home, All Products and the collections above it as
+	links, then the page itself."""
+	crumbs = [{"title": _("Store"), "route": store_url("")}]
+	if with_listing:
+		crumbs.append({"title": _("All Products"), "route": store_url("products")})
+	crumbs += [{"title": row.title, "route": store_url(f"collection/{row.slug}")} for row in trail]
+	crumbs.append({"title": current, "route": None})
+	for index, crumb in enumerate(crumbs):
+		crumb["separator"] = index > 0
+		crumb["current"] = not crumb["route"]
+	return crumbs
 
 
 @frappe.whitelist(allow_guest=True)
@@ -41,8 +59,7 @@ def collection_page() -> dict:
 	trail = catalog.ancestors(tree, row.name)
 	return {
 		"collection": {key: row.get(key) for key in ("title", "slug", "description", "image")},
-		"breadcrumbs": [{"title": r.title, "route": store_url(f"collection/{r.slug}")} for r in trail]
-		or None,
+		"breadcrumbs": breadcrumbs(trail, row.title),
 		"sub_collections": catalog.get_collections(parent=row.name) or None,
 		**browse(title=row.title, description=row.description, collection=row),
 		**page_meta(row.title, row.description, row.image),
@@ -364,6 +381,7 @@ def product_page() -> dict:
 	detail["structured_data"] = structured_data(detail)
 	return {
 		"store": store_details(),
+		"breadcrumbs": breadcrumbs(catalog.home_collection(detail["name"]), detail["product_name"]),
 		"product": detail,
 		"related_products": related_products(detail),
 		"reviews": reviews.get_reviews(detail["name"], limit=6),
@@ -704,7 +722,7 @@ def quote_page() -> dict:
 	form = frappe.form_dict
 	try:
 		quote = quotes.quote_summary(form.get("quote_id"), form.get("token"))
-	except (frappe.PermissionError, frappe.DoesNotExistError):
+	except frappe.PermissionError, frappe.DoesNotExistError:
 		frappe.clear_messages()
 		quote = None
 	return {

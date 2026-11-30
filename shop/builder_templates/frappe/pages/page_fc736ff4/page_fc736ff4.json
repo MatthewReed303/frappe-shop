@@ -132,7 +132,9 @@
      "blockName": "Section · Collection Header",
      "children": [
       {
-       "attributes": {},
+       "attributes": {
+        "aria-label": "Breadcrumb"
+       },
        "baseStyles": {
         "display": "flex",
         "flexWrap": "wrap",
@@ -152,6 +154,25 @@
          "blockId": "f04e988595",
          "children": [
           {
+           "attributes": {},
+           "baseStyles": {
+            "color": "var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A)",
+            "fontSize": "13px"
+           },
+           "blockId": "292dfeb3dd",
+           "children": [],
+           "classes": [],
+           "customAttributes": {},
+           "element": "span",
+           "innerHTML": "›",
+           "mobileStyles": {},
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "separator"
+           }
+          },
+          {
            "attributes": {
             "href": "#"
            },
@@ -160,7 +181,7 @@
             "fontSize": "13px",
             "textDecoration": "none"
            },
-           "blockId": "292dfeb3dd",
+           "blockId": "25a3d0a6e0",
            "children": [],
            "classes": [],
            "customAttributes": {},
@@ -179,24 +200,43 @@
             }
            ],
            "element": "a",
-           "innerHTML": "Collection",
+           "innerHTML": "Page",
            "mobileStyles": {},
-           "tabletStyles": {}
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "route"
+           }
           },
           {
-           "attributes": {},
-           "baseStyles": {
-            "color": "var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A)",
-            "fontSize": "13px"
+           "attributes": {
+            "aria-current": "page"
            },
-           "blockId": "25a3d0a6e0",
+           "baseStyles": {
+            "color": "var(--f32b020d-8d73-41c1-9d55-30c9ee4d15fc, #18181B)",
+            "fontSize": "13px",
+            "fontWeight": "500"
+           },
+           "blockId": "a1a3c91c78",
            "children": [],
            "classes": [],
            "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "title",
+             "property": "innerHTML",
+             "type": "key"
+            }
+           ],
            "element": "span",
-           "innerHTML": "›",
+           "innerHTML": "Page",
            "mobileStyles": {},
-           "tabletStyles": {}
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "current"
+           }
           }
          ],
          "classes": [],
@@ -212,7 +252,7 @@
         "comesFrom": "dataScript",
         "key": "breadcrumbs"
        },
-       "element": "div",
+       "element": "nav",
        "isRepeaterBlock": true,
        "mobileStyles": {},
        "tabletStyles": {},
@@ -1754,7 +1794,7 @@
  "idx": 0,
  "is_standard": 0,
  "is_template": 1,
- "modified": "2026-11-10 10:28:27.632553",
+ "modified": "2026-11-30 08:40:29.202231",
  "modified_by": "Administrator",
  "name": "page-fc736ff4",
  "owner": "Administrator",

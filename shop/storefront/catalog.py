@@ -281,6 +281,17 @@ def with_descendants(tree: dict, row) -> list:
 	return [row, *[d for child in children(tree, row.name) for d in with_descendants(tree, child)]]
 
 
+def home_collection(product: str) -> list:
+	"""The published collections a product sits in, outermost first, down to the most specific one
+	that holds it; empty when none does."""
+	tree = published_collections()
+	holding = [row for row in tree.values() if product in members([row])]
+	if not holding:
+		return []
+	deepest = max(holding, key=lambda row: row.level)
+	return [*ancestors(tree, deepest.name), deepest]
+
+
 def ancestors(tree: dict, name: str) -> list:
 	"""The collections a collection is inside, outermost first."""
 	trail, parent = [], tree[name].parent_collection

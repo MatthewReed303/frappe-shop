@@ -139,10 +139,7 @@
       {
        "attributes": {},
        "baseStyles": {
-        "alignItems": "center",
         "display": "flex",
-        "flexDirection": "row",
-        "gap": "8px",
         "padding": "20px 4px 0",
         "width": "100%"
        },
@@ -151,125 +148,147 @@
        "children": [
         {
          "attributes": {
-          "href": "/"
+          "aria-label": "Breadcrumb"
          },
          "baseStyles": {
-          "color": "var(--e1b35a3c-0189-43b5-9e2c-e295cc81f525, #8A8A8F)",
-          "fontFamily": "DM Mono",
-          "fontSize": "10px",
-          "fontWeight": "400",
-          "height": "fit-content",
-          "letterSpacing": "0.14em",
-          "textDecoration": "none",
-          "textTransform": "uppercase",
-          "width": "fit-content"
+          "display": "flex",
+          "flexWrap": "wrap",
+          "gap": "6px",
+          "width": "100%"
          },
          "blockId": "f7c82afc41",
-         "children": [],
-         "classes": [],
-         "customAttributes": {},
-         "element": "a",
-         "innerHTML": "Home",
-         "mobileStyles": {},
-         "tabletStyles": {}
-        },
-        {
-         "attributes": {},
-         "baseStyles": {
-          "color": "var(--e1b35a3c-0189-43b5-9e2c-e295cc81f525, #8A8A8F)",
-          "fontFamily": "DM Mono",
-          "fontSize": "10px",
-          "fontWeight": "400",
-          "height": "fit-content",
-          "letterSpacing": "0.14em",
-          "textDecoration": "none",
-          "textTransform": "uppercase",
-          "width": "fit-content"
-         },
-         "blockId": "8c1924d94a",
-         "children": [],
-         "classes": [],
-         "customAttributes": {},
-         "element": "span",
-         "innerHTML": "/",
-         "mobileStyles": {},
-         "tabletStyles": {}
-        },
-        {
-         "attributes": {
-          "href": "/products"
-         },
-         "baseStyles": {
-          "color": "var(--e1b35a3c-0189-43b5-9e2c-e295cc81f525, #8A8A8F)",
-          "fontFamily": "DM Mono",
-          "fontSize": "10px",
-          "fontWeight": "400",
-          "height": "fit-content",
-          "letterSpacing": "0.14em",
-          "textDecoration": "none",
-          "textTransform": "uppercase",
-          "width": "fit-content"
-         },
-         "blockId": "57f935acad",
-         "children": [],
-         "classes": [],
-         "customAttributes": {},
-         "element": "a",
-         "innerHTML": "Products",
-         "mobileStyles": {},
-         "tabletStyles": {}
-        },
-        {
-         "attributes": {},
-         "baseStyles": {
-          "color": "var(--e1b35a3c-0189-43b5-9e2c-e295cc81f525, #8A8A8F)",
-          "fontFamily": "DM Mono",
-          "fontSize": "10px",
-          "fontWeight": "400",
-          "height": "fit-content",
-          "letterSpacing": "0.14em",
-          "textDecoration": "none",
-          "textTransform": "uppercase",
-          "width": "fit-content"
-         },
-         "blockId": "1e767737c9",
-         "children": [],
-         "classes": [],
-         "customAttributes": {},
-         "element": "span",
-         "innerHTML": "/",
-         "mobileStyles": {},
-         "tabletStyles": {}
-        },
-        {
-         "attributes": {},
-         "baseStyles": {
-          "color": "var(--6a70d365-ff72-446b-b3ce-e700d422c404, #0B0B0C)",
-          "fontFamily": "DM Mono",
-          "fontSize": "10px",
-          "fontWeight": "400",
-          "height": "fit-content",
-          "letterSpacing": "0.14em",
-          "textDecoration": "none",
-          "textTransform": "uppercase",
-          "width": "fit-content"
-         },
-         "blockId": "7ed2efc2a8",
-         "children": [],
-         "classes": [],
-         "customAttributes": {},
-         "dynamicValues": [
+         "blockName": "Breadcrumbs",
+         "children": [
           {
-           "comesFrom": "dataScript",
-           "key": "product.product_name",
-           "property": "innerHTML",
-           "type": "key"
+           "attributes": {},
+           "baseStyles": {
+            "alignItems": "center",
+            "display": "flex",
+            "gap": "6px"
+           },
+           "blockId": "e0340a7978",
+           "children": [
+            {
+             "attributes": {},
+             "baseStyles": {
+              "color": "var(--e1b35a3c-0189-43b5-9e2c-e295cc81f525, #8A8A8F)",
+              "fontFamily": "DM Mono",
+              "fontSize": "10px",
+              "fontWeight": "400",
+              "letterSpacing": "0.14em",
+              "textTransform": "uppercase",
+              "width": "fit-content"
+             },
+             "blockId": "c9e8846577",
+             "children": [],
+             "classes": [],
+             "customAttributes": {},
+             "element": "span",
+             "innerHTML": "›",
+             "mobileStyles": {},
+             "tabletStyles": {},
+             "visibilityCondition": {
+              "comesFrom": "dataScript",
+              "key": "separator"
+             }
+            },
+            {
+             "attributes": {
+              "href": "#"
+             },
+             "baseStyles": {
+              "color": "var(--e1b35a3c-0189-43b5-9e2c-e295cc81f525, #8A8A8F)",
+              "fontFamily": "DM Mono",
+              "fontSize": "10px",
+              "fontWeight": "400",
+              "letterSpacing": "0.14em",
+              "textDecoration": "none",
+              "textTransform": "uppercase",
+              "width": "fit-content"
+             },
+             "blockId": "4497b078dc",
+             "children": [],
+             "classes": [],
+             "customAttributes": {},
+             "dynamicValues": [
+              {
+               "comesFrom": "dataScript",
+               "key": "title",
+               "property": "innerHTML",
+               "type": "key"
+              },
+              {
+               "comesFrom": "dataScript",
+               "key": "route",
+               "property": "href",
+               "type": "attribute"
+              }
+             ],
+             "element": "a",
+             "innerHTML": "Page",
+             "mobileStyles": {},
+             "tabletStyles": {},
+             "visibilityCondition": {
+              "comesFrom": "dataScript",
+              "key": "route"
+             }
+            },
+            {
+             "attributes": {
+              "aria-current": "page"
+             },
+             "baseStyles": {
+              "color": "var(--6a70d365-ff72-446b-b3ce-e700d422c404, #0B0B0C)",
+              "fontFamily": "DM Mono",
+              "fontSize": "10px",
+              "fontWeight": "500",
+              "letterSpacing": "0.14em",
+              "textTransform": "uppercase",
+              "width": "fit-content"
+             },
+             "blockId": "203d8ba964",
+             "children": [],
+             "classes": [],
+             "customAttributes": {},
+             "dynamicValues": [
+              {
+               "comesFrom": "dataScript",
+               "key": "title",
+               "property": "innerHTML",
+               "type": "key"
+              }
+             ],
+             "element": "span",
+             "innerHTML": "Page",
+             "mobileStyles": {},
+             "tabletStyles": {},
+             "visibilityCondition": {
+              "comesFrom": "dataScript",
+              "key": "current"
+             }
+            }
+           ],
+           "classes": [],
+           "customAttributes": {},
+           "element": "div",
+           "mobileStyles": {},
+           "tabletStyles": {}
           }
          ],
-         "element": "span",
-         "innerHTML": "Product",
+         "classes": [],
+         "customAttributes": {},
+         "dataKey": {
+          "comesFrom": "dataScript",
+          "key": "breadcrumbs"
+         },
+         "element": "nav",
+         "isRepeaterBlock": true,
          "mobileStyles": {},
-         "tabletStyles": {}
+         "tabletStyles": {},
+         "visibilityCondition": {
+          "comesFrom": "dataScript",
+          "key": "breadcrumbs"
+         }
         }
        ],
        "classes": [],
@@ -3563,7 +3582,7 @@
  "idx": 0,
  "is_standard": 0,
  "is_template": 1,
- "modified": "2026-11-10 10:28:30.947490",
+ "modified": "2026-11-30 08:40:30.986812",
  "modified_by": "Administrator",
  "name": "page-60a85a95",
  "owner": "Administrator",

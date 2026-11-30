@@ -82,7 +82,17 @@ class TestCatalog(IntegrationTestCase):
 
 		with patch.object(frappe.local, "form_dict", frappe._dict(slug=inner.slug)):
 			data = page_data.collection_page()
-		self.assertEqual([crumb["title"] for crumb in data["breadcrumbs"]], [apparel.title])
+		# the store, All Products and Apparel as links, then the collection itself
+		crumbs = data["breadcrumbs"]
+		self.assertEqual([c["title"] for c in crumbs], ["Store", "All Products", apparel.title, inner.title])
+		self.assertEqual([bool(c["route"]) for c in crumbs], [True, True, True, False])
+		self.assertEqual([c["separator"] for c in crumbs], [False, True, True, True])
+		self.assertTrue(crumbs[-1]["current"])
+		self.assertEqual(
+			[c["title"] for c in page_data.listing()["breadcrumbs"]], ["Store", "All Products"]
+		)
+		# a product sits under the most specific collection that holds it
+		self.assertEqual([c.name for c in catalog.home_collection("ceramic-mug")], [apparel.name, inner.name])
 		with patch.object(frappe.local, "form_dict", frappe._dict(slug="apparel")):
 			self.assertEqual([c.name for c in page_data.collection_page()["sub_collections"]], [inner.name])
 

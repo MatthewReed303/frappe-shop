@@ -1024,12 +1024,12 @@ def error_banner(refs):
 	)
 
 
-def page_header(refs, index, title, subtitle=None, extra=None, aside=None, title_value=None):
+def page_header(refs, index, title, subtitle=None, extra=None, aside=None, title_value=None, crumbs=None):
 	"""Headings sit straight on the dot canvas; content lives in the panels below."""
 	heading = display(refs, title, size="38px", mobile_size="26px", element="h1")
 	if title_value:
 		heading["dynamicValues"] = [dv(title_value, "innerHTML")]
-	children = [label(refs, index), heading]
+	children = [label(refs, index), *([crumbs] if crumbs else []), heading]
 	if subtitle:
 		children.append(prose(refs, subtitle, size="14px", width="min(520px, 100%)"))
 	children.extend(extra or [])
@@ -1510,6 +1510,7 @@ def products_blocks(refs):
 		extra=[active_search],
 		aside=listing_controls(refs),
 		title_value="title",
+		crumbs=breadcrumbs(refs, size="12px"),
 	)
 	empty = block(
 		"div",
@@ -1640,28 +1641,14 @@ def discount_row(refs, bound_key, condition_key):
 	)
 
 
-def breadcrumb(refs, trail_key):
-	crumb = {**mono(size="10px", color=refs["muted"], spacing="0.14em"), "textDecoration": "none"}
+def product_breadcrumbs(refs):
+	text = {k: v for k, v in mono(size="10px", spacing="0.14em").items() if k not in ("color", "height")}
 	return block(
 		"div",
 		name="Breadcrumb",
-		styles={
-			"alignItems": "center",
-			"display": "flex",
-			"flexDirection": "row",
-			"gap": "8px",
-			"padding": "20px 4px 0",
-			"width": "100%",
-		},
-		children=[
-			block("a", text="Home", attrs={"href": "/"}, styles=dict(crumb)),
-			block("span", text="/", styles=dict(crumb)),
-			block("a", text="Products", attrs={"href": "/products"}, styles=dict(crumb)),
-			block("span", text="/", styles=dict(crumb)),
-			block("span", text="Product", styles={**crumb, "color": refs["ink"]}, dynamicValues=[dv(trail_key, "innerHTML")]),
-		],
+		styles={"display": "flex", "padding": "20px 4px 0", "width": "100%"},
+		children=[breadcrumbs(refs, size="10px", text=text)],
 	)
-
 
 def pdp_gallery(refs):
 	thumb = block(
@@ -2283,7 +2270,7 @@ def product_blocks(refs):
 		[
 			component_ref("dot-navbar"),
 			stack(
-				[breadcrumb(refs, "product.product_name"), main]
+				[product_breadcrumbs(refs), main]
 				+ [specifications]
 				+ ([description_panel(refs)] if below else [])
 				+ [reviews_panel(refs), review_form_panel(refs), related]

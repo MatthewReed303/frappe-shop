@@ -252,27 +252,45 @@ def pager(refs):
 	)
 
 
-def breadcrumbs(refs, size="13px"):
-	"""The collections a collection is inside (page data key `breadcrumbs`), each a link and a separator."""
+def breadcrumbs(refs, size="13px", text=None):
+	"""Where the page sits in the store (page data key `breadcrumbs`): the places above it as links,
+	then the page itself."""
+	font = {"fontSize": size, **(text or {})}
 	crumb = block(
 		"div",
 		styles={"alignItems": "center", "display": "flex", "gap": "6px"},
 		children=[
 			block(
+				"span",
+				text="\u203a",
+				styles={**font, "color": refs["muted"]},
+				visibilityCondition={"key": "separator", "comesFrom": "dataScript"},
+			),
+			block(
 				"a",
-				text="Collection",
+				text="Page",
 				attrs={"href": "#"},
-				styles={"color": refs["muted"], "fontSize": size, "textDecoration": "none"},
+				styles={**font, "color": refs["muted"], "textDecoration": "none"},
+				visibilityCondition={"key": "route", "comesFrom": "dataScript"},
 				dynamicValues=[dv("title", "innerHTML"), dv("route", "href", "attribute")],
 			),
-			block("span", text="\u203a", styles={"color": refs["muted"], "fontSize": size}),
+			block(
+				"span",
+				text="Page",
+				attrs={"aria-current": "page"},
+				styles={**font, "color": refs["ink"], "fontWeight": "500"},
+				visibilityCondition={"key": "current", "comesFrom": "dataScript"},
+				dynamicValues=[dv("title", "innerHTML")],
+			),
 		],
 	)
 	return repeater(
 		"breadcrumbs",
 		crumb,
 		{"display": "flex", "flexWrap": "wrap", "gap": "6px", "width": "100%"},
+		element="nav",
 		name="Breadcrumbs",
+		attrs={"aria-label": "Breadcrumb"},
 		visibilityCondition={"key": "breadcrumbs", "comesFrom": "dataScript"},
 	)
 

@@ -132,126 +132,134 @@
      "blockName": "Section · Breadcrumb",
      "children": [
       {
-       "attributes": {},
+       "attributes": {
+        "aria-label": "Breadcrumb"
+       },
        "baseStyles": {
-        "alignItems": "center",
         "display": "flex",
-        "flexDirection": "row",
-        "gap": "8px",
+        "flexWrap": "wrap",
+        "gap": "6px",
         "width": "100%"
        },
        "blockId": "c9f2fbf221",
-       "blockName": "Breadcrumb",
+       "blockName": "Breadcrumbs",
        "children": [
         {
-         "attributes": {
-          "href": "/"
-         },
+         "attributes": {},
          "baseStyles": {
-          "color": "var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A)",
-          "fontSize": "12px",
-          "height": "fit-content",
-          "textDecoration": "none",
-          "width": "fit-content"
+          "alignItems": "center",
+          "display": "flex",
+          "gap": "6px"
          },
          "blockId": "20f2a738c7",
-         "children": [],
-         "classes": [],
-         "customAttributes": {},
-         "element": "a",
-         "innerHTML": "Home",
-         "mobileStyles": {},
-         "tabletStyles": {}
-        },
-        {
-         "attributes": {},
-         "baseStyles": {
-          "color": "var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A)",
-          "fontSize": "12px",
-          "height": "fit-content",
-          "textDecoration": "none",
-          "width": "fit-content"
-         },
-         "blockId": "fb99b0f958",
-         "children": [],
-         "classes": [],
-         "customAttributes": {},
-         "element": "span",
-         "innerHTML": "/",
-         "mobileStyles": {},
-         "tabletStyles": {}
-        },
-        {
-         "attributes": {
-          "href": "/products"
-         },
-         "baseStyles": {
-          "color": "var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A)",
-          "fontSize": "12px",
-          "height": "fit-content",
-          "textDecoration": "none",
-          "width": "fit-content"
-         },
-         "blockId": "e1fee67ed5",
-         "children": [],
-         "classes": [],
-         "customAttributes": {},
-         "element": "a",
-         "innerHTML": "Products",
-         "mobileStyles": {},
-         "tabletStyles": {}
-        },
-        {
-         "attributes": {},
-         "baseStyles": {
-          "color": "var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A)",
-          "fontSize": "12px",
-          "height": "fit-content",
-          "textDecoration": "none",
-          "width": "fit-content"
-         },
-         "blockId": "5e2b13f439",
-         "children": [],
-         "classes": [],
-         "customAttributes": {},
-         "element": "span",
-         "innerHTML": "/",
-         "mobileStyles": {},
-         "tabletStyles": {}
-        },
-        {
-         "attributes": {},
-         "baseStyles": {
-          "color": "var(--f32b020d-8d73-41c1-9d55-30c9ee4d15fc, #18181B)",
-          "fontSize": "12px",
-          "fontWeight": "500",
-          "height": "fit-content",
-          "textDecoration": "none",
-          "width": "fit-content"
-         },
-         "blockId": "f48e639d9e",
-         "children": [],
-         "classes": [],
-         "customAttributes": {},
-         "dynamicValues": [
+         "children": [
           {
-           "comesFrom": "dataScript",
-           "key": "product.product_name",
-           "property": "innerHTML",
-           "type": "key"
+           "attributes": {},
+           "baseStyles": {
+            "color": "var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A)",
+            "fontSize": "12px"
+           },
+           "blockId": "d42cf6a073",
+           "children": [],
+           "classes": [],
+           "customAttributes": {},
+           "element": "span",
+           "innerHTML": "›",
+           "mobileStyles": {},
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "separator"
+           }
+          },
+          {
+           "attributes": {
+            "href": "#"
+           },
+           "baseStyles": {
+            "color": "var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A)",
+            "fontSize": "12px",
+            "textDecoration": "none"
+           },
+           "blockId": "d833242460",
+           "children": [],
+           "classes": [],
+           "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "title",
+             "property": "innerHTML",
+             "type": "key"
+            },
+            {
+             "comesFrom": "dataScript",
+             "key": "route",
+             "property": "href",
+             "type": "attribute"
+            }
+           ],
+           "element": "a",
+           "innerHTML": "Page",
+           "mobileStyles": {},
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "route"
+           }
+          },
+          {
+           "attributes": {
+            "aria-current": "page"
+           },
+           "baseStyles": {
+            "color": "var(--f32b020d-8d73-41c1-9d55-30c9ee4d15fc, #18181B)",
+            "fontSize": "12px",
+            "fontWeight": "500"
+           },
+           "blockId": "f5d8b6b5f5",
+           "children": [],
+           "classes": [],
+           "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "title",
+             "property": "innerHTML",
+             "type": "key"
+            }
+           ],
+           "element": "span",
+           "innerHTML": "Page",
+           "mobileStyles": {},
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "current"
+           }
           }
          ],
-         "element": "span",
-         "innerHTML": "Product",
+         "classes": [],
+         "customAttributes": {},
+         "element": "div",
          "mobileStyles": {},
          "tabletStyles": {}
         }
        ],
        "classes": [],
        "customAttributes": {},
-       "element": "div",
+       "dataKey": {
+        "comesFrom": "dataScript",
+        "key": "breadcrumbs"
+       },
+       "element": "nav",
+       "isRepeaterBlock": true,
        "mobileStyles": {},
-       "tabletStyles": {}
+       "tabletStyles": {},
+       "visibilityCondition": {
+        "comesFrom": "dataScript",
+        "key": "breadcrumbs"
+       }
       }
      ],
      "classes": [],
@@ -3578,7 +3586,7 @@
  "idx": 0,
  "is_standard": 0,
  "is_template": 1,
- "modified": "2026-11-10 10:28:27.538484",
+ "modified": "2026-11-30 08:40:29.095732",
  "modified_by": "Administrator",
  "name": "page-1ea2abd1",
  "owner": "Administrator",
