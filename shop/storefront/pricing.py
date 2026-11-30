@@ -189,7 +189,12 @@ def item_tax_rate(item_code: str | None) -> float:
 
 
 def work_out_tax_rate(item_code: str) -> float:
-	from erpnext.stock.get_item_details import NOT_APPLICABLE_TAX, get_item_tax_map, get_item_tax_template
+	from erpnext.stock.get_item_details import NOT_APPLICABLE_TAX, get_item_tax_template
+
+	try:  # the price is worked out for any visitor: ERPNext's whitelisted wrapper checks the caller
+		from erpnext.stock.get_item_details import _get_item_tax_map as get_item_tax_map
+	except ImportError:  # before ERPNext 16.61
+		from erpnext.stock.get_item_details import get_item_tax_map
 
 	settings = frappe.get_cached_doc("Shop Settings")
 	taxes = domestic_taxes()
