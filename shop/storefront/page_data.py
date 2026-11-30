@@ -424,7 +424,13 @@ def structured_data(detail: dict) -> str:
 	from frappe.utils import get_url
 
 	currency = pricing.store_currency()
-	if detail.get("has_variants"):
+	if detail.get("quote_only"):
+		offers = {
+			"@type": "AggregateOffer",
+			"priceCurrency": currency,
+			"lowPrice": shown_price(detail.get("price"), detail["item"]),
+		}
+	elif detail.get("has_variants"):
 		sold = [v for v in detail.get("variants") or [] if v.get("price") is not None]
 		offers = {
 			"@type": "AggregateOffer",
@@ -433,12 +439,6 @@ def structured_data(detail: dict) -> str:
 			"highPrice": max((shown_price(v["price"], v["item_code"]) for v in sold), default=None),
 			"offerCount": len(sold),
 			"availability": in_stock(any(v.get("purchasable") for v in sold)),
-		}
-	elif detail.get("quote_only"):
-		offers = {
-			"@type": "AggregateOffer",
-			"priceCurrency": currency,
-			"lowPrice": shown_price(detail.get("price"), detail["item"]),
 		}
 	else:
 		offers = {

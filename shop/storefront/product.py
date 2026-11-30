@@ -78,26 +78,28 @@ def get_product(slug: str) -> dict:
 	return payload
 
 
+NOT_FOR_SALE = {
+	"in_stock": False,
+	"purchasable": False,
+	"stock_status": None,
+	"stock_state": None,
+	"shipping_note": None,
+	"stock_locations_html": None,
+	"formatted_compare_at": None,
+	"formatted_savings": None,
+	"discount_pct": None,
+}
+
+
 def by_quote(payload: dict, note: str | None = None) -> None:
-	"""A product sold by quote: its price is where quotes start, and it can't be bought online."""
-	for field in ("formatted_price", "price_note"):
-		if payload.get(field):
-			payload[field] = _("From {0}").format(payload[field])
-	payload.update(
-		{
-			"quote_only": "true",
-			"quote_note": frappe.utils.escape_html(note) if note else None,
-			"in_stock": False,
-			"purchasable": False,
-			"stock_status": None,
-			"stock_state": None,
-			"shipping_note": None,
-			"stock_locations_html": None,
-			"formatted_compare_at": None,
-			"formatted_savings": None,
-			"discount_pct": None,
-		}
-	)
+	"""A product sold by quote: its price, and each variant's, is where quotes start, and it can't
+	be bought online."""
+	for target in [payload, *(payload.get("variants") or [])]:
+		for field in ("formatted_price", "price_note"):
+			if target.get(field):
+				target[field] = _("From {0}").format(target[field])
+		target.update(NOT_FOR_SALE)
+	payload.update({"quote_only": "true", "quote_note": frappe.utils.escape_html(note) if note else None})
 
 
 def product_collections(doc) -> list[dict]:

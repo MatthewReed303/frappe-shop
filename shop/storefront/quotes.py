@@ -2,6 +2,7 @@
 and the customer accepts it online, which places and pays the order."""
 
 import json
+import re
 
 import frappe
 from frappe import _
@@ -94,6 +95,7 @@ TAX_FIELDS = (
 
 
 PRODUCT_QUOTE_FIELDS = ("name", "email", "phone", "company", "country", "message")
+LIMITS = {"phone": 40, "message": 2000}
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
@@ -106,16 +108,18 @@ def request_product_quote(product: str, enquiry: dict) -> dict:
 	from shop.install import QUOTE_SOURCE
 	from shop.storefront import emails
 	from shop.storefront.accounts import application_lead, staff_emails
-	from shop.storefront.checkout import elevated
+	from shop.storefront.checkout import elevated, find_customer_by_email
 
 	enquiry = frappe.parse_json(enquiry) if isinstance(enquiry, str) else enquiry or {}
 	thanks = {"message": _("Thanks. We'll be in touch with a quote.")}
 	if enquiry.get("website"):  # a field people don't see: filled in by a bot
 		return thanks
 	values = {
-		field: frappe.utils.strip_html(cstr(enquiry.get(field))).strip() for field in PRODUCT_QUOTE_FIELDS
+		field: frappe.utils.strip_html(cstr(enquiry.get(field))).strip()[:LIMITS.get(field, 140)]
+		for field in PRODUCT_QUOTE_FIELDS
 	}
 	values["email"] = values["email"].lower()
+	values["phone"] = re.sub(r"[^0-9+() -]", "", values["phone"]).strip()
 	if not values["name"]:
 		frappe.throw(_("Please enter your name"))
 	validate_email_address(values["email"], throw=True)
@@ -131,9 +135,11 @@ def request_product_quote(product: str, enquiry: dict) -> dict:
 		frappe.throw(_("Product not found"), frappe.DoesNotExistError)
 	company = frappe.get_cached_doc("Shop Settings").company
 	with elevated():
-		# anyone can type an email: an existing Lead is used as it is, and what was typed goes in the note
-		lead = application_lead(values["email"])
-		if not lead:
+		# anyone can type an email: an existing Customer or Lead is used as it is, and what was typed
+		# goes in the note
+		customer = find_customer_by_email(values["email"])
+		lead = None if customer else application_lead(values["email"])
+		if not customer and not lead:
 			lead = frappe.new_doc("Lead")
 			lead.update(
 				{
@@ -150,9 +156,10 @@ def request_product_quote(product: str, enquiry: dict) -> dict:
 		opportunity = frappe.new_doc("Opportunity")
 		opportunity.update(
 			{
-				"opportunity_from": "Lead",
-				"party_name": lead.name,
+				"opportunity_from": "Customer" if customer else "Lead",
+				"party_name": customer or lead.name,
 				"company": company,
+				"currency": pricing.store_currency(),
 				"contact_email": values["email"],
 				"phone": values["phone"],
 				"country": country,

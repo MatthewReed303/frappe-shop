@@ -490,7 +490,9 @@ def decorate(products: list) -> None:
 				if product.get(field):
 					product[field] = _("From {0}").format(product[field])
 			product.can_add = product.choose_options = None
-			product.compare_at_price = None
+			product.compare_at_price = product.formatted_compare_at = None
+			product.formatted_savings = product.discount_pct = None
+			product.in_stock = False
 			product.stock_state = "quote"
 			product.stock_label = ""
 			product.request_quote = "true"

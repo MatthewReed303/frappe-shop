@@ -76,6 +76,31 @@ class TestSoldByQuote(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value("Lead", lead.name, "lead_name"), "Kept Name")
 		self.assertTrue(frappe.db.exists("Opportunity", {"party_name": lead.name}))
 
+	def test_a_customers_email_makes_an_opportunity_for_the_customer(self):
+		customer = frappe.get_doc(
+			{"doctype": "Customer", "customer_name": "Quote Customer", "customer_type": "Company"}
+		).insert(ignore_permissions=True)
+		contact = frappe.get_doc({"doctype": "Contact", "first_name": "Quote"})
+		contact.append("email_ids", {"email_id": "buyer@example.com", "is_primary": 1})
+		contact.append("links", {"link_doctype": "Customer", "link_name": customer.name})
+		contact.insert(ignore_permissions=True)
+		with patch("frappe.sendmail"):
+			quotes.request_product_quote(self.product.slug, {"name": "Buyer", "email": "buyer@example.com"})
+		opportunity = frappe.get_doc("Opportunity", {"party_name": customer.name})
+		self.assertEqual(opportunity.opportunity_from, "Customer")
+		self.assertTrue(opportunity.currency)
+		self.assertFalse(frappe.db.exists("Lead", {"email_id": "buyer@example.com"}))
+
+	def test_what_is_typed_is_kept_to_size(self):
+		with patch("frappe.sendmail"):
+			quotes.request_product_quote(
+				self.product.slug,
+				{"name": "N" * 300, "email": "long@example.com", "phone": "021 555 0101 ext. 7", "message": "m" * 5000},
+			)
+		lead = frappe.get_doc("Lead", {"email_id": "long@example.com"})
+		self.assertEqual(len(lead.lead_name), 140)
+		self.assertEqual(lead.phone, "021 555 0101  7")
+
 	def test_requests_are_checked(self):
 		with self.assertRaises(frappe.ValidationError):
 			quotes.request_product_quote(self.product.slug, {"name": "Pat", "email": "not an email"})
