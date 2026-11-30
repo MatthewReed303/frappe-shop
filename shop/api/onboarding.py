@@ -93,17 +93,30 @@ def fill_commerce_defaults(settings):
 
 
 def add_first_location(settings, warehouse: str | None = None) -> None:
-	"""A store without a fulfillment location sells from ERPNext's default warehouse (Stock
-	Settings) when it is the company's, else from the company's first warehouse."""
+	"""A store without a fulfillment location sells from ERPNext's default warehouse when it is the
+	company's, else from the company's first warehouse."""
 	if settings.get("fulfillment_locations"):
 		return
-	default = frappe.db.get_single_value("Stock Settings", "default_warehouse")
+	default = default_warehouse(settings.company)
 	warehouse = (
 		warehouse
-		or (default if default and frappe.db.get_value("Warehouse", default, "company") == settings.company else None)
+		or (
+			default
+			if default and frappe.db.get_value("Warehouse", default, "company") == settings.company
+			else None
+		)
 		or frappe.db.get_value(
 			"Warehouse", {"company": settings.company, "is_group": 0, "disabled": 0}, "name", order_by="lft"
 		)
 	)
 	if warehouse:
 		settings.append("fulfillment_locations", {"warehouse": warehouse, "fulfillment_provider": "manual"})
+
+
+def default_warehouse(company: str | None) -> str | None:
+	"""The company's default warehouse, which older ERPNext versions keep in Stock Settings."""
+	if company and frappe.get_meta("Company").has_field("default_warehouse"):
+		return frappe.db.get_value("Company", company, "default_warehouse")
+	if frappe.get_meta("Stock Settings").has_field("default_warehouse"):
+		return frappe.db.get_single_value("Stock Settings", "default_warehouse")
+	return None
