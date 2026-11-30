@@ -355,7 +355,12 @@ def statement_run(company: str, group: str, store_name: str) -> str | None:
 		return existing
 	name = f"{store_name} statements"
 	if frappe.db.exists("Process Statement Of Accounts", name):
-		return name
+		if frappe.db.get_value("Process Statement Of Accounts", name, "collection_name") == group:
+			return name
+		# another trade tier's run has the store's name
+		name = f"{store_name} statements ({group})"
+		if frappe.db.exists("Process Statement Of Accounts", name):
+			return name
 	month_end = get_last_day(nowdate())
 	# the store's name is text in ERPNext's Jinja wording, never template code
 	store = frappe.utils.escape_html(store_name).replace("{", "&#123;").replace("}", "&#125;")

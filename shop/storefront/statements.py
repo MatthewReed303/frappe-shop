@@ -78,20 +78,25 @@ def statement_pdf():
 
 def sync_customer(doc, method=None) -> None:
 	"""Customer on_update: when the store emails monthly statements, keep the customer list of its
-	statement run (ERPNext's Process Statement Of Accounts for the trade Customer Group) as
-	ERPNext's Fetch Customers fills it, making the run once the group has a customer."""
+	statement runs (ERPNext's Process Statement Of Accounts, one for each trade tier's Customer
+	Group) as ERPNext's Fetch Customers fills them, making a tier's run once it has a customer."""
+	from shop.api.trade import trade_groups
+
 	settings = frappe.get_cached_doc("Shop Settings")
-	group = settings.get("trade_customer_group")
-	if not (group and settings.get("email_statements")):
+	if not (trade_groups() and settings.get("email_statements")):
 		return
 	before = doc.get_doc_before_save()
 	if before and all(
 		before.get(field) == doc.get(field) for field in ("customer_group", "email_id", "disabled")
 	):
 		return
-	trade_groups = {group, *frappe.db.get_descendants("Customer Group", group)}
-	if not {doc.customer_group, before.customer_group if before else None} & trade_groups:
-		return
+	groups = {doc.customer_group, before.customer_group if before else None}
+	for group in trade_groups():
+		if groups & {group, *frappe.db.get_descendants("Customer Group", group)}:
+			sync_run(settings, group)
+
+
+def sync_run(settings, group: str) -> None:
 	from shop.setup_store import statement_pay_link, statement_run
 
 	statement_run(

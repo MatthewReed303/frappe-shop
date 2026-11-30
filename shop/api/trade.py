@@ -14,17 +14,114 @@ def trade_group() -> str | None:
 	return frappe.get_cached_doc("Shop Settings").get("trade_customer_group")
 
 
+def trade_groups() -> list[str]:
+	"""The trade tiers: the Customer Group approved applications join, then the store's others. Each
+	has its own rates and Payment Terms."""
+	settings = frappe.get_cached_doc("Shop Settings")
+	groups = [
+		settings.get("trade_customer_group"),
+		*(row.customer_group for row in settings.get("trade_tiers") or []),
+	]
+	return list(dict.fromkeys(group for group in groups if group))
+
+
+def tier_of(customer_group: str | None) -> str | None:
+	"""The trade tier a Customer Group is, or is inside."""
+	if not customer_group:
+		return None
+	for group in trade_groups():
+		if customer_group == group:
+			return group
+		lft, rgt = frappe.db.get_value("Customer Group", group, ["lft", "rgt"]) or (0, 0)
+		if frappe.db.exists("Customer Group", {"name": customer_group, "lft": [">", lft], "rgt": ["<", rgt]}):
+			return group
+	return None
+
+
 def is_trade_group(customer_group: str | None) -> bool:
-	"""Whether customers of this Customer Group are trade accounts: the trade group or one inside it."""
-	group = trade_group()
-	if not group or not customer_group:
-		return False
-	if customer_group == group:
-		return True
-	lft, rgt = frappe.db.get_value("Customer Group", group, ["lft", "rgt"]) or (0, 0)
-	return bool(
-		frappe.db.exists("Customer Group", {"name": customer_group, "lft": [">", lft], "rgt": ["<", rgt]})
-	)
+	"""Whether customers of this Customer Group are trade accounts."""
+	return bool(tier_of(customer_group))
+
+
+def check_tier(tier: str | None) -> str:
+	"""The tier given, which must be one of the store's, or the one applications join."""
+	tier = tier or trade_group()
+	if not tier:
+		frappe.throw(_("Choose the trade customer group in Settings first"))
+	if tier not in trade_groups():
+		frappe.throw(_("{0} is not one of the store's trade tiers").format(tier))
+	return tier
+
+
+def tiers() -> list[dict]:
+	return [
+		{
+			"name": group,
+			"payment_terms": frappe.db.get_value("Customer Group", group, "payment_terms"),
+			"accounts": frappe.db.count("Customer", {"customer_group": group, "disabled": 0}),
+			"joins": index == 0,
+		}
+		for index, group in enumerate(trade_groups())
+	]
+
+
+@frappe.whitelist(methods=["POST"])
+def add_tier(name: str, payment_terms: str | None = None) -> dict:
+	"""A new trade tier: a Customer Group (made beside the trade group when there's none by that
+	name) whose customers are trade accounts with their own rates."""
+	only_managers()
+	name = (name or "").strip()
+	if not trade_group():
+		frappe.throw(_("Choose the trade customer group in Settings first"))
+	if not name:
+		frappe.throw(_("Name the tier"))
+	if name in trade_groups():
+		frappe.throw(_("{0} is a trade tier already").format(name))
+	if not frappe.db.exists("Customer Group", name):
+		frappe.get_doc(
+			{
+				"doctype": "Customer Group",
+				"customer_group_name": name,
+				"parent_customer_group": frappe.db.get_value(
+					"Customer Group", trade_group(), "parent_customer_group"
+				)
+				or frappe.utils.nestedset.get_root_of("Customer Group"),
+				"payment_terms": payment_terms or None,
+			}
+		).insert(ignore_permissions=True)
+	elif frappe.db.get_value("Customer Group", name, "is_group"):
+		frappe.throw(_("{0} is a group of Customer Groups; choose one customers can belong to").format(name))
+	settings = frappe.get_doc("Shop Settings")
+	settings.append("trade_tiers", {"customer_group": name})
+	settings.save(ignore_permissions=True)
+	return get_trade()
+
+
+@frappe.whitelist(methods=["POST"])
+def set_tier_terms(tier: str, payment_terms: str | None = None) -> dict:
+	"""The Payment Terms a tier's accounts get unless they have their own."""
+	only_managers()
+	frappe.db.set_value("Customer Group", check_tier(tier), "payment_terms", payment_terms or None)
+	return get_trade()
+
+
+@frappe.whitelist(methods=["POST"])
+def remove_tier(tier: str) -> dict:
+	"""Stop a tier being trade. Its accounts move to another tier first; its rates stay on its
+	Customer Group in Desk."""
+	only_managers()
+	check_tier(tier)
+	if tier == trade_group():
+		frappe.throw(
+			_("Applications join {0}: choose another trade Customer Group in Settings first").format(tier)
+		)
+	accounts = frappe.db.count("Customer", {"customer_group": tier, "disabled": 0})
+	if accounts:
+		frappe.throw(_("Move the {0} accounts in {1} to another tier first").format(accounts, tier))
+	settings = frappe.get_doc("Shop Settings")
+	settings.set("trade_tiers", [row for row in settings.trade_tiers if row.customer_group != tier])
+	settings.save(ignore_permissions=True)
+	return get_trade()
 
 
 @frappe.whitelist()
@@ -35,11 +132,14 @@ def get_trade() -> dict:
 		"customer_group": group,
 		"payment_terms": frappe.db.get_value("Customer Group", group, "payment_terms") if group else None,
 		"payment_terms_templates": frappe.get_all("Payment Terms Template", pluck="name"),
+		"tiers": tiers(),
 	}
 
 
 @frappe.whitelist()
-def get_trade_accounts(search: str | None = None, start: int = 0, limit: int = 20) -> dict:
+def get_trade_accounts(
+	search: str | None = None, start: int = 0, limit: int = 20, tier: str | None = None
+) -> dict:
 	"""The store's trade customers with their terms, what they owe and how many rates of their own
 	they have."""
 	from erpnext.selling.doctype.customer.customer import get_customer_outstanding
@@ -48,7 +148,7 @@ def get_trade_accounts(search: str | None = None, start: int = 0, limit: int = 2
 	group = trade_group()
 	if not group:
 		return {"enabled": False, "accounts": [], "total": 0}
-	filters = {"customer_group": group, "disabled": 0}
+	filters = {"customer_group": ["in", [check_tier(tier)] if tier else trade_groups()], "disabled": 0}
 	or_filters = None
 	if search:
 		term = f"%{search.strip()}%"
@@ -58,7 +158,13 @@ def get_trade_accounts(search: str | None = None, start: int = 0, limit: int = 2
 		"Customer",
 		filters=filters,
 		or_filters=or_filters,
-		fields=["name", "customer_name", "payment_terms", *(["shop_allow_on_account"] if on_account else [])],
+		fields=[
+			"name",
+			"customer_name",
+			"customer_group",
+			"payment_terms",
+			*(["shop_allow_on_account"] if on_account else []),
+		],
 		order_by="customer_name",
 		start=cint(start),
 		page_length=min(cint(limit) or 20, 100),
@@ -98,8 +204,10 @@ def make_trade_customer(
 	payment_terms: str | None = None,
 	allow_on_account: int = 0,
 	credit_limit: float | None = None,
+	tier: str | None = None,
 ) -> dict:
-	"""Make a customer a trade customer, with the terms an approved application gets."""
+	"""Make a customer a trade customer in a tier (the one applications join unless given), with
+	the terms an approved application gets; for a trade customer, change their tier or terms."""
 	from shop.storefront.accounts import set_trade_terms
 
 	only_managers()
@@ -108,7 +216,7 @@ def make_trade_customer(
 	if int(allow_on_account or 0) and not payment_terms:
 		frappe.throw(_("Set the Payment Terms to let them pay on account"))
 	doc = frappe.get_doc("Customer", customer)
-	set_trade_terms(doc, None, payment_terms, credit_limit, allow_on_account, exact=True)
+	set_trade_terms(doc, check_tier(tier), payment_terms, credit_limit, allow_on_account, exact=True)
 	doc.save(ignore_permissions=True)
 	return trade_status(customer)
 
@@ -142,8 +250,9 @@ def trade_status(customer: str) -> dict:
 	group = trade_group()
 	return {
 		"enabled": bool(group),
-		"is_trade": bool(group) and doc.customer_group == group,
+		"is_trade": is_trade_group(doc.customer_group),
 		"customer_group": doc.customer_group,
+		"tiers": trade_groups(),
 		"payment_terms": doc.payment_terms,
 		"allow_on_account": doc.get("shop_allow_on_account") or 0,
 		"credit_limit": limit,

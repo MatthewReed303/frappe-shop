@@ -518,6 +518,8 @@ def decline(doc, reason: str | None = None) -> None:
 
 def trade_status() -> dict | None:
 	"""The signed-in shopper's trade account: approved terms, or where their application stands."""
+	from shop.api.trade import is_trade_group
+
 	customer = pricing.session_customer()
 	user = pricing.shopper()
 	if user in ("Guest", None):
@@ -545,7 +547,7 @@ def trade_status() -> dict | None:
 	settings = frappe.get_cached_doc("Shop Settings")
 	trade = (
 		pricing.customer_price_list(customer) != settings.price_list
-		or (settings.get("trade_customer_group") and values.customer_group == settings.trade_customer_group)
+		or is_trade_group(values.customer_group)
 		or state == "Approved"
 	)
 	return {

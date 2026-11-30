@@ -72,6 +72,7 @@
   "business_buyer_label",
   "trade_section",
   "trade_customer_group",
+  "trade_tiers",
   "allow_trade_applications",
   "trade_coupons",
   "email_statements",
@@ -413,6 +414,13 @@
    "options": "Customer Group"
   },
   {
+   "fieldname": "trade_tiers",
+   "fieldtype": "Table MultiSelect",
+   "label": "More Trade Tiers",
+   "options": "Shop Trade Tier",
+   "description": "Other Customer Groups whose customers are trade accounts, each with its own rates, Payment Terms and statements (e.g. Distributor). Staff move an account between tiers on its customer page."
+  },
+  {
    "default": "1",
    "fieldname": "allow_trade_applications",
    "fieldtype": "Check",
@@ -566,7 +574,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-01 09:00:00.000000",
+ "modified": "2026-12-01 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Shop",
  "name": "Shop Settings",

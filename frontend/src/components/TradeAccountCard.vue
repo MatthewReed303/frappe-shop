@@ -3,7 +3,7 @@
 		<h2 class="text-base font-medium text-ink-gray-8">Trade account</h2>
 		<template v-if="status.is_trade">
 			<dl class="mt-2 space-y-1 text-p-sm text-ink-gray-7">
-				<div>Group: {{ status.customer_group }}</div>
+				<div>{{ (status.tiers || []).length > 1 ? 'Tier' : 'Group' }}: {{ status.customer_group }}</div>
 				<div>Payment terms: {{ status.payment_terms || 'None' }}</div>
 				<div>Pay on account: {{ status.allow_on_account ? 'Yes' : 'No' }}</div>
 				<div v-if="status.credit_limit">Credit limit: {{ status.formatted_credit_limit }}</div>
@@ -29,6 +29,13 @@
 			}"
 		>
 			<div class="space-y-4">
+				<UiPicker
+					v-if="tierOptions.length > 1"
+					v-model="form.tier"
+					label="Tier"
+					description="The tier's rates apply to the customer, unless they have their own."
+					:options="tierOptions"
+				/>
 				<UiPicker
 					v-model="form.payment_terms"
 					label="Payment terms"
@@ -59,6 +66,7 @@ interface TradeStatus {
 	allow_on_account: number
 	credit_limit: number | null
 	formatted_credit_limit: string | null
+	tiers?: string[]
 }
 
 const props = defineProps<{ customer: string; status: TradeStatus }>()
@@ -71,10 +79,14 @@ const termsOptions = computed(() =>
 
 const show = ref(false)
 const saving = ref(false)
-const form = reactive({ payment_terms: '', allow_on_account: false, credit_limit: 0 })
+const tierOptions = computed(() =>
+	(trade.data?.tiers || []).map((row: { name: string }) => ({ label: row.name, value: row.name })),
+)
+const form = reactive({ tier: '', payment_terms: '', allow_on_account: false, credit_limit: 0 })
 
 function open() {
 	Object.assign(form, {
+		tier: props.status.is_trade ? props.status.customer_group : trade.data?.customer_group || '',
 		// a new trade customer starts with the group's Payment Terms; an existing one keeps theirs
 		payment_terms: props.status.is_trade
 			? props.status.payment_terms || ''
@@ -90,6 +102,7 @@ async function save() {
 	try {
 		await call('shop.api.trade.make_trade_customer', {
 			customer: props.customer,
+			tier: form.tier || null,
 			payment_terms: form.payment_terms || null,
 			allow_on_account: form.allow_on_account ? 1 : 0,
 			credit_limit: form.credit_limit || 0,

@@ -136,7 +136,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { Badge, Button, Dialog, FormControl, TabButtons, call, createResource, dialog, toast } from 'frappe-ui'
 
 import UiPicker from '@/components/UiPicker.vue'
@@ -161,6 +161,8 @@ interface RateRow {
 const props = defineProps<{
 	scope: 'trade' | 'customer' | 'everyone'
 	customer?: string
+	/** A trade tier's Customer Group; the tier applications join unless given. */
+	tier?: string
 	item?: string
 	itemLabel?: string
 	title?: string
@@ -169,7 +171,7 @@ const props = defineProps<{
 
 const rates = createResource({
 	url: 'shop.api.pricing.get_rates',
-	makeParams: () => ({ scope: props.scope, customer: props.customer, item: props.item }),
+	makeParams: () => ({ scope: props.scope, customer: props.customer, item: props.item, tier: props.tier }),
 	auto: true,
 })
 const rows = computed<RateRow[]>(() => rates.data?.rates || [])
@@ -190,7 +192,7 @@ const emptyText = computed(() =>
 const scopeNote = computed(
 	() =>
 		({
-			trade: 'These are for every trade account; a customer can be given their own.',
+			trade: "These are for every trade account in this tier; a customer can be given their own.",
 			customer: 'Their own rate replaces the trade rate for the same Item Group or product.',
 			everyone: 'These are for every customer; trade rates replace them for trade accounts.',
 		})[props.scope],
@@ -261,6 +263,7 @@ async function save() {
 		const result = await call('shop.api.pricing.save_rates', {
 			scope: props.scope,
 			customer: props.customer,
+			tier: props.tier,
 			target_type: form.target_type,
 			target: form.target,
 			tiers: form.existing ? form.tiers : withExisting(form.tiers),
@@ -289,6 +292,7 @@ function confirmRemove(row: RateRow) {
 				await call('shop.api.pricing.remove_rates', {
 					scope: props.scope,
 					customer: props.customer,
+					tier: props.tier,
 					target_type: row.target_type,
 					target: row.target,
 				})
@@ -311,4 +315,9 @@ async function findProducts(text: string) {
 		.filter((product) => product.item)
 		.map((product) => ({ label: product.product_name, value: product.item, description: product.item }))
 }
+
+watch(
+	() => props.tier,
+	() => rates.reload(),
+)
 </script>

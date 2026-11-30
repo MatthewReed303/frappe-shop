@@ -21,6 +21,7 @@ class ShopSettings(Document):
 		from shop.shop.doctype.shop_import_duty.shop_import_duty import ShopImportDuty
 		from shop.shop.doctype.shop_payment_gateway.shop_payment_gateway import ShopPaymentGateway
 		from shop.shop.doctype.shop_theme_page.shop_theme_page import ShopThemePage
+		from shop.shop.doctype.shop_trade_tier.shop_trade_tier import ShopTradeTier
 
 		active_theme: DF.Data | None
 		allow_out_of_stock: DF.Check
@@ -75,6 +76,7 @@ class ShopSettings(Document):
 		terms_url: DF.Data | None
 		theme_pages: DF.Table[ShopThemePage]
 		trade_customer_group: DF.Link | None
+		trade_tiers: DF.TableMultiSelect[ShopTradeTier]
 		transfer_fee_item: DF.Link | None
 		weight_uom: DF.Link | None
 	# end: auto-generated types

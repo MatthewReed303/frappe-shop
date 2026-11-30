@@ -113,6 +113,7 @@ export interface CouponRow {
 	valid_from: string | null
 	valid_upto: string | null
 	discount_type: string
+	value?: number
 	discount_percentage: number
 	discount_amount: number
 	min_amt: number

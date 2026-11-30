@@ -13,7 +13,7 @@ from frappe import _
 from frappe.utils import cint, cstr, flt, fmt_money
 
 from shop.api import only_managers
-from shop.api.trade import trade_group
+from shop.api.trade import check_tier, trade_groups
 
 # NONE is no discount, so a product or inner Item Group keeps its price when a wider rate applies
 DISCOUNT, PRICE, NONE = "discount", "price", "none"
@@ -57,15 +57,13 @@ def company_currency() -> str:
 	return frappe.get_cached_value("Company", store_company(), "default_currency")
 
 
-def party(scope: str, customer: str | None = None) -> dict:
-	"""The Pricing Rule fields naming who a scope's rates are for."""
+def party(scope: str, customer: str | None = None, tier: str | None = None) -> dict:
+	"""The Pricing Rule fields naming who a scope's rates are for: a trade scope's are for one tier,
+	the one applications join unless given."""
 	if scope == "everyone":
 		return {"applicable_for": "", "customer": None, "customer_group": None}
 	if scope == "trade":
-		group = trade_group()
-		if not group:
-			frappe.throw(_("Choose the trade customer group in Settings first"))
-		return {"applicable_for": "Customer Group", "customer": None, "customer_group": group}
+		return {"applicable_for": "Customer Group", "customer": None, "customer_group": check_tier(tier)}
 	if scope == "customer":
 		if not customer or not frappe.db.exists("Customer", customer):
 			frappe.throw(_("Choose a customer"))
@@ -74,15 +72,11 @@ def party(scope: str, customer: str | None = None) -> dict:
 
 
 def scope_of(rule) -> tuple[str, str | None] | None:
-	"""Whose rates a rule is: ("everyone", None), ("trade", None) or ("customer", name)."""
+	"""Whose rates a rule is: ("everyone", None), ("trade", tier) or ("customer", name)."""
 	if not rule.applicable_for:
 		return ("everyone", None)
-	if (
-		rule.applicable_for == "Customer Group"
-		and rule.customer_group
-		and rule.customer_group == trade_group()
-	):
-		return ("trade", None)
+	if rule.applicable_for == "Customer Group" and rule.customer_group in trade_groups():
+		return ("trade", rule.customer_group)
 	if rule.applicable_for == "Customer" and rule.customer:
 		return ("customer", rule.customer)
 	return None
@@ -228,8 +222,8 @@ def grouped(rules: list) -> list[dict]:
 	return sorted(targets.values(), key=lambda entry: (entry["target_type"] != ITEM_GROUP, entry["label"]))
 
 
-def scope_rules(scope: str, customer: str | None = None) -> list:
-	fields = party(scope, customer)
+def scope_rules(scope: str, customer: str | None = None, tier: str | None = None) -> list:
+	fields = party(scope, customer, tier)
 	filters = {"applicable_for": fields["applicable_for"] or ["is", "not set"]}
 	if scope == "trade":
 		filters["customer_group"] = fields["customer_group"]
@@ -239,11 +233,13 @@ def scope_rules(scope: str, customer: str | None = None) -> list:
 
 
 @frappe.whitelist()
-def get_rates(scope: str, customer: str | None = None, item: str | None = None) -> dict:
+def get_rates(
+	scope: str, customer: str | None = None, item: str | None = None, tier: str | None = None
+) -> dict:
 	"""A scope's rates by what they apply to, and how many of its rules are set up in Desk in some
 	other way. item narrows it to one product."""
 	only_managers()
-	rules = scope_rules(scope, customer)
+	rules = scope_rules(scope, customer, tier)
 	simple = [rule for rule in rules if is_simple(rule)]
 	if item:
 		simple = [rule for rule in simple if rule.target_type == PRODUCT and rule.targets[0] == item]
@@ -289,21 +285,26 @@ def clean_tiers(tiers: list[dict]) -> list[frappe._dict]:
 
 @frappe.whitelist(methods=["POST"])
 def save_rates(
-	scope: str, target_type: str, target: str, tiers: list[dict], customer: str | None = None
+	scope: str,
+	target_type: str,
+	target: str,
+	tiers: list[dict],
+	customer: str | None = None,
+	tier: str | None = None,
 ) -> dict:
 	"""Set a scope's rates for an Item Group or a product: its quantity breaks, the first of which
 	may apply to any quantity. Breaks no longer given are removed."""
 	only_managers()
-	fields = party(scope, customer)
+	fields = party(scope, customer, tier)
 	check_target(target_type, target)
 	wanted = clean_tiers(tiers)
 	existing = {
 		flt(rule.min_qty): rule
-		for rule in scope_rules(scope, customer)
+		for rule in scope_rules(scope, customer, tier)
 		if is_simple(rule) and rule.target_type == target_type and rule.targets[0] == target
 	}
 	label = target_label(target_type, target)
-	who = {"everyone": _("Everyone"), "trade": _("Trade"), "customer": customer}[scope]
+	who = {"everyone": _("Everyone"), "trade": fields["customer_group"], "customer": customer}[scope]
 	for tier in wanted:
 		rule = existing.pop(tier.min_qty, None)
 		doc = frappe.get_doc("Pricing Rule", rule.name) if rule else frappe.new_doc("Pricing Rule")
@@ -334,19 +335,21 @@ def save_rates(
 	for rule in existing.values():
 		retire(rule.name)
 	arrange()
-	return get_rates(scope, customer)
+	return get_rates(scope, customer, tier=fields["customer_group"] if scope == "trade" else None)
 
 
 @frappe.whitelist(methods=["POST"])
-def remove_rates(scope: str, target_type: str, target: str, customer: str | None = None) -> dict:
+def remove_rates(
+	scope: str, target_type: str, target: str, customer: str | None = None, tier: str | None = None
+) -> dict:
 	"""Remove a scope's rates for an Item Group or a product."""
 	only_managers()
-	party(scope, customer)
-	for rule in scope_rules(scope, customer):
+	party(scope, customer, tier)
+	for rule in scope_rules(scope, customer, tier):
 		if is_simple(rule) and rule.target_type == target_type and rule.targets[0] == target:
 			retire(rule.name)
 	arrange()
-	return get_rates(scope, customer)
+	return get_rates(scope, customer, tier=tier)
 
 
 def retire(name: str) -> None:

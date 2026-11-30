@@ -130,6 +130,36 @@ class TestRates(IntegrationTestCase):
 			("none", "No discount"), [(t["kind"], t["label"]) for row in tiers for t in row["tiers"]]
 		)
 
+	def test_trade_tiers_each_have_their_own_rates(self):
+		from shop.api import trade
+
+		tier = "_Test Rates Distributor"
+		trade.add_tier(tier)
+		self.addCleanup(self.drop_tier, tier)
+		self.save("trade", "Item Group", HARDWARE, (1, "discount", 15))
+		pricing_api.save_rates(
+			"trade", "Item Group", HARDWARE, [{"from_qty": 1, "kind": "discount", "value": 25}], tier=tier
+		)
+		trade.make_trade_customer(self.beta, tier=tier)
+		self.addCleanup(frappe.db.set_value, "Customer", self.beta, "customer_group", TRADE)
+		self.assertEqual([self.price(BOLT, c) for c in (self.alpha, self.beta, self.retail)], [85, 75, 100])
+		self.assertEqual([row.name for row in trade.get_trade_accounts(tier=tier)["accounts"]], [self.beta])
+		self.assertEqual(pricing_api.get_rates("trade", tier=tier)["rates"][0]["tiers"][0]["label"], "25% off")
+		self.assertEqual(pricing_api.get_rates("trade")["rates"][0]["tiers"][0]["label"], "15% off")
+		with self.assertRaises(frappe.ValidationError):
+			trade.remove_tier(tier)
+		with self.assertRaises(frappe.ValidationError):
+			trade.remove_tier(TRADE)
+		trade.make_trade_customer(self.beta)
+		self.assertEqual(self.price(BOLT, self.beta), 85)
+		trade.remove_tier(tier)
+		self.assertNotIn(tier, trade.trade_groups())
+
+	def drop_tier(self, tier):
+		settings = frappe.get_doc("Shop Settings")
+		settings.set("trade_tiers", [row for row in settings.trade_tiers if row.customer_group != tier])
+		settings.save(ignore_permissions=True)
+
 	def test_quantity_breaks(self):
 		self.save("trade", "Product", TOOL, (1, "price", 70), (10, "price", 60), (50, "discount", 50))
 		self.assertEqual(
