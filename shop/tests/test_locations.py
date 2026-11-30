@@ -487,18 +487,22 @@ class TestLocations(IntegrationTestCase):
 	def test_a_split_line_is_ordered_and_invoiced_at_its_quantity_break(self):
 		from erpnext.selling.doctype.sales_order.sales_order import make_delivery_note, make_sales_invoice
 
+		from shop.api import discounts
+
 		qty = self.split_line()
 		self.quantity_breaks(qty)
+		# a coupon gives more than the quantity break, so the line takes the coupon's rate
+		discounts.save_coupon({"coupon_code": "SPLIT20", "discount_type": "Percentage", "value": 20})
 		cart.add_item(SMALL, qty=qty)
-		cart.apply_coupon("WELCOME10")
+		cart.apply_coupon("SPLIT20")
 		quote = totals.compute(cart.resolve_cart(), ADDRESS, None, "bank")
-		used = frappe.db.get_value("Coupon Code", {"coupon_code": "WELCOME10"}, "used")
+		used = frappe.db.get_value("Coupon Code", {"coupon_code": "SPLIT20"}, "used")
 		name = checkout.place_order(customer=BUYER, address=ADDRESS)["sales_order"]
 		order = frappe.get_doc("Sales Order", name)
 		self.assertEqual(order.docstatus, 1)
 		self.assertAlmostEqual(totals.order_total(order), quote.total, places=2)
 		self.assertEqual(order.coupon_code, quote.order.coupon_code)
-		self.assertEqual(frappe.db.get_value("Coupon Code", {"coupon_code": "WELCOME10"}, "used"), used + 1)
+		self.assertEqual(frappe.db.get_value("Coupon Code", {"coupon_code": "SPLIT20"}, "used"), used + 1)
 		documents = [order]
 		for make in (make_delivery_note, make_sales_invoice):
 			# saved again once made, as staff do after a change
@@ -506,7 +510,7 @@ class TestLocations(IntegrationTestCase):
 		for doc in documents:
 			rows = [row for row in doc.items if row.item_code == SMALL]
 			self.assertEqual([row.warehouse for row in rows], [self.first, self.second], doc.doctype)
-			self.assertEqual([flt(row.discount_percentage) for row in rows], [10, 10], doc.doctype)
+			self.assertEqual([flt(row.discount_percentage) for row in rows], [20, 20], doc.doctype)
 		self.assertAlmostEqual(flt(doc.grand_total), flt(order.grand_total), places=2)
 
 	def test_an_order_without_a_split_line_keeps_its_pricing_rules(self):

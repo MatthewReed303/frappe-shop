@@ -601,9 +601,10 @@ def new_order(cart, customer: str | None, currency: str, template: str | None):
 
 def coupon_rates(order, cart, customer: str | None, currency: str, template: str | None) -> None:
 	"""A percentage coupon comes off the list price of each product it is for, never past the
-	product's Max Discount (ERPNext keeps to it) and never on top of another discount: a line a
-	trade, customer or sale rate already prices lower keeps that price. Shipping and fees are charged
-	in full. The order keeps these rates when it is saved."""
+	product's Max Discount and never on top of another discount: a line a trade, customer or sale
+	rate already prices lower keeps that price. Shipping and fees are charged in full. The order
+	keeps these rates when it is saved. (ERPNext would leave an item coupon off a product with its
+	own Item Code rule, so the store works each line out.)"""
 	from erpnext.accounts.doctype.pricing_rule.utils import get_applied_pricing_rules
 
 	if not order.get("coupon_code"):
@@ -611,7 +612,14 @@ def coupon_rates(order, cart, customer: str | None, currency: str, template: str
 	rule = frappe.db.get_value(
 		"Pricing Rule",
 		frappe.db.get_value("Coupon Code", order.coupon_code, "pricing_rule"),
-		["name", "apply_on", "price_or_product_discount", "rate_or_discount", "discount_percentage"],
+		[
+			"name",
+			"apply_on",
+			"price_or_product_discount",
+			"rate_or_discount",
+			"discount_percentage",
+			"min_amt",
+		],
 		as_dict=True,
 	)
 	if not rule or (rule.price_or_product_discount, rule.rate_or_discount) != (
@@ -621,6 +629,7 @@ def coupon_rates(order, cart, customer: str | None, currency: str, template: str
 		return
 	whole_order = rule.apply_on == "Transaction"
 	if whole_order:
+		# ERPNext has checked who it is for and its minimum spend
 		if not any(row.pricing_rule == rule.name for row in order.get("pricing_rules") or []):
 			return
 		without = order
@@ -630,25 +639,25 @@ def coupon_rates(order, cart, customer: str | None, currency: str, template: str
 			without = new_order(cart, customer, currency, template)
 		finally:
 			cart.coupon_code = code
+	covers = coupon_covers(rule)
+	lines = [
+		(row, plain)
+		for row, plain in zip(order.items, without.items, strict=True)
+		if not is_charge_item(row.item_code) and flt(row.price_list_rate) and covers(row.item_code)
+	]
+	if not whole_order and flt(rule.min_amt) > sum(flt(plain.amount) for _row, plain in lines):
+		lines = []
 	saved = 0.0
-	for row, plain in zip(order.items, without.items, strict=True):
+	for row, plain in lines:
 		list_rate = flt(row.price_list_rate)
-		rules = get_applied_pricing_rules(row.get("pricing_rules"))
-		if is_charge_item(row.item_code) or not list_rate or not (whole_order or rule.name in rules):
-			continue
 		before = flt(plain.rate)
 		most = flt(rule.discount_percentage)
-		if whole_order:
-			most = min(most, flt(frappe.get_cached_value("Item", row.item_code, "max_discount")) or most)
-			coupon = flt(list_rate * (1 - most / 100), row.precision("rate"))
-		else:
-			coupon = flt(row.rate)
-		rate = min(before, coupon)
+		most = min(most, flt(frappe.get_cached_value("Item", row.item_code, "max_discount")) or most)
+		rate = min(before, flt(list_rate * (1 - most / 100), row.precision("rate")))
+		kept = [name for name in get_applied_pricing_rules(plain.get("pricing_rules")) if name != rule.name]
 		if rate < before:
 			saved += (before - rate) * flt(row.qty)
-			kept = rules if rule.name in rules else [*rules, rule.name]
-		else:
-			kept = get_applied_pricing_rules(plain.get("pricing_rules"))
+			kept.append(rule.name)
 		row.update(
 			{
 				"rate": rate,
@@ -671,6 +680,41 @@ def coupon_rates(order, cart, customer: str | None, currency: str, template: str
 		)
 	order.flags.shop_coupon_rates = True
 	calculate(order)
+
+
+def coupon_covers(rule) -> Callable[[str], bool]:
+	"""Whether a coupon's Pricing Rule is for an item: every item, or its item codes (with their
+	variants), Item Groups (with the groups inside them) or brands."""
+	if rule.apply_on == "Transaction":
+		return lambda item_code: True
+	field = {"Item Code": "item_code", "Item Group": "item_group", "Brand": "brand"}.get(rule.apply_on)
+	if not field:
+		return lambda item_code: False
+	targets = set(
+		frappe.get_all(
+			f"Pricing Rule {rule.apply_on}",
+			filters={"parent": rule.name, "parenttype": "Pricing Rule"},
+			pluck=field,
+		)
+	)
+	bounds = (
+		[frappe.db.get_value("Item Group", group, ["lft", "rgt"]) for group in targets]
+		if field == "item_group"
+		else []
+	)
+
+	def covers(item_code: str) -> bool:
+		item = frappe.get_cached_value("Item", item_code, ["variant_of", "item_group", "brand"], as_dict=True)
+		if not item:
+			return False
+		if field == "item_code":
+			return item_code in targets or item.variant_of in targets
+		if field == "brand":
+			return item.brand in targets
+		lft = frappe.db.get_value("Item Group", item.item_group, "lft")
+		return any(bound and bound[0] <= lft <= bound[1] for bound in bounds)
+
+	return covers
 
 
 def split_row(order, row, parts) -> None:
