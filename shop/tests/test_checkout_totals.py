@@ -1098,16 +1098,12 @@ class TestCheckoutTotals(IntegrationTestCase):
 		order = frappe.get_doc("Sales Order", self.place(expected_total=quote.total))
 		self.assertEqual(totals.order_total(order), quote.total)
 		self.assertEqual(order.coupon_code, frappe.db.get_value("Coupon Code", {"coupon_code": "WELCOME10"}))
-		# the coupon's Pricing Rule says what the discount is taken from
-		rule = frappe.db.get_value("Coupon Code", order.coupon_code, "pricing_rule")
-		on = frappe.db.get_value("Pricing Rule", rule, "apply_discount_on")
-		self.assertEqual(order.apply_discount_on, on)
-		base = (
-			order.net_total + order.discount_amount
-			if on == "Net Total"
-			else order.grand_total + order.discount_amount
-		)
-		self.assertAlmostEqual(order.discount_amount, flt(base * 0.1, 2), delta=0.01)
+		# a percentage coupon comes off the products' list prices, the tax added on what is left
+		products = [row for row in order.items if not totals.is_charge_item(row.item_code)]
+		listed = sum(row.price_list_rate * row.qty for row in products)
+		self.assertEqual(order.discount_amount, 0)
+		self.assertAlmostEqual(order.shop_coupon_discount, flt(listed * 0.1, 2), delta=0.01)
+		self.assertAlmostEqual(sum(row.amount for row in products), flt(listed * 0.9, 2), delta=0.01)
 
 	def test_flat_shipping_on_the_shipping_account_is_charged_as_quoted(self):
 		self.without_tax()
@@ -1239,9 +1235,10 @@ class TestCheckoutTotals(IntegrationTestCase):
 		quote = totals.compute(cart.resolve_cart(), self.home_address, None, "bank")
 		lines = totals.payload(quote)["lines"]
 		discount = next(line for line in lines if line["kind"] == "discount")
-		expected = flt(quote.order.discount_amount)
-		if quote.order.apply_discount_on == "Net Total":
-			expected = expected * flt(quote.order.grand_total) / flt(quote.order.net_total)
+		# the coupon is in the products' rates, so it is shown with their tax
+		expected = (
+			flt(quote.order.shop_coupon_discount) * flt(quote.order.grand_total) / flt(quote.order.net_total)
+		)
 		self.assertAlmostEqual(-discount["amount"], expected, delta=0.02)
 		self.assertAlmostEqual(sum(line["amount"] for line in lines), quote.total, delta=0.001)
 

@@ -34,6 +34,19 @@ def resolve(code: str) -> dict:
 	return frappe._dict(name=coupon.name, code=coupon.coupon_code, min_amt=flt(rule.min_amt))
 
 
+def for_customer_group(coupon_name: str, customer_group: str | None) -> bool:
+	"""Coupons are for retail customers, unless the store lets trade accounts use them or the
+	coupon's Pricing Rule names who it is for."""
+	rule = frappe.db.get_value("Coupon Code", coupon_name, "pricing_rule")
+	if not rule or frappe.db.get_value("Pricing Rule", rule, "applicable_for"):
+		return True
+	if frappe.get_cached_doc("Shop Settings").get("trade_coupons"):
+		return True
+	from shop.api.trade import is_trade_group
+
+	return not is_trade_group(customer_group)
+
+
 def check_minimum(coupon: dict, subtotal: float) -> None:
 	"""Say how much more to add when the coupon's Pricing Rule has a minimum amount."""
 	if coupon.min_amt and subtotal < coupon.min_amt:

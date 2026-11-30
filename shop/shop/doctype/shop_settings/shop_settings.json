@@ -73,6 +73,7 @@
   "trade_section",
   "trade_customer_group",
   "allow_trade_applications",
+  "trade_coupons",
   "email_statements",
   "allow_quote_requests",
   "quote_valid_days",
@@ -420,6 +421,13 @@
   },
   {
    "default": "0",
+   "fieldname": "trade_coupons",
+   "fieldtype": "Check",
+   "label": "Trade Accounts Can Use Coupons",
+   "description": "Off: coupons are for retail customers. On: a trade account's item gets the better of its trade rate and the coupon, never both. A coupon whose Pricing Rule names a Customer or Customer Group is always for them."
+  },
+  {
+   "default": "0",
    "description": "Shoppers can ask for a quote at checkout instead of ordering. It arrives as a draft Quotation for staff to finish and send.",
    "fieldname": "allow_quote_requests",
    "fieldtype": "Check",
@@ -558,7 +566,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-10 14:30:00.000000",
+ "modified": "2026-12-01 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Shop",
  "name": "Shop Settings",

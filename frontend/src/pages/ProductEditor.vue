@@ -97,6 +97,15 @@
 						</div>
 						<p v-if="discountHint" class="text-sm text-ink-green-6">{{ discountHint }}</p>
 					</template>
+					<FormControl
+						v-model.number="form.max_discount"
+						type="number"
+						:min="0"
+						:max="100"
+						label="Maximum discount (%)"
+						description="No trade, customer or sale rate and no coupon takes more than this off the price; they give this much instead. 0 means no limit."
+						class="mt-4 max-w-xs"
+					/>
 				</CatalogSection>
 
 				<CatalogSection
@@ -351,6 +360,7 @@ const form = reactive({
 	specifications: [] as { specification: string; value: string }[],
 	weight: 0,
 	weight_uom: '',
+	max_discount: 0,
 	item_tax_template: '',
 	shipping_restriction: '',
 	track_stock: true,
@@ -440,6 +450,7 @@ function resetForm() {
 		specifications: [],
 		weight: 0,
 		weight_uom: '',
+		max_discount: 0,
 		item_tax_template: '',
 		shipping_restriction: '',
 		track_stock: true,
@@ -491,6 +502,7 @@ async function loadProduct(name: string) {
 		specifications: (doc.specifications || []).map((row: { specification: string; value: string }) => ({ ...row })),
 		weight: doc.weight || 0,
 		weight_uom: doc.weight_uom || '',
+		max_discount: doc.max_discount || 0,
 		item_tax_template: doc.item_tax_template || '',
 		shipping_restriction: doc.shipping_restriction || '',
 		track_stock: !!doc.track_stock,
@@ -608,6 +620,7 @@ async function finishCreate(name: string) {
 		form.sold_by_quote ||
 		form.ranking ||
 		form.weight ||
+		form.max_discount ||
 		form.item_tax_template ||
 		form.shipping_restriction ||
 		form.brand ||
@@ -624,6 +637,7 @@ async function finishCreate(name: string) {
 				sold_by_quote: form.sold_by_quote,
 				quote_note: form.quote_note,
 				weight: form.weight,
+				max_discount: form.max_discount,
 				item_tax_template: form.item_tax_template,
 				shipping_restriction: form.shipping_restriction,
 			},
@@ -652,6 +666,7 @@ function payload() {
 		brand: isEdit.value ? form.brand : undefined,
 		specifications: form.specifications,
 		weight: isEdit.value ? form.weight : undefined,
+		max_discount: isEdit.value ? form.max_discount : undefined,
 		item_tax_template: isEdit.value ? form.item_tax_template : undefined,
 		shipping_restriction: isEdit.value ? form.shipping_restriction : undefined,
 		price: variantPricing.value ? undefined : form.price,

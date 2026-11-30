@@ -126,7 +126,9 @@ class TestRates(IntegrationTestCase):
 		self.save("everyone", "Product", BOLT, (1, "none", 0))
 		self.assertEqual((self.price(BOLT, self.retail), self.price(TOOL, self.retail)), (100, 95))
 		tiers = pricing_api.get_rates("trade")["rates"]
-		self.assertIn(("none", "No discount"), [(t["kind"], t["label"]) for row in tiers for t in row["tiers"]])
+		self.assertIn(
+			("none", "No discount"), [(t["kind"], t["label"]) for row in tiers for t in row["tiers"]]
+		)
 
 	def test_quantity_breaks(self):
 		self.save("trade", "Product", TOOL, (1, "price", 70), (10, "price", 60), (50, "discount", 50))

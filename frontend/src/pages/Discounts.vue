@@ -51,6 +51,10 @@
 						<td class="px-3 py-2 text-ink-gray-7">
 							{{ row.value_label }}
 							<span v-if="row.min_amt" class="text-sm text-ink-gray-5">over {{ row.min_amt }}</span>
+							<span v-if="row.applies_to && row.applies_to !== 'Whole order'" class="block text-sm text-ink-gray-5">
+								on
+								{{ row.applies_to === 'Products' ? row.items.map((item) => item.label).join(', ') : row.item_groups.join(', ') }}
+							</span>
 						</td>
 						<td class="px-3 py-2 text-right text-ink-gray-7">
 							{{ row.used }}<span v-if="row.maximum_use" class="text-ink-gray-5"> of {{ row.maximum_use }}</span>

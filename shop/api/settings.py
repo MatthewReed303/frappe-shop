@@ -44,6 +44,7 @@ EDITABLE = (
 	"email_statements",
 	"allow_quote_requests",
 	"allow_trade_applications",
+	"trade_coupons",
 	"staff_notification_emails",
 	"delivery_days",
 	"weight_uom",
@@ -67,6 +68,7 @@ CHECKS = {
 	"email_statements",
 	"allow_quote_requests",
 	"allow_trade_applications",
+	"trade_coupons",
 	"customers_land_in_store",
 }
 AMOUNTS = {

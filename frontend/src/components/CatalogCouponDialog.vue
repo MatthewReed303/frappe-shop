@@ -17,8 +17,46 @@
 				/>
 				<FormControl v-model="form.coupon_name" label="Name" placeholder="Summer sale" />
 			</div>
+			<FormControl
+				v-model="form.applies_to"
+				type="select"
+				label="Applies to"
+				:options="scopeOptions"
+				:description="scopeHint"
+			/>
+			<MultiSelect
+				v-if="form.applies_to === 'Item Groups'"
+				v-model="form.item_groups"
+				label="Item Groups"
+				:options="groupOptions"
+				placeholder="Choose Item Groups"
+			/>
+			<div v-if="form.applies_to === 'Products'" class="space-y-2">
+				<UiPicker
+					v-model="picked"
+					label="Products"
+					description="Search by product name or item code. A product with options includes all of them."
+					:search="findProducts"
+					placeholder="Add a product"
+				/>
+				<div v-if="form.items.length" class="flex flex-wrap gap-1.5">
+					<Badge v-for="item in form.items" :key="item.value" variant="subtle" size="lg">
+						{{ item.label }}
+						<template #suffix>
+							<button type="button" :aria-label="`Remove ${item.label}`" @click="removeProduct(item.value)">
+								<LucideX class="size-3" />
+							</button>
+						</template>
+					</Badge>
+				</div>
+			</div>
 			<div class="grid grid-cols-2 gap-4">
-				<FormControl v-model="form.discount_type" type="select" label="Type" :options="typeOptions" />
+				<FormControl
+					v-model="form.discount_type"
+					type="select"
+					label="Type"
+					:options="form.applies_to === 'Whole order' ? typeOptions : typeOptions.slice(0, 1)"
+				/>
 				<FormControl
 					v-model.number="form.value"
 					type="number"
@@ -30,7 +68,11 @@
 				v-model.number="form.min_amt"
 				type="number"
 				label="Minimum spend"
-				description="Order total before tax needed before the coupon applies"
+				:description="
+					form.applies_to === 'Whole order'
+						? 'Order total before tax needed before the coupon applies'
+						: 'Spend on the products the coupon is for, before tax, needed before it applies'
+				"
 				class="w-48"
 			/>
 			<div class="grid grid-cols-2 gap-4">
@@ -50,8 +92,17 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, watch } from 'vue'
-import { Dialog, FormControl, Switch, call, toast } from 'frappe-ui'
+import { computed, reactive, ref, watch } from 'vue'
+import { Badge, Dialog, FormControl, MultiSelect, Switch, call, toast } from 'frappe-ui'
+
+import LucideX from '~icons/lucide/x'
+
+import UiPicker from '@/components/UiPicker.vue'
+
+interface Option {
+	label: string
+	value: string
+}
 
 export interface CouponRow {
 	name: string
@@ -67,6 +118,9 @@ export interface CouponRow {
 	min_amt: number
 	enabled: boolean
 	value_label: string
+	applies_to: string
+	item_groups: string[]
+	items: Option[]
 }
 
 const props = defineProps<{ editRow: CouponRow | null }>()
@@ -78,6 +132,18 @@ const typeOptions = [
 	{ label: 'Percentage', value: 'Percentage' },
 	{ label: 'Amount', value: 'Amount' },
 ]
+const scopeOptions = [
+	{ label: 'Whole order', value: 'Whole order' },
+	{ label: 'Some Item Groups', value: 'Item Groups' },
+	{ label: 'Some products', value: 'Products' },
+]
+const scopeHint = computed(() =>
+	form.discount_type === 'Amount'
+		? 'An amount comes off the whole order.'
+		: "Comes off each product's list price, never past its Maximum discount. A product a trade, customer or sale rate already prices lower keeps that price. Shipping and fees are not discounted.",
+)
+const groupOptions = ref<Option[]>([])
+const picked = ref<string | null>(null)
 
 const form = reactive({
 	coupon_code: '',
@@ -89,11 +155,44 @@ const form = reactive({
 	valid_upto: '',
 	maximum_use: 0,
 	enabled: true,
+	applies_to: 'Whole order',
+	item_groups: [] as string[],
+	items: [] as Option[],
 })
 
 watch(show, (open) => {
 	if (open) reset()
+	if (open && !groupOptions.value.length) loadGroups()
 })
+watch(
+	() => form.applies_to,
+	(scope) => {
+		if (scope !== 'Whole order') form.discount_type = 'Percentage'
+	},
+)
+watch(picked, async (item) => {
+	if (!item) return
+	if (!form.items.some((row) => row.value === item)) {
+		const found = (await findProducts(item)).find((option) => option.value === item)
+		form.items.push({ value: item, label: found?.label || item })
+	}
+	picked.value = null
+})
+async function loadGroups() {
+	const result = (await call('shop.api.products.get_item_groups')) as { item_groups: string[] }
+	groupOptions.value = result.item_groups.map((name) => ({ label: name, value: name }))
+}
+async function findProducts(text: string): Promise<Option[]> {
+	const result = (await call('shop.api.products.get_products', { search: text, limit: 20 })) as {
+		products: { product_name: string; item: string }[]
+	}
+	return result.products
+		.filter((product) => product.item)
+		.map((product) => ({ label: product.product_name, value: product.item, description: product.item }))
+}
+function removeProduct(item: string) {
+	form.items = form.items.filter((row) => row.value !== item)
+}
 
 function reset() {
 	const row = props.editRow
@@ -107,6 +206,9 @@ function reset() {
 		valid_upto: row?.valid_upto || '',
 		maximum_use: row?.maximum_use || 0,
 		enabled: row ? !!row.enabled : true,
+		applies_to: row?.applies_to || 'Whole order',
+		item_groups: [...(row?.item_groups || [])],
+		items: [...(row?.items || [])],
 	})
 }
 
@@ -121,7 +223,7 @@ async function save() {
 	}
 	try {
 		await call('shop.api.discounts.save_coupon', {
-			payload: { name: props.editRow?.name, ...form },
+			payload: { name: props.editRow?.name, ...form, items: form.items.map((row) => row.value) },
 		})
 		toast.success(props.editRow ? 'Coupon saved' : 'Coupon created')
 		show.value = false

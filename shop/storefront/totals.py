@@ -392,7 +392,9 @@ def compute(
 			cart, address, subtotal, refresh_shipping, parcel, first=index == 0
 		)
 		wanted = (
-			choice.get(parcel.key if parcel else "") if isinstance(choice, dict) else (choice if index == 0 else None)
+			choice.get(parcel.key if parcel else "")
+			if isinstance(choice, dict)
+			else (choice if index == 0 else None)
 		)
 		# delivery, not collection, unless the customer picks collection
 		chosen = shipping_module.find_option(options["options"], wanted) or next(
@@ -402,7 +404,9 @@ def compute(
 		if chosen and parcel:
 			chosen = dict(chosen, warehouse=parcel.warehouse, parcel=parcel.key)
 			if len(parcels) > 1:
-				chosen["label"] = _("{0} (parcel {1} of {2})").format(chosen["label"], index + 1, len(parcels))
+				chosen["label"] = _("{0} (parcel {1} of {2})").format(
+					chosen["label"], index + 1, len(parcels)
+				)
 		if chosen:
 			add_shipping(order, chosen)
 		groups.append(frappe._dict(parcel=parcel, options=options, chosen=chosen))
@@ -464,7 +468,8 @@ def compute(
 		else None,
 		shippings=[frappe._dict(group.chosen) for group in groups if group.chosen],
 		shipping_options=[
-			dict(option, customer_amount=shipping_line_amount(order, option)) for option in first.options["options"]
+			dict(option, customer_amount=shipping_line_amount(order, option))
+			for option in first.options["options"]
 		],
 		shipping_groups=[
 			frappe._dict(
@@ -539,13 +544,14 @@ def new_order(cart, customer: str | None, currency: str, template: str | None):
 		}
 	)
 	# the group decides which Pricing Rules apply, so it is set before ERPNext prices the order
-	order.customer_group = (
-		frappe.get_cached_value("Customer", customer, "customer_group")
-		if customer
-		else frappe.db.get_single_value("Selling Settings", "customer_group")
-	)
+	order.customer_group = pricing.customer_group(customer)
 	# ERPNext applies the coupon's Pricing Rule, which says who and what it is for
 	order.coupon_code = cart.get("coupon_code")
+	if order.coupon_code:
+		from shop.storefront.coupons import for_customer_group
+
+		if not for_customer_group(order.coupon_code, order.customer_group):
+			order.coupon_code = None
 	from shop.storefront.stock import allocate
 
 	lines = [(row.item_code, flt(row.qty)) for row in cart.items]
@@ -589,7 +595,82 @@ def new_order(cart, customer: str | None, currency: str, template: str | None):
 		split_row(order, row, parts)
 	order.flags.shop_split_lines = bool(splits)
 	remove_included_tax(order, template)
+	coupon_rates(order, cart, customer, currency, template)
 	return order
+
+
+def coupon_rates(order, cart, customer: str | None, currency: str, template: str | None) -> None:
+	"""A percentage coupon comes off the list price of each product it is for, never past the
+	product's Max Discount (ERPNext keeps to it) and never on top of another discount: a line a
+	trade, customer or sale rate already prices lower keeps that price. Shipping and fees are charged
+	in full. The order keeps these rates when it is saved."""
+	from erpnext.accounts.doctype.pricing_rule.utils import get_applied_pricing_rules
+
+	if not order.get("coupon_code"):
+		return
+	rule = frappe.db.get_value(
+		"Pricing Rule",
+		frappe.db.get_value("Coupon Code", order.coupon_code, "pricing_rule"),
+		["name", "apply_on", "price_or_product_discount", "rate_or_discount", "discount_percentage"],
+		as_dict=True,
+	)
+	if not rule or (rule.price_or_product_discount, rule.rate_or_discount) != (
+		"Price",
+		"Discount Percentage",
+	):
+		return
+	whole_order = rule.apply_on == "Transaction"
+	if whole_order:
+		if not any(row.pricing_rule == rule.name for row in order.get("pricing_rules") or []):
+			return
+		without = order
+	else:
+		code, cart.coupon_code = cart.coupon_code, None
+		try:
+			without = new_order(cart, customer, currency, template)
+		finally:
+			cart.coupon_code = code
+	saved = 0.0
+	for row, plain in zip(order.items, without.items, strict=True):
+		list_rate = flt(row.price_list_rate)
+		rules = get_applied_pricing_rules(row.get("pricing_rules"))
+		if is_charge_item(row.item_code) or not list_rate or not (whole_order or rule.name in rules):
+			continue
+		before = flt(plain.rate)
+		most = flt(rule.discount_percentage)
+		if whole_order:
+			most = min(most, flt(frappe.get_cached_value("Item", row.item_code, "max_discount")) or most)
+			coupon = flt(list_rate * (1 - most / 100), row.precision("rate"))
+		else:
+			coupon = flt(row.rate)
+		rate = min(before, coupon)
+		if rate < before:
+			saved += (before - rate) * flt(row.qty)
+			kept = rules if rule.name in rules else [*rules, rule.name]
+		else:
+			kept = get_applied_pricing_rules(plain.get("pricing_rules"))
+		row.update(
+			{
+				"rate": rate,
+				"discount_amount": flt(list_rate - rate, row.precision("discount_amount")),
+				"discount_percentage": flt(
+					(1 - rate / list_rate) * 100, row.precision("discount_percentage")
+				),
+				"pricing_rules": frappe.as_json(kept) if kept else "",
+			}
+		)
+	if whole_order:
+		order.additional_discount_percentage = 0
+		order.discount_amount = 0
+	order.shop_coupon_discount = flt(saved, order.precision("grand_total"))
+	if saved <= 0:
+		order.coupon_code = None
+		order.set(
+			"pricing_rules",
+			[row for row in order.get("pricing_rules") or [] if row.pricing_rule != rule.name],
+		)
+	order.flags.shop_coupon_rates = True
+	calculate(order)
 
 
 def split_row(order, row, parts) -> None:
@@ -619,7 +700,7 @@ def keep_prices(order) -> None:
 	prices each row at its own quantity when the order, or a Delivery Note or invoice made from it,
 	is saved, which would lose a quantity break given to the whole line. With Ignore Pricing Rule the
 	rows keep their rates; they don't name the rules, which ERPNext would then take off them."""
-	if not order.flags.get("shop_split_lines"):
+	if not (order.flags.get("shop_split_lines") or order.flags.get("shop_coupon_rates")):
 		return
 	order.ignore_pricing_rule = 1
 	order.set("pricing_rules", [])
@@ -870,15 +951,19 @@ def summary_lines(order) -> tuple[list[dict], list[str]]:
 	"""An order's lines as a receipt shows them: subtotal, discount, shipping, fees, taxes added on
 	top, rounding, plus notes for taxes included in the prices. Amounts are in the order currency."""
 	product_lines = [item for item in order.items if not is_charge_item(item.item_code)]
+	# a percentage coupon is in the products' rates; the receipt shows it as a discount
+	coupon = flt(order.get("shop_coupon_discount"))
 	lines = [
 		{
 			"kind": "subtotal",
 			"label": _("Subtotal"),
-			"amount": sum(flt(item.amount) for item in product_lines),
+			"amount": sum(flt(item.amount) for item in product_lines) + coupon,
 		}
 	]
-	if flt(order.discount_amount):
-		lines.append({"kind": "discount", "label": _("Discount"), "amount": -flt(order.discount_amount)})
+	if flt(order.discount_amount) or coupon:
+		lines.append(
+			{"kind": "discount", "label": _("Discount"), "amount": -flt(order.discount_amount) - coupon}
+		)
 	s = settings()
 	kinds = {
 		s.get("shipping_item"): "shipping",
@@ -947,12 +1032,21 @@ def shown_with_tax(lines: list[dict], order) -> list[dict]:
 	# a discount on the Grand Total includes the tax already
 	discount_has_tax = order.apply_discount_on == "Grand Total"
 	shown = [dict(line) for line in lines if line["kind"] != "tax"]
+	products = [row for row in order.items if not is_charge_item(row.item_code)]
+	untaxed = sum(flt(row.amount) for row in products)
+	# a coupon in the products' rates is taxed as they are
+	coupon_tax = sum(with_tax(flt(row.amount), row) for row in products) / untaxed if untaxed else 1
+	coupon = flt(order.get("shop_coupon_discount"))
 	for line in shown[1:]:
-		if line["kind"] == "rounding" or (line["kind"] == "discount" and discount_has_tax):
+		if line["kind"] == "rounding":
 			continue
 		if line["kind"] == "discount":
 			# the tax is on what is left of each row after the discount
-			amount = -sum(with_tax(flt(row.amount) - flt(row.net_amount), row) for row in order.items)
+			amount = (
+				-flt(order.discount_amount)
+				if discount_has_tax
+				else -sum(with_tax(flt(row.amount) - flt(row.net_amount), row) for row in order.items)
+			) - coupon * coupon_tax
 		elif line.get("row"):
 			amount = with_tax(line["amount"], rows[line["row"]])
 		else:
@@ -1069,7 +1163,9 @@ def payload(quote: frappe._dict) -> dict:
 			{
 				"key": group.key,
 				"label": parcel_label(group, index, len(quote.shipping_groups)),
-				"items": ", ".join(f"{row['item_name']} \u00d7 {flt(row['qty']):g}" for row in group["items"]),
+				"items": ", ".join(
+					f"{row['item_name']} \u00d7 {flt(row['qty']):g}" for row in group["items"]
+				),
 				"options": [
 					{
 						"id": option["id"],

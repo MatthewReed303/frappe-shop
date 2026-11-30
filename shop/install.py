@@ -129,12 +129,22 @@ def custom_fields() -> dict:
 				"insert_after": "shop_payment_due",
 			},
 			{
+				"fieldname": "shop_coupon_discount",
+				"no_copy": 1,
+				"fieldtype": "Currency",
+				"options": "currency",
+				"label": "Coupon Discount",
+				"read_only": 1,
+				"insert_after": "shop_shipping_option",
+				"description": "What the coupon took off the products, already in their rates",
+			},
+			{
 				"fieldname": "shop_order_note",
 				"no_copy": 1,
 				"fieldtype": "Small Text",
 				"label": "Customer's Note",
 				"read_only": 1,
-				"insert_after": "shop_shipping_option",
+				"insert_after": "shop_coupon_discount",
 			},
 			{"fieldname": "shop_column", "fieldtype": "Column Break", "insert_after": "shop_order_note"},
 			{
@@ -196,13 +206,23 @@ def custom_fields() -> dict:
 				"insert_after": "shop_request_message",
 			},
 			{
+				"fieldname": "shop_coupon_discount",
+				"no_copy": 1,
+				"fieldtype": "Currency",
+				"options": "currency",
+				"label": "Coupon Discount",
+				"read_only": 1,
+				"insert_after": "shop_shipping_option",
+				"description": "What the coupon took off the products, already in their rates",
+			},
+			{
 				"fieldname": "shop_access_token",
 				"fieldtype": "Data",
 				"label": "Access Token",
 				"hidden": 1,
 				"read_only": 1,
 				"no_copy": 1,
-				"insert_after": "shop_shipping_option",
+				"insert_after": "shop_coupon_discount",
 			},
 		],
 		"Customer": [
@@ -314,9 +334,9 @@ def create_custom_fields():
 		(QUOTE_SOURCE, "Quote requests for products the store sells by quote"),
 	):
 		if frappe.db.table_exists("UTM Source") and not frappe.db.exists("UTM Source", source):
-			frappe.get_doc(
-				{"doctype": "UTM Source", "__newname": source, "description": description}
-			).insert(ignore_permissions=True)
+			frappe.get_doc({"doctype": "UTM Source", "__newname": source, "description": description}).insert(
+				ignore_permissions=True
+			)
 
 
 def create_shop_manager_role():

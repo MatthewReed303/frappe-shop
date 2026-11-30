@@ -390,6 +390,17 @@ def shopper() -> str | None:
 	return getattr(frappe.local, "shop_shopper", None) or frappe.session.user
 
 
+def customer_group(customer: str | None) -> str | None:
+	"""The customer's Customer Group, or the one a new customer of the store joins."""
+	if customer:
+		return frappe.get_cached_value("Customer", customer, "customer_group")
+	return frappe.db.get_single_value("Selling Settings", "customer_group")
+
+
+def shopper_group() -> str | None:
+	return customer_group(session_customer())
+
+
 def customer_price_list(customer: str) -> str:
 	settings = frappe.get_cached_doc("Shop Settings")
 	own, group = frappe.get_cached_value("Customer", customer, ["default_price_list", "customer_group"])

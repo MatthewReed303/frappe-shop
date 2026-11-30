@@ -885,6 +885,12 @@
 					label="Trade applications"
 					description="Businesses can apply for a trade account from the storefront."
 				/>
+				<Switch
+					v-if="accounts.trade_customer_group"
+					v-model="accounts.trade_coupons"
+					label="Trade accounts can use coupons"
+					description="Off: coupons are for retail customers. On: each item gets the better of the trade rate and the coupon, never both."
+				/>
 				<p v-if="data.trade_customer_group" class="text-p-sm text-ink-gray-5">
 					Trade rates, accounts and applications are in
 					<router-link to="/trade-accounts" class="underline">Trade accounts</router-link>.
@@ -1053,6 +1059,7 @@ const accounts = reactive({
 	business_buyer_label: '',
 	terms_checkbox_note: '',
 	allow_trade_applications: true,
+	trade_coupons: false,
 	staff_notification_emails: '',
 })
 const storefront = reactive({ route_prefix: '', menu_label: '', customers_land_in_store: true })
@@ -1343,6 +1350,7 @@ function hydrate(doc: Record<string, any>, only = '') {
 		business_buyer_label: doc.business_buyer_label || '',
 		terms_checkbox_note: doc.terms_checkbox_note || '',
 		allow_trade_applications: !!doc.allow_trade_applications,
+		trade_coupons: !!doc.trade_coupons,
 		staff_notification_emails: doc.staff_notification_emails || '',
 	})
 	if (fill('fulfillment')) Object.assign(fulfillment, {

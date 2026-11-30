@@ -2,7 +2,9 @@ import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, nowdate
 
-from shop.storefront import cart, checkout
+from shop.api import discounts as discounts_api
+from shop.api import pricing as pricing_api
+from shop.storefront import cart, checkout, totals
 from shop.tests.utils import fresh_request
 
 BUYER = {"email": "coupon-buyer@example.com", "full_name": "Coupon Buyer"}
@@ -22,8 +24,11 @@ class TestCoupons(IntegrationTestCase):
 		used_before = frappe.db.get_value("Coupon Code", {"coupon_code": "WELCOME10"}, "used")
 		result = checkout.place_order(customer=BUYER, address=ADDRESS)
 		order = frappe.get_doc("Sales Order", result["sales_order"])
-		self.assertAlmostEqual(order.discount_amount, order.total * 0.1, places=2)
-		self.assertAlmostEqual(order.grand_total, order.total * 0.9, places=2)
+		listed = sum(row.price_list_rate * row.qty for row in order.items)
+		self.assertAlmostEqual(order.shop_coupon_discount, listed * 0.1, places=2)
+		self.assertAlmostEqual(order.total, listed * 0.9, places=2)
+		# the order keeps the coupon's rates when ERPNext saves it or makes its invoice
+		self.assertTrue(order.ignore_pricing_rule)
 		self.assertEqual(
 			frappe.db.get_value("Coupon Code", {"coupon_code": "WELCOME10"}, "used"),
 			used_before + 1,
@@ -157,3 +162,126 @@ class TestCouponLifecycle(IntegrationTestCase):
 		name = frappe.db.get_value("Shop Cart", {"status": "Active"})
 		self.assertIsNone(frappe.db.get_value("Shop Cart", name, "coupon_code"))
 		discounts.delete_coupon(coupon["name"])
+
+
+class TestCouponRates(IntegrationTestCase):
+	"""A percentage coupon in the products' rates: what it is for, a product's Max Discount, and
+	trade accounts."""
+
+	ITEM, OTHER = "SHOP-DEMO-011", "SHOP-DEMO-003"
+	GROUP, CUSTOMER = "_Test Coupon Trade", "_Test Coupon Trade Customer"
+
+	def setUp(self):
+		frappe.db.delete("Shop Cart")
+		fresh_request()
+		if not frappe.db.exists("Customer Group", self.GROUP):
+			frappe.get_doc(
+				{
+					"doctype": "Customer Group",
+					"customer_group_name": self.GROUP,
+					"parent_customer_group": "All Customer Groups",
+				}
+			).insert(ignore_permissions=True)
+		if not frappe.db.exists("Customer", self.CUSTOMER):
+			frappe.get_doc(
+				{"doctype": "Customer", "customer_name": self.CUSTOMER, "customer_group": self.GROUP}
+			).insert(ignore_permissions=True)
+		self.setting(trade_customer_group=self.GROUP, trade_coupons=0)
+
+	def setting(self, **values):
+		for field, value in values.items():
+			before = frappe.db.get_single_value("Shop Settings", field)
+			frappe.db.set_single_value("Shop Settings", field, value)
+			self.addCleanup(frappe.db.set_single_value, "Shop Settings", field, before)
+		frappe.clear_document_cache("Shop Settings", "Shop Settings")
+		self.addCleanup(frappe.clear_document_cache, "Shop Settings", "Shop Settings")
+
+	def coupon(self, code, value=10, **scope):
+		discounts_api.save_coupon(
+			{"coupon_code": code, "discount_type": "Percentage", "value": value, "enabled": True, **scope}
+		)
+		name = frappe.db.get_value("Coupon Code", {"coupon_code": code})
+		self.addCleanup(discounts_api.delete_coupon, name)
+		return name
+
+	def order(self, coupon, customer=None):
+		shopping = cart.resolve_cart()
+		if not shopping or not shopping.items:
+			for code in (self.ITEM, self.OTHER):
+				cart.add_item(code)
+			shopping = cart.resolve_cart()
+		shopping.coupon_code = coupon
+		order = totals.new_order(shopping, customer, totals.company_currency(), None)
+		return order, {row.item_code: row for row in order.items}
+
+	def test_a_coupon_for_some_products_or_item_groups(self):
+		coupon = self.coupon("ONLYTHIS", items=[self.ITEM], applies_to="Products")
+		order, rows = self.order(coupon)
+		self.assertAlmostEqual(rows[self.ITEM].rate, rows[self.ITEM].price_list_rate * 0.9, places=2)
+		self.assertEqual(rows[self.OTHER].rate, rows[self.OTHER].price_list_rate)
+		self.assertAlmostEqual(order.shop_coupon_discount, rows[self.ITEM].price_list_rate * 0.1, places=2)
+		listed = next(row for row in discounts_api.get_coupons() if row.name == coupon)
+		self.assertEqual(
+			(listed.applies_to, [i["value"] for i in listed["items"]]), ("Products", [self.ITEM])
+		)
+
+		group = frappe.db.get_value("Item", self.OTHER, "item_group")
+		coupon = self.coupon("ONLYGROUP", item_groups=[group], applies_to="Item Groups")
+		order, rows = self.order(coupon)
+		self.assertAlmostEqual(rows[self.OTHER].rate, rows[self.OTHER].price_list_rate * 0.9, places=2)
+		same = frappe.db.get_value("Item", self.ITEM, "item_group") == group
+		self.assertEqual(rows[self.ITEM].rate < rows[self.ITEM].price_list_rate, same)
+		with self.assertRaises(frappe.ValidationError):
+			discounts_api.save_coupon(
+				{
+					"coupon_code": "AMOUNTSOME",
+					"discount_type": "Amount",
+					"value": 5,
+					"applies_to": "Products",
+					"items": [self.ITEM],
+				}
+			)
+
+	def test_a_coupon_keeps_to_a_products_max_discount(self):
+		frappe.db.set_value("Item", self.ITEM, "max_discount", 2.5)
+		self.addCleanup(frappe.db.set_value, "Item", self.ITEM, "max_discount", 0)
+		frappe.clear_document_cache("Item", self.ITEM)
+		self.addCleanup(frappe.clear_document_cache, "Item", self.ITEM)
+		for coupon in (
+			self.coupon("CAPPED10"),
+			frappe.db.get_value("Coupon Code", {"coupon_code": "WELCOME10"}),
+		):
+			_order, rows = self.order(coupon)
+			self.assertAlmostEqual(
+				rows[self.ITEM].rate, rows[self.ITEM].price_list_rate * 0.975, delta=0.01, msg=coupon
+			)
+			self.assertAlmostEqual(
+				rows[self.OTHER].rate, rows[self.OTHER].price_list_rate * 0.9, delta=0.01, msg=coupon
+			)
+
+	def test_trade_accounts_get_the_better_of_their_rate_and_a_coupon_only_when_allowed(self):
+		coupon = self.coupon("TRADETEN")
+		pricing_api.save_rates(
+			"trade", "Product", self.ITEM, [{"from_qty": 1, "kind": "discount", "value": 5}]
+		)
+		self.addCleanup(pricing_api.remove_rates, "trade", "Product", self.ITEM)
+		order, rows = self.order(coupon, self.CUSTOMER)
+		self.assertIsNone(order.coupon_code)
+		self.assertAlmostEqual(rows[self.ITEM].rate, rows[self.ITEM].price_list_rate * 0.95, places=2)
+
+		self.setting(trade_coupons=1)
+		order, rows = self.order(coupon, self.CUSTOMER)
+		self.assertEqual(order.coupon_code, coupon)
+		self.assertAlmostEqual(rows[self.ITEM].rate, rows[self.ITEM].price_list_rate * 0.9, places=2)
+		self.assertAlmostEqual(
+			order.shop_coupon_discount,
+			rows[self.ITEM].price_list_rate * 0.05 + rows[self.OTHER].price_list_rate * 0.1,
+			places=2,
+		)
+
+		pricing_api.save_rates(
+			"trade", "Product", self.ITEM, [{"from_qty": 1, "kind": "discount", "value": 20}]
+		)
+		order, rows = self.order(coupon, self.CUSTOMER)
+		self.assertAlmostEqual(rows[self.ITEM].rate, rows[self.ITEM].price_list_rate * 0.8, places=2)
+		self.assertAlmostEqual(rows[self.OTHER].rate, rows[self.OTHER].price_list_rate * 0.9, places=2)

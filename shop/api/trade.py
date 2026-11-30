@@ -14,6 +14,19 @@ def trade_group() -> str | None:
 	return frappe.get_cached_doc("Shop Settings").get("trade_customer_group")
 
 
+def is_trade_group(customer_group: str | None) -> bool:
+	"""Whether customers of this Customer Group are trade accounts: the trade group or one inside it."""
+	group = trade_group()
+	if not group or not customer_group:
+		return False
+	if customer_group == group:
+		return True
+	lft, rgt = frappe.db.get_value("Customer Group", group, ["lft", "rgt"]) or (0, 0)
+	return bool(
+		frappe.db.exists("Customer Group", {"name": customer_group, "lft": [">", lft], "rgt": ["<", rgt]})
+	)
+
+
 @frappe.whitelist()
 def get_trade() -> dict:
 	only_managers()

@@ -183,6 +183,7 @@ def item_details(item_code: str) -> dict:
 		"item_tax_template": item.taxes[0].item_tax_template if item.taxes else None,
 		"track_stock": item.is_stock_item,
 		"shipping_restriction": item.get("shop_shipping_restriction"),
+		"max_discount": item.max_discount,
 	}
 
 
@@ -211,8 +212,18 @@ def set_item_details(item_code: str, payload: dict) -> None:
 			item.append("taxes", {"item_tax_template": payload["item_tax_template"]})
 	if "shipping_restriction" in payload:
 		item.shop_shipping_restriction = payload["shipping_restriction"] or None
+	if "max_discount" in payload:
+		item.max_discount = flt(payload["max_discount"])
+		if not 0 <= item.max_discount <= 100:
+			frappe.throw(_("The maximum discount is a percentage from 0 to 100"))
 	if item.as_dict() != before:
 		item.save(ignore_permissions=True)
+	if "max_discount" in payload and item.has_variants:
+		# rates and coupons price each variant, so each keeps to the product's maximum
+		for variant in frappe.get_all(
+			"Item", filters={"variant_of": item.name, "max_discount": ["!=", item.max_discount]}, pluck="name"
+		):
+			frappe.db.set_value("Item", variant, "max_discount", item.max_discount)
 
 
 def ensure_named(doctype: str, field: str, name: str | None) -> str | None:

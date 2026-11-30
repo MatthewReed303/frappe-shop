@@ -63,6 +63,8 @@ def apply_coupon(code: str) -> dict:
 		frappe.throw(_("Your cart is empty"))
 	refresh_rates(cart)
 	coupon = coupons.resolve(code)
+	if not coupons.for_customer_group(coupon.name, pricing.shopper_group()):
+		frappe.throw(_("Coupons are for retail orders: your trade prices apply instead"))
 	coupons.check_minimum(coupon, sum(flt(row.rate) * flt(row.qty) for row in cart.items))
 	cart.coupon_code = coupon.name
 	if not preview_coupon(cart)[0]:
