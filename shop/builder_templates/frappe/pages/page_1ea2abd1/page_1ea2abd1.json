@@ -305,9 +305,10 @@
          },
          "baseStyles": {
           "aspectRatio": "1 / 1",
+          "backgroundColor": "var(--6d034cc9-b213-4a44-a78c-db7be21e983a, #F4F4F5)",
           "borderRadius": "4px",
           "display": "block",
-          "objectFit": "cover",
+          "objectFit": "contain",
           "width": "100%"
          },
          "blockId": "16914a1d01",
@@ -3845,7 +3846,7 @@
  "idx": 0,
  "is_standard": 0,
  "is_template": 1,
- "modified": "2026-11-30 10:56:50.501678",
+ "modified": "2026-11-30 11:54:14.786993",
  "modified_by": "Administrator",
  "name": "page-1ea2abd1",
  "owner": "Administrator",

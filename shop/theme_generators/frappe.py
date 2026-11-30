@@ -1468,9 +1468,10 @@ def pdp_gallery(refs):
 				},
 				styles={
 					"aspectRatio": "1 / 1",
+					"backgroundColor": refs["card"],
 					"borderRadius": "4px",
 					"display": "block",
-					"objectFit": "cover",
+					"objectFit": "contain",
 					"width": "100%",
 				},
 				dynamicValues=[

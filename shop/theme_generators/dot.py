@@ -1707,7 +1707,7 @@ def pdp_gallery(refs):
 							"loading": "eager",
 							"data-shop": "main-image",
 						},
-						styles={"display": "block", "height": "100%", "objectFit": "cover", "width": "100%"},
+						styles={"display": "block", "height": "100%", "objectFit": "contain", "width": "100%"},
 						dynamicValues=[
 							dv("product.image", "src", "attribute"),
 							dv("product.product_name", "alt", "attribute"),
