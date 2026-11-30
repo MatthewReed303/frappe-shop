@@ -27,7 +27,9 @@ from shop.theme_generators.store_ui import (
 	hint,
 	listing,
 	notice,
+	online_only,
 	pager,
+	quote_request_form,
 	shown_with_form,
 	spec_table,
 	stock_alert_form,
@@ -1607,9 +1609,10 @@ def pdp_details(refs):
 			shipping_note,
 			pdp_highlights(refs),
 			pdp_buttons(refs),
+			quote_request_form(),
 			error_banner(refs),
-			component_ref("shop-delivery-card"),
-			component_ref("shop-trust-row"),
+			online_only(component_ref("shop-delivery-card")),
+			online_only(component_ref("shop-trust-row")),
 			*([product_description(refs)] if THEME.product_description != "below" else []),
 		],
 	)
@@ -1815,6 +1818,7 @@ def pdp_buttons(refs):
 	return block(
 		"div",
 		name="Actions",
+		visibilityCondition={"key": "product.sold_online", "comesFrom": "dataScript"},
 		styles={"display": "flex", "flexDirection": "row", "gap": "10px", "marginTop": "4px", "width": "100%"},
 		mobile={"flexDirection": "column"},
 		children=[
@@ -2354,6 +2358,7 @@ def buy_bar(refs):
 		"div",
 		name="Buy Bar",
 		classes=["pdp-buybar"],
+		visibilityCondition={"key": "product.sold_online", "comesFrom": "dataScript"},
 		children=[block("div", classes=["pdp-buybar-inner"], children=[price, buy])],
 	)
 

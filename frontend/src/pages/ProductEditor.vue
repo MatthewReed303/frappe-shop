@@ -151,6 +151,19 @@
 					<p class="text-sm text-ink-gray-6">
 						Draft products stay out of the storefront until you publish them.
 					</p>
+					<Switch v-model="form.sold_by_quote" label="Sold by quote" class="!w-auto" />
+					<p class="text-sm text-ink-gray-6">
+						No Add to cart or Buy now: the price shows as "From", and shoppers request a quote,
+						which arrives as an Opportunity.
+					</p>
+					<FormControl
+						v-if="form.sold_by_quote"
+						v-model="form.quote_note"
+						type="textarea"
+						:rows="3"
+						label="Quote note"
+						description="Shown with the quote request form, e.g. what the price includes or what shipping costs."
+					/>
 				</CatalogSection>
 
 				<CatalogSection title="Organization">
@@ -324,6 +337,8 @@ const form = reactive({
 	short_description: '',
 	description: '',
 	published: true,
+	sold_by_quote: false,
+	quote_note: '',
 	ranking: 0,
 	price: null as number | null,
 	compare_at_price: null as number | null,
@@ -411,6 +426,8 @@ function resetForm() {
 		short_description: '',
 		description: '',
 		published: true,
+		sold_by_quote: false,
+		quote_note: '',
 		ranking: 0,
 		price: null,
 		compare_at_price: null,
@@ -461,6 +478,8 @@ async function loadProduct(name: string) {
 		short_description: doc.short_description || '',
 		description: doc.description || '',
 		published: !!doc.published,
+		sold_by_quote: !!doc.sold_by_quote,
+		quote_note: doc.quote_note || '',
 		ranking: doc.ranking || 0,
 		price: doc.price,
 		compare_at_price: doc.compare_at_price,
@@ -586,6 +605,7 @@ async function createFresh() {
 async function finishCreate(name: string) {
 	if (
 		form.highlights ||
+		form.sold_by_quote ||
 		form.ranking ||
 		form.weight ||
 		form.item_tax_template ||
@@ -601,6 +621,8 @@ async function finishCreate(name: string) {
 				highlights: form.highlights,
 				ranking: form.ranking,
 				published: form.published,
+				sold_by_quote: form.sold_by_quote,
+				quote_note: form.quote_note,
 				weight: form.weight,
 				item_tax_template: form.item_tax_template,
 				shipping_restriction: form.shipping_restriction,
@@ -622,6 +644,8 @@ function payload() {
 		highlights: form.highlights,
 		ranking: form.ranking,
 		published: form.published,
+		sold_by_quote: form.sold_by_quote,
+		quote_note: form.quote_note,
 		images: form.images,
 		collections: form.collections,
 		item_group: isEdit.value ? form.item_group : undefined,

@@ -434,6 +434,12 @@ def structured_data(detail: dict) -> str:
 			"offerCount": len(sold),
 			"availability": in_stock(any(v.get("purchasable") for v in sold)),
 		}
+	elif detail.get("quote_only"):
+		offers = {
+			"@type": "AggregateOffer",
+			"priceCurrency": currency,
+			"lowPrice": shown_price(detail.get("price"), detail["item"]),
+		}
 	else:
 		offers = {
 			"@type": "Offer",

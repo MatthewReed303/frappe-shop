@@ -47,6 +47,15 @@ def store_css(refs, radius: str = "2px"):
 .stock-alert-row {{ display:flex; gap:8px; }}
 .stock-alert-row input {{ flex:1; min-width:0; font:inherit; font-size:14px; padding:8px 10px; color:{ink}; background:{paper}; border:1px solid {line}; border-radius:min({radius}, 6px); }}
 .stock-alert-row button {{ font:inherit; font-size:14px; font-weight:600; padding:8px 14px; color:{paper}; background:{ink}; border:0; border-radius:min({radius}, 6px); cursor:pointer; white-space:nowrap; }}
+.quote-request {{ display:flex; flex-direction:column; gap:10px; width:100%; box-sizing:border-box; padding:16px; border:1px solid {line}; border-radius:min({radius}, 10px); }}
+.quote-request-title {{ margin:0; font-size:15px; font-weight:600; color:{ink}; }}
+.quote-request-note, .quote-request-done {{ margin:0; font-size:13px; color:{muted}; white-space:pre-line; }}
+.quote-request-done {{ color:{ink}; }}
+.quote-request-fields {{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }}
+.quote-request-fields input, .quote-request-fields textarea {{ min-width:0; box-sizing:border-box; font:inherit; font-size:14px; padding:9px 10px; color:{ink}; background:{paper}; border:1px solid {line}; border-radius:min({radius}, 6px); }}
+.quote-request-fields textarea {{ grid-column:1 / -1; min-height:96px; resize:vertical; }}
+.quote-request button {{ font:inherit; font-size:14px; font-weight:600; padding:12px 16px; color:{paper}; background:{ink}; border:0; border-radius:min({radius}, 6px); cursor:pointer; }}
+@media (max-width: 640px) {{ .quote-request-fields {{ grid-template-columns:1fr; }} }}
 .shop-address-list [role="option"] {{ flex-direction:column; align-items:flex-start; gap:2px; white-space:normal; }}
 .shop-address-list [role="option"][aria-selected="true"] {{ font-weight:inherit; }}
 .shop-address-list [role="option"][aria-selected="true"]::after {{ content:none; }}
@@ -407,6 +416,76 @@ def stock_alert_form():
 	)
 
 
+def online_only(target: dict) -> dict:
+	"""The block, shown only for a product sold online, not one sold by quote."""
+	target["visibilityCondition"] = {"key": "product.sold_online", "comesFrom": "dataScript"}
+	return target
+
+
+def quote_request_form():
+	"""For a product sold by quote, in place of Add to cart and Buy now: the shopper asks for a quote
+	(storefront.js, shop.storefront.quotes.request_product_quote)."""
+
+	def field(tag, name, label, kind=None, autocomplete=None, required=False):
+		attrs = {"name": name, "placeholder": label, "aria-label": label}
+		if kind:
+			attrs["type"] = kind
+		if autocomplete:
+			attrs["autocomplete"] = autocomplete
+		if required:
+			attrs["required"] = ""
+		return block(tag, attrs=attrs)
+
+	return block(
+		"form",
+		name="Quote Request",
+		attrs={"data-shop": "quote-request", "novalidate": ""},
+		classes=["quote-request"],
+		visibilityCondition={"key": "product.quote_only", "comesFrom": "dataScript"},
+		dynamicValues=[dv("product.slug", "data-product", "attribute")],
+		children=[
+			block("p", text="Request a quote", classes=["quote-request-title"]),
+			block(
+				"p",
+				text="",
+				classes=["quote-request-note"],
+				visibilityCondition={"key": "product.quote_note", "comesFrom": "dataScript"},
+				dynamicValues=[dv("product.quote_note", "innerHTML")],
+			),
+			block(
+				"div",
+				classes=["quote-request-fields"],
+				children=[
+					field("input", "name", "Your name", "text", "name", required=True),
+					field("input", "email", "Email", "email", "email", required=True),
+					field("input", "phone", "Phone", "tel", "tel"),
+					field("input", "company", "Business (optional)", "text", "organization"),
+					field("input", "country", "Country", "text", "country-name"),
+					block(
+						"input",
+						attrs={
+							"name": "website",
+							"type": "text",
+							"tabindex": "-1",
+							"autocomplete": "off",
+							"aria-hidden": "true",
+						},
+						classes=["visually-hidden"],
+					),
+					field("textarea", "message", "What you need"),
+				],
+			),
+			block("button", text="Request a quote", attrs={"type": "submit"}),
+			block(
+				"p",
+				text="",
+				attrs={"data-shop": "quote-request-done", "hidden": "", "role": "status"},
+				classes=["quote-request-done"],
+			),
+		],
+	)
+
+
 def structured_data():
 	"""The product for search engines (page data key `product.structured_data`, schema.org JSON)."""
 	return block(
@@ -605,7 +684,8 @@ def card_summary():
 
 
 def card_buy():
-	"""Whether it is in stock, and Add to cart for a product of one version or Choose options."""
+	"""Whether it is in stock, and Add to cart for a product of one version, Choose options, or
+	Request a quote for a product sold by quote."""
 	return block(
 		"div",
 		classes=["product-card-buy"],
@@ -630,6 +710,14 @@ def card_buy():
 				attrs={"href": "#"},
 				classes=["product-card-action"],
 				visibilityCondition={"key": "choose_options", "comesFrom": "dataScript"},
+				dynamicValues=[dv("route", "href", "attribute")],
+			),
+			block(
+				"a",
+				text="Request a quote",
+				attrs={"href": "#"},
+				classes=["product-card-action"],
+				visibilityCondition={"key": "request_quote", "comesFrom": "dataScript"},
 				dynamicValues=[dv("route", "href", "attribute")],
 			),
 		],

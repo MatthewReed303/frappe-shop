@@ -28,6 +28,7 @@ PRODUCT_FIELDS = [
 	"has_variants",
 	"item",
 	"compare_at_price",
+	"sold_by_quote",
 ]
 BRAND = "brand"
 PLACEHOLDER_IMAGE = "/assets/builder/images/fallback.png"
@@ -484,6 +485,15 @@ def decorate(products: list) -> None:
 		)
 		product.choose_options = "true" if product.has_variants else None
 		apply_compare_at(product, product.price)
+		if product.get("sold_by_quote"):
+			for field in ("formatted_price", "formatted_price_excl"):
+				if product.get(field):
+					product[field] = _("From {0}").format(product[field])
+			product.can_add = product.choose_options = None
+			product.compare_at_price = None
+			product.stock_state = "quote"
+			product.stock_label = ""
+			product.request_quote = "true"
 		rating = ratings.get(product.name)
 		product.rating_average = rating["average"] if rating else None
 		product.rating_count = rating["count"] if rating else 0

@@ -105,6 +105,8 @@ def get_product(name: str) -> dict:
 		"product_name": doc.product_name,
 		"slug": doc.slug,
 		"published": doc.published,
+		"sold_by_quote": doc.sold_by_quote,
+		"quote_note": doc.quote_note,
 		"ranking": doc.ranking,
 		"short_description": doc.short_description,
 		"description": doc.description,
@@ -142,7 +144,7 @@ def save_product(payload: dict) -> dict:
 		doc.item = payload["item"]
 	doc.product_name = payload.get("product_name") or doc.product_name
 	# a field left out of the payload keeps what it has
-	for field in ("short_description", "description", "highlights"):
+	for field in ("short_description", "description", "highlights", "quote_note"):
 		if field in payload:
 			doc.set(field, payload[field])
 	if "compare_at_price" in payload:
@@ -151,6 +153,8 @@ def save_product(payload: dict) -> dict:
 		doc.ranking = cint(payload["ranking"])
 	if "published" in payload:
 		doc.published = 1 if payload["published"] else 0
+	if "sold_by_quote" in payload:
+		doc.sold_by_quote = 1 if payload["sold_by_quote"] else 0
 	if payload.get("slug"):
 		doc.slug = cleanup_page_name(payload["slug"])
 	set_images(doc, payload.get("images"))

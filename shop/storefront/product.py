@@ -69,9 +69,35 @@ def get_product(slug: str) -> dict:
 	from shop.storefront.catalog import apply_compare_at, star_string
 
 	apply_compare_at(payload, payload.get("price"))
+	if doc.sold_by_quote:
+		by_quote(payload, doc.quote_note)
+	else:
+		payload["sold_online"] = "true"
 	if payload["rating"]["count"]:
 		payload["rating"]["stars"] = star_string(payload["rating"]["average"])
 	return payload
+
+
+def by_quote(payload: dict, note: str | None = None) -> None:
+	"""A product sold by quote: its price is where quotes start, and it can't be bought online."""
+	for field in ("formatted_price", "price_note"):
+		if payload.get(field):
+			payload[field] = _("From {0}").format(payload[field])
+	payload.update(
+		{
+			"quote_only": "true",
+			"quote_note": frappe.utils.escape_html(note) if note else None,
+			"in_stock": False,
+			"purchasable": False,
+			"stock_status": None,
+			"stock_state": None,
+			"shipping_note": None,
+			"stock_locations_html": None,
+			"formatted_compare_at": None,
+			"formatted_savings": None,
+			"discount_pct": None,
+		}
+	)
 
 
 def product_collections(doc) -> list[dict]:

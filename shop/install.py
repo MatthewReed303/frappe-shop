@@ -4,6 +4,7 @@ import click
 import frappe
 
 TRADE_SOURCE = "Store Trade Application"
+QUOTE_SOURCE = "Store Quote Request"
 
 
 def after_install():
@@ -308,14 +309,14 @@ def create_custom_fields():
 	from frappe.custom.doctype.custom_field.custom_field import create_custom_fields as create
 
 	create(custom_fields(), ignore_validate=True)
-	if frappe.db.table_exists("UTM Source") and not frappe.db.exists("UTM Source", TRADE_SOURCE):
-		frappe.get_doc(
-			{
-				"doctype": "UTM Source",
-				"__newname": TRADE_SOURCE,
-				"description": "Trade account applications made in the store",
-			}
-		).insert(ignore_permissions=True)
+	for source, description in (
+		(TRADE_SOURCE, "Trade account applications made in the store"),
+		(QUOTE_SOURCE, "Quote requests for products the store sells by quote"),
+	):
+		if frappe.db.table_exists("UTM Source") and not frappe.db.exists("UTM Source", source):
+			frappe.get_doc(
+				{"doctype": "UTM Source", "__newname": source, "description": description}
+			).insert(ignore_permissions=True)
 
 
 def create_shop_manager_role():

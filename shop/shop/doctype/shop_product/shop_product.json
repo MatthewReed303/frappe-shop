@@ -16,6 +16,8 @@
   "description",
   "compare_at_price",
   "highlights",
+  "sold_by_quote",
+  "quote_note",
   "specifications_section",
   "specifications",
   "media_section",
@@ -95,6 +97,20 @@
    "label": "Highlights"
   },
   {
+   "default": "0",
+   "description": "No Add to Cart or Buy Now: the price shows as a starting price, and the product page has a form to request a quote, which arrives as an Opportunity",
+   "fieldname": "sold_by_quote",
+   "fieldtype": "Check",
+   "label": "Sold by Quote"
+  },
+  {
+   "depends_on": "sold_by_quote",
+   "description": "Shown with the quote request form, e.g. what the starting price includes or what shipping costs",
+   "fieldname": "quote_note",
+   "fieldtype": "Small Text",
+   "label": "Quote Note"
+  },
+  {
    "fieldname": "specifications_section",
    "fieldtype": "Section Break",
    "label": "Specifications"
@@ -164,7 +180,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-10 14:00:00.000000",
+ "modified": "2026-11-30 18:21:34.398251",
  "modified_by": "Administrator",
  "module": "Shop",
  "name": "Shop Product",

@@ -14,6 +14,7 @@ from frappe.model.document import Document
 ORDER = "Sales Order"
 QUOTATION = "Quotation"
 LEAD = "Lead"
+OPPORTUNITY = "Opportunity"
 
 # the default wording last written to each template
 DEFAULTS_KEY = "shop_email_template_defaults"
@@ -199,6 +200,28 @@ TEMPLATES = {
 		_lt(
 			"<p>{{ customer_name | e }} ({{ email | e }}) asked for a quote.</p><p>{{ message | e }}</p>"
 			'<p><a href="{{ desk_url }}">Open the quotation</a></p>'
+		),
+	),
+	"product_quote_received": (
+		"Shop: Product Quote Request Received",
+		OPPORTUNITY,
+		_lt("We've received your quote request for {{ product_name }}"),
+		_lt(
+			"<p>Thanks, we've received your request for {{ product_name | e }}. "
+			"We'll be in touch with a quote.</p>"
+		),
+	),
+	"product_quote_staff": (
+		"Shop: New Product Quote Request",
+		OPPORTUNITY,
+		_lt("Quote request for {{ product_name }} from {{ contact_name }}"),
+		_lt(
+			"<p>{{ contact_name | e }}{% if company %} ({{ company | e }}){% endif %} asked for a quote for "
+			"{{ product_name | e }}.</p>"
+			"<p>Email: {{ email | e }}{% if phone %}<br>Phone: {{ phone | e }}{% endif %}"
+			"{% if country %}<br>Country: {{ country | e }}{% endif %}</p>"
+			"{% if message %}<p>{{ message | e }}</p>{% endif %}"
+			'<p><a href="{{ desk_url }}">Open the opportunity</a></p>'
 		),
 	),
 	"quote_changed_staff": (

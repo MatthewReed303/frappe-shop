@@ -296,6 +296,38 @@
 		});
 	}
 
+	// a product sold by quote: the shopper asks for one instead of buying
+	function initQuoteRequest() {
+		document.querySelectorAll('[data-shop="quote-request"]').forEach((form) => {
+			form.addEventListener("submit", async (event) => {
+				event.preventDefault();
+				const button = form.querySelector('button[type="submit"]');
+				const done = form.querySelector('[data-shop="quote-request-done"]');
+				const missing = [...form.querySelectorAll("[required]")].find((input) => !input.value.trim());
+				if (missing) return missing.focus();
+				const enquiry = {};
+				form.querySelectorAll("input[name], textarea[name]").forEach((input) => {
+					enquiry[input.name] = input.value.trim();
+				});
+				button.disabled = true;
+				try {
+					const result = await call("shop.storefront.quotes.request_product_quote", {
+						product: form.dataset.product,
+						enquiry,
+					});
+					form.querySelector(".quote-request-fields").hidden = true;
+					button.hidden = true;
+					done.textContent = result.message;
+					done.hidden = false;
+				} catch (error) {
+					showError(error.message);
+				} finally {
+					button.disabled = false;
+				}
+			});
+		});
+	}
+
 	function syncAvailability(item) {
 		syncStockAlert(item);
 		// the product's own buttons, not those on the product cards listed below it
@@ -1687,6 +1719,7 @@
 		initAddressLookup();
 		initCartEmail();
 		initStockAlert();
+		initQuoteRequest();
 		initSearchSuggestions();
 		document
 			.querySelectorAll('[data-shop="checkout-form"] input[name="payment_method"]')

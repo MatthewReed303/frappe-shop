@@ -27,7 +27,9 @@ from shop.theme_generators.store_ui import (
 	hint,
 	listing,
 	notice,
+	online_only,
 	pager,
+	quote_request_form,
 	shown_with_form,
 	spec_table,
 	stock_alert_form,
@@ -1912,6 +1914,7 @@ def pdp_details(refs):
 	actions = block(
 		"div",
 		name="Actions",
+		visibilityCondition={"key": "product.sold_online", "comesFrom": "dataScript"},
 		styles={"display": "flex", "flexDirection": "row", "gap": "10px", "width": "100%"},
 		mobile={"flexDirection": "column"},
 		children=[
@@ -1980,10 +1983,11 @@ def pdp_details(refs):
 				name="Highlights",
 			),
 			actions,
+			quote_request_form(),
 			error_banner(refs),
-			component_ref("dot-delivery-card"),
+			online_only(component_ref("dot-delivery-card")),
 			*([product_description(refs)] if THEME.product_description != "below" else []),
-			component_ref("dot-trust-row"),
+			online_only(component_ref("dot-trust-row")),
 		],
 	)
 
@@ -2223,6 +2227,7 @@ def buy_bar(refs):
 		"div",
 		name="Buy Bar",
 		classes=["pdp-buybar"],
+		visibilityCondition={"key": "product.sold_online", "comesFrom": "dataScript"},
 		children=[block("div", classes=["pdp-buybar-inner"], children=[price, buy])],
 	)
 

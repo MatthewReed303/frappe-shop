@@ -6,7 +6,7 @@ import json
 import frappe
 from frappe import _
 from frappe.rate_limiter import rate_limit
-from frappe.utils import add_days, cint, flt, getdate, nowdate
+from frappe.utils import add_days, cint, cstr, flt, getdate, now_datetime, nowdate
 
 from shop.routes import store_url, token_matches
 from shop.storefront import cart as cart_module
@@ -91,6 +91,117 @@ TAX_FIELDS = (
 	"included_in_print_rate",
 	"cost_center",
 )
+
+
+PRODUCT_QUOTE_FIELDS = ("name", "email", "phone", "company", "country", "message")
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=5, seconds=60 * 10)
+def request_product_quote(product: str, enquiry: dict) -> dict:
+	"""A shopper asks for a quote for a product sold by quote: an ERPNext Opportunity for the Lead
+	holding their email (made from what they typed when there is none), and an email to staff."""
+	from frappe.utils import escape_html, validate_email_address
+
+	from shop.install import QUOTE_SOURCE
+	from shop.storefront import emails
+	from shop.storefront.accounts import application_lead, staff_emails
+	from shop.storefront.checkout import elevated
+
+	enquiry = frappe.parse_json(enquiry) if isinstance(enquiry, str) else enquiry or {}
+	thanks = {"message": _("Thanks. We'll be in touch with a quote.")}
+	if enquiry.get("website"):  # a field people don't see: filled in by a bot
+		return thanks
+	values = {
+		field: frappe.utils.strip_html(cstr(enquiry.get(field))).strip() for field in PRODUCT_QUOTE_FIELDS
+	}
+	values["email"] = values["email"].lower()
+	if not values["name"]:
+		frappe.throw(_("Please enter your name"))
+	validate_email_address(values["email"], throw=True)
+	# a country typed that isn't one ERPNext knows stays in the note only
+	country = known_country(values["country"])
+	sold = frappe.db.get_value(
+		"Shop Product",
+		{"slug": product, "published": 1, "sold_by_quote": 1},
+		["item", "product_name"],
+		as_dict=True,
+	)
+	if not sold:
+		frappe.throw(_("Product not found"), frappe.DoesNotExistError)
+	company = frappe.get_cached_doc("Shop Settings").company
+	with elevated():
+		# anyone can type an email: an existing Lead is used as it is, and what was typed goes in the note
+		lead = application_lead(values["email"])
+		if not lead:
+			lead = frappe.new_doc("Lead")
+			lead.update(
+				{
+					"lead_name": values["name"],
+					"company_name": values["company"],
+					"email_id": values["email"],
+					"phone": values["phone"],
+					"country": country,
+					"company": company,
+					"utm_source": QUOTE_SOURCE,
+				}
+			)
+			lead.insert(ignore_permissions=True)
+		opportunity = frappe.new_doc("Opportunity")
+		opportunity.update(
+			{
+				"opportunity_from": "Lead",
+				"party_name": lead.name,
+				"company": company,
+				"contact_email": values["email"],
+				"phone": values["phone"],
+				"country": country,
+				"utm_source": QUOTE_SOURCE,
+			}
+		)
+		# the store's price, where quotes start
+		rate = flt((pricing.get_price(sold.item) or {}).get("rate"))
+		opportunity.append("items", {"item_code": sold.item, "qty": 1, "rate": rate})
+		typed = ", ".join(
+			f"{field}: {values[field]}"
+			for field in PRODUCT_QUOTE_FIELDS
+			if values[field] and field != "message"
+		)
+		note = _("Quote request for {0} ({1}).").format(sold.product_name, typed)
+		if values["message"]:
+			note += " " + values["message"]
+		opportunity.append("notes", {"note": escape_html(note), "added_on": now_datetime()})
+		opportunity.insert(ignore_permissions=True)
+	details = {
+		"product_name": sold.product_name,
+		"contact_name": values["name"],
+		"company": values["company"],
+		"email": values["email"],
+		"phone": values["phone"],
+		"country": values["country"],
+		"message": values["message"],
+	}
+	emails.send(
+		"product_quote_staff",
+		staff_emails(),
+		opportunity,
+		desk_url=frappe.utils.get_url(f"/desk/opportunity/{opportunity.name}"),
+		**details,
+	)
+	emails.send("product_quote_received", values["email"], opportunity, **details)
+	return thanks
+
+
+def known_country(typed: str) -> str | None:
+	from shop.storefront.shipping import valid_country
+
+	if not typed:
+		return None
+	try:
+		return valid_country(typed)
+	except frappe.ValidationError:
+		frappe.clear_messages()
+		return None
 
 
 def quotation_from(order, party: str, address: str, email: str):

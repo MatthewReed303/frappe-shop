@@ -294,9 +294,13 @@ def validate_purchasable(item_code: str) -> str:
 	if not item or item.disabled or item.has_variants:
 		frappe.throw(_("{0} is no longer available").format(item.item_name if item else item_code))
 	published_item = item.variant_of or item_code
-	shop_product = frappe.db.get_value("Shop Product", {"item": published_item, "published": 1})
+	shop_product, by_quote = frappe.db.get_value(
+		"Shop Product", {"item": published_item, "published": 1}, ["name", "sold_by_quote"]
+	) or (None, 0)
 	if not shop_product:
 		frappe.throw(_("{0} is no longer available").format(item.item_name))
+	if by_quote:
+		frappe.throw(_("{0} is sold by quote: request one on its page").format(item.item_name))
 	return shop_product
 
 
