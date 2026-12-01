@@ -28,7 +28,7 @@ TEMPLATES = {
 		_lt(
 			"<p>Thank you for your order at {{ store_name }}.</p>"
 			"<p>Order: <b>{{ doc.name }}</b></p>{{ lines_html }}{{ payment_html }}"
-			'<p><a href="{{ order_url }}">View your order</a></p>{{ terms_html }}'
+			'<p><a href="{{ order_url }}">View your order</a></p>'
 		),
 	),
 	"order_payment_instructions": (
@@ -38,7 +38,7 @@ TEMPLATES = {
 		_lt(
 			"<p>Thank you for your order at {{ store_name }}.</p>"
 			"<p>Order: <b>{{ doc.name }}</b></p>{{ lines_html }}{{ payment_html }}"
-			'<p><a href="{{ order_url }}">View your order</a></p>{{ terms_html }}'
+			'<p><a href="{{ order_url }}">View your order</a></p>'
 		),
 	),
 	"payment_reminder": (
