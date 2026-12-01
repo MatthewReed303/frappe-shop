@@ -1051,6 +1051,12 @@ def tax_name(description: str | None) -> str:
 	return re.sub(r"\s*\d+(\.\d+)?\s*%?\s*$", "", name).strip()
 
 
+def tax_label(tax) -> str:
+	"""A tax added on top as the shopper reads it: "GST @ 15.0" -> "GST 15%"."""
+	name = tax_name(tax.description) or tax.description
+	return f"{name} {flt(tax.rate):g}%" if tax.charge_type == "On Net Total" and flt(tax.rate) else name
+
+
 def summary_lines(order, fmt: Callable | None = None) -> tuple[list[dict], list[str]]:
 	"""An order's lines as a receipt shows them: subtotal, discount, shipping, fees, taxes added on
 	top, rounding, plus notes for taxes included in the prices. Amounts are in the order currency."""
@@ -1103,7 +1109,7 @@ def summary_lines(order, fmt: Callable | None = None) -> tuple[list[dict], list[
 				)
 			)
 		else:
-			lines.append({"kind": "tax", "label": tax.description, "amount": amount})
+			lines.append({"kind": "tax", "label": tax_label(tax), "amount": amount})
 	if flt(order.rounding_adjustment) and flt(order.rounded_total):
 		lines.append({"kind": "rounding", "label": _("Rounding"), "amount": flt(order.rounding_adjustment)})
 	return lines, notes
