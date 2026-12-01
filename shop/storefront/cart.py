@@ -138,7 +138,9 @@ def cart_payload(cart, exact: bool = False) -> dict:
 	checkout does."""
 
 	def money(amount, tax_rate=None):
-		return pricing.store_amount(amount) if exact else pricing.display_amount(amount, tax_rate)
+		# in the store's own currency each amount says whether it includes its tax
+		shown = pricing.store_amount(amount) if exact else pricing.display_amount(amount, tax_rate)
+		return pricing.labelled(shown, tax_rate)
 
 	if not cart or not cart.items:
 		return {
@@ -175,10 +177,9 @@ def cart_payload(cart, exact: bool = False) -> dict:
 	# the items' rates together; a discount comes off each item, its tax with it
 	cart_rate = tax / subtotal if subtotal else None
 	coupon, discount = applied_discount(cart, subtotal, cart_rate)
+	# shipping is worked out and shown at checkout, for the address it goes to
 	shipping = shipping_charge(subtotal - discount)
-	total = subtotal - discount + shipping
-	total_tax = (subtotal - discount) * flt(cart_rate) + shipping * pricing.domestic_tax_rate()
-	total_rate = total_tax / total if total else None
+	total = subtotal - discount
 	return {
 		"items": items,
 		"item_count": display_qty(sum(flt(row.qty) for row in cart.items)),
@@ -191,7 +192,7 @@ def cart_payload(cart, exact: bool = False) -> dict:
 		"shipping": shipping,
 		"formatted_shipping": money(shipping) if shipping else _("Free"),
 		"total": total,
-		"formatted_total": money(total, total_rate),
+		"formatted_total": money(total, cart_rate),
 	}
 
 

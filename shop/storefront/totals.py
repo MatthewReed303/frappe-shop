@@ -407,6 +407,20 @@ def shows_tax_in(currency: str) -> bool:
 	return currency == settings().currency or pricing.other_currencies_with_tax()
 
 
+def item_tax_label(order, shown: Shown, export: bool, item_code: str | None = None) -> str:
+	"""How a product's amount stands to the store's tax, for an order shown in the store's own
+	currency and taxed at home: "incl. GST" or "+ GST". Nothing abroad, in another currency, or for
+	a product without the tax."""
+	from shop.storefront import pricing
+
+	if export or shown.currency != settings().currency or not any(flt(t.tax_amount) for t in order.taxes):
+		return ""
+	if item_code and not pricing.item_tax_rate(item_code):
+		return ""
+	included = settings().get("show_prices_with_tax") or settings().get("prices_include_tax")
+	return (_("incl. {0}") if included else _("+ {0}")).format(pricing.tax_name())
+
+
 def order_shown(order) -> Shown:
 	"""How an order's amounts are shown: in the currency its shopper picked, if it was another."""
 	return Shown(order.currency, order.get("shop_shown_currency"), order.get("shop_shown_rate"))
@@ -1131,8 +1145,8 @@ def row_tax_rate(order, row=None) -> float:
 
 
 def shown_with_tax(lines: list[dict], order) -> list[dict]:
-	"""Lines with the tax added on top spread into them, for stores that show prices with tax; the
-	subtotal takes any rounding difference so the lines still add up to the total."""
+	"""Lines with the tax added on top spread into them, for stores that show prices with tax; a
+	rounding difference goes to the last charge so the subtotal matches the products shown."""
 	if not any(line["kind"] == "tax" for line in lines):
 		return lines
 	rows = {row.idx: row for row in order.items}
@@ -1163,9 +1177,17 @@ def shown_with_tax(lines: list[dict], order) -> list[dict]:
 		else:
 			continue
 		line["amount"] = flt(amount, order.precision("grand_total"))
+	precision = order.precision("grand_total")
+	# the subtotal is the products as each is shown; a rounding difference goes to the last charge
+	# (shipping or a fee), else to the subtotal, so the lines still add up to the total
 	shown[0]["amount"] = flt(
-		order_total(order) - sum(line["amount"] for line in shown[1:]), order.precision("grand_total")
+		sum(flt(with_tax(flt(row.amount), row), precision) for row in products), precision
 	)
+	left = flt(order_total(order) - sum(line["amount"] for line in shown), precision)
+	if left:
+		charges = [line for line in shown[1:] if line["kind"] not in ("discount", "rounding")]
+		target = charges[-1] if charges and abs(left) < 0.05 else shown[0]
+		target["amount"] = flt(target["amount"] + left, precision)
 	return shown
 
 
@@ -1257,7 +1279,13 @@ def payload(quote: frappe._dict) -> dict:
 		"export": quote.export,
 		"lines": lines,
 		"items": [
-			{"item_code": code, "formatted_amount": shown.money(amount)} for code, amount in amounts.items()
+			{
+				"item_code": code,
+				"formatted_amount": " ".join(
+					filter(None, [shown.money(amount), item_tax_label(order, shown, quote.export, code)])
+				),
+			}
+			for code, amount in amounts.items()
 		],
 		"notes": notes,
 		"total": quote.total,

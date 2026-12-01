@@ -756,9 +756,22 @@ class TestCheckoutTotals(IntegrationTestCase):
 		shown = totals.payload(quote)
 		self.assertEqual([line["kind"] for line in shown["lines"]].count("rounding"), 0)
 		self.assertAlmostEqual(sum(line["amount"] for line in shown["lines"]), quote.total, delta=0.001)
+		# the subtotal is the products as shown, never a rounding cent off them (a store rounding its
+		# totals shows that rounding in the subtotal)
+		products = [row for row in quote.order.items if not totals.is_charge_item(row.item_code)]
+		self.assertEqual(
+			flt(shown["lines"][0]["amount"] - flt(quote.order.rounding_adjustment), 2),
+			flt(
+				sum(
+					flt(row.amount * (1 + totals.row_tax_rate(quote.order, row) / 100), 2) for row in products
+				),
+				2,
+			),
+		)
 		item = next(row for row in quote.order.items if row.item_code == ITEM)
 		self.assertEqual(
-			shown["items"][0]["formatted_amount"], totals.money(item.amount * 1.15, self.company_currency)
+			shown["items"][0]["formatted_amount"],
+			f"{totals.money(item.amount * 1.15, self.company_currency)} incl. VAT",
 		)
 		self.assertIn(totals.money(2.3, self.company_currency), shown["bank_routes"][0]["label"])
 
@@ -1163,7 +1176,9 @@ class TestCheckoutTotals(IntegrationTestCase):
 		zero = in_cart["SHOP-DEMO-011"]
 		self.assertEqual(zero["formatted_amount"], pricing.display_amount(zero["amount"], 0))
 		taxed = in_cart[ITEM]
-		self.assertEqual(taxed["formatted_amount"], pricing.display_amount(taxed["amount"]))
+		# in the store's currency an amount says whether it includes the tax; a zero-rated one doesn't
+		self.assertEqual(taxed["formatted_amount"], pricing.labelled(pricing.display_amount(taxed["amount"])))
+		self.assertTrue(taxed["formatted_amount"].endswith("incl. VAT"))
 
 		quote = totals.compute(basket, self.home_address, None, "bank")
 		payload = totals.payload(quote)
@@ -1172,7 +1187,7 @@ class TestCheckoutTotals(IntegrationTestCase):
 		self.assertEqual(amounts["SHOP-DEMO-011"], totals.money(rows["SHOP-DEMO-011"].amount, quote.currency))
 		self.assertEqual(
 			amounts[ITEM],
-			totals.money(flt(rows[ITEM].amount) * (1 + pricing.domestic_tax_rate() / 100), quote.currency),
+			f"{totals.money(flt(rows[ITEM].amount) * (1 + pricing.domestic_tax_rate() / 100), quote.currency)} incl. VAT",
 		)
 		self.assertEqual(flt(sum(line["amount"] for line in payload["lines"]), 2), quote.total)
 
@@ -1263,7 +1278,8 @@ class TestCheckoutTotals(IntegrationTestCase):
 		home = self.company_currency
 		frappe.set_user("Guest")
 		self.addCleanup(frappe.set_user, "Administrator")
-		self.assertEqual(pricing.display_price(100), f"{fmt_money(100, currency=home)} {home}")
+		# shown without tax, a price says the tax is added
+		self.assertEqual(pricing.display_price(100), f"{fmt_money(100, currency=home)} {home} + VAT")
 		self.assertIsNone(pricing.display_price_without_tax(100))
 		self.set(show_prices_with_tax=1)
 		self.assertEqual(pricing.display_price(100), f"{fmt_money(115, currency=home)} {home} incl. VAT")

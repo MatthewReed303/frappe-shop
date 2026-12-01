@@ -107,6 +107,7 @@ def order_summary(order, token: str | None = None) -> dict:
 		order, fmt=fmt, spread_tax=totals.shows_tax_in(totals.order_shown(order).currency)
 	)
 	product_total = sum(frappe.utils.flt(row.amount) for row in products)
+	shown = totals.order_shown(order)
 	paid = payment.is_paid(order)
 	method = payment.method(order)
 	cancelled = is_cancelled(order)
@@ -181,7 +182,16 @@ def order_summary(order, token: str | None = None) -> dict:
 				"rate": row.rate,
 				"formatted_rate": fmt(row.rate),
 				"amount": row.amount,
-				"formatted_amount": fmt(frappe.utils.flt(row.amount) * factor(row)),
+				"formatted_amount": " ".join(
+					# taxed at home, it says whether it includes the tax; an export has none to say
+					filter(
+						None,
+						[
+							fmt(frappe.utils.flt(row.amount) * factor(row)),
+							totals.item_tax_label(order, shown, False, row.item_code),
+						],
+					)
+				),
 				"image": row.image,
 			}
 			for row in products

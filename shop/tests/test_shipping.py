@@ -58,7 +58,8 @@ class TestShipping(IntegrationTestCase):
 		cart.add_item("SHOP-DEMO-003")
 		payload = cart.get_cart()
 		self.assertEqual(payload["shipping"], 49)
-		self.assertEqual(payload["total"], payload["subtotal"] + 49)
+		# the cart doesn't add shipping to its total: checkout works it out for the address
+		self.assertEqual(payload["total"], payload["subtotal"])
 		result = checkout.place_order(customer=BUYER, address=ADDRESS)
 		order = frappe.get_doc("Sales Order", result["sales_order"])
 		self.assertEqual(order.grand_total, order.total + 49)

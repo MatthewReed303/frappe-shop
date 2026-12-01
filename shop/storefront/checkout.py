@@ -450,7 +450,15 @@ def order_email_parts(sales_order, confirmation_url: str) -> dict:
 	rows = "".join(
 		row(
 			f"{line.item_name} \u00d7 {cart_module.display_qty(line.qty)}",
-			fmt(flt(line.amount) * factor(line)),
+			" ".join(
+				filter(
+					None,
+					[
+						fmt(flt(line.amount) * factor(line)),
+						totals.item_tax_label(sales_order, shown, False, line.item_code),
+					],
+				)
+			),
 		)
 		for line in sales_order.items
 		if not totals.is_charge_item(line.item_code)

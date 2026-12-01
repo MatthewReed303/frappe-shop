@@ -273,11 +273,25 @@ def display_price(amount: float, tax_rate: float | None = None) -> str:
 	if tax_rate == 0 or not domestic_tax_rate():
 		return shown
 	if shows_store_currency():
-		return _("{0} incl. {1}").format(shown, tax_name()) if shows_tax() else shown
+		return f"{shown} {tax_label()}"
 	# a price in another currency is for buyers abroad, who pay no local tax
 	if other_currencies_with_tax():
 		return _("{0} incl. {1}").format(shown, tax_name())
 	return shown
+
+
+def tax_label(tax_rate: float | None = None) -> str:
+	"""How an amount in the store's own currency stands to its tax: "incl. GST" when the store shows
+	prices with tax, else "+ GST". Nothing for an item without tax, in another currency (bought from
+	abroad, without the store's tax), or for a store without one."""
+	if tax_rate == 0 or not domestic_tax_rate() or not shows_store_currency():
+		return ""
+	return (_("incl. {0}") if shows_tax() else _("+ {0}")).format(tax_name())
+
+
+def labelled(formatted: str, tax_rate: float | None = None) -> str:
+	label = tax_label(tax_rate)
+	return f"{formatted} {label}" if label else formatted
 
 
 def display_price_without_tax(amount: float, tax_rate: float | None = None) -> str | None:
