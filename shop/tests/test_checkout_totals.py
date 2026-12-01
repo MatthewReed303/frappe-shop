@@ -1277,16 +1277,16 @@ class TestCheckoutTotals(IntegrationTestCase):
 		rate = pricing.display_rate(self.foreign)
 		self.assertEqual(
 			pricing.display_price(100),
-			f"≈ {fmt_money(100 * rate, currency=self.foreign)} {self.foreign} excl. VAT",
+			f"{fmt_money(100 * rate, currency=self.foreign)} {self.foreign}",
 		)
 		self.assertIsNone(pricing.display_price_without_tax(100))
 		self.assertEqual(
-			pricing.display_price(100, 0), f"≈ {fmt_money(100 * rate, currency=self.foreign)} {self.foreign}"
+			pricing.display_price(100, 0), f"{fmt_money(100 * rate, currency=self.foreign)} {self.foreign}"
 		)
 		self.set(other_currencies_with_tax=1)
 		self.assertEqual(
 			pricing.display_price(100),
-			f"≈ {fmt_money(115 * rate, currency=self.foreign)} {self.foreign} incl. VAT",
+			f"{fmt_money(115 * rate, currency=self.foreign)} {self.foreign} incl. VAT",
 		)
 
 	def test_currency_code_is_shown_only_when_the_store_has_several(self):
@@ -1743,15 +1743,18 @@ class TestCheckoutTotals(IntegrationTestCase):
 
 		self.assertEqual(pricing.display_currencies(), [self.company_currency, self.foreign])
 		self.assertTrue(pricing.display_amount(100).endswith(f" {self.company_currency}"))
-		self.assertNotIn("≈", pricing.display_amount(100))
 
-	def test_picked_currency_shows_approximate_prices_and_leads_bank_transfer(self):
+	def test_picked_currency_shows_converted_prices_and_leads_bank_transfer(self):
+		from frappe.utils import fmt_money
+
 		from shop.storefront import pricing
 
 		basket = self.basket(1)
 		self.with_currency_cookie(self.foreign)
 		shown = pricing.display_amount(100)
-		self.assertTrue(shown.startswith("≈ ") and shown.endswith(f" {self.foreign}"), shown)
+		# a plain converted price, with no approximate sign or tax wording
+		self.assertTrue(shown.startswith(fmt_money(0, currency=self.foreign)[0]), shown)
+		self.assertTrue(shown.endswith(f" {self.foreign}") and "≈" not in shown and "excl" not in shown, shown)
 		quote = totals.compute(basket, self.home_address, None, "bank")
 		self.assertEqual(quote.currency, self.foreign)
 		online = totals.payload(totals.compute(basket, self.home_address, None, "gateway"))

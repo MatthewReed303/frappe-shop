@@ -253,15 +253,14 @@ def shows_store_currency() -> bool:
 def display_amount(amount: float, tax_rate: float | None = None) -> str:
 	"""A price-list amount as the shopper sees it: in the store currency as the price list has it,
 	or with tax when the store shows prices with tax. In another currency the buyer pays no local
-	tax unless the store shows other currencies with tax: converted at ERPNext's rate and marked
-	approximate."""
+	tax unless the store shows other currencies with tax: converted at ERPNext's rate."""
 	including, excluding = with_and_without_tax(amount, tax_rate)
 	if shows_store_currency():
 		shown = including if shows_tax() else flt(amount)
 		return with_code(fmt_money(flt(shown, 2), currency=store_currency()), store_currency())
 	currency = display_currency()
 	shown = including if other_currencies_with_tax() else excluding
-	return f"≈ {fmt_money(shown * display_rate(currency), currency=currency)} {currency}"
+	return f"{fmt_money(shown * display_rate(currency), currency=currency)} {currency}"
 
 
 def other_currencies_with_tax() -> bool:
@@ -275,9 +274,10 @@ def display_price(amount: float, tax_rate: float | None = None) -> str:
 		return shown
 	if shows_store_currency():
 		return _("{0} incl. {1}").format(shown, tax_name()) if shows_tax() else shown
+	# a price in another currency is for buyers abroad, who pay no local tax
 	if other_currencies_with_tax():
 		return _("{0} incl. {1}").format(shown, tax_name())
-	return _("{0} excl. {1}").format(shown, tax_name())
+	return shown
 
 
 def display_price_without_tax(amount: float, tax_rate: float | None = None) -> str | None:
