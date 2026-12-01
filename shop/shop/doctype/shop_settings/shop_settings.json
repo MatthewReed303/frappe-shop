@@ -454,7 +454,7 @@
    "fieldname": "staff_notification_emails",
    "fieldtype": "Small Text",
    "label": "Staff Notification Emails",
-   "description": "Who is told of trade applications, quote requests and returns, one email per line. Empty: every Shop Manager and Sales Manager"
+   "description": "Who is told of new orders, trade applications, quote requests and returns, one email per line. Empty: every Shop Manager and Sales Manager"
   },
   {
    "default": "0",

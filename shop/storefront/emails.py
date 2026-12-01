@@ -31,6 +31,16 @@ TEMPLATES = {
 			'<p><a href="{{ order_url }}">View your order</a></p>'
 		),
 	),
+	"order_staff": (
+		"Shop: New Order (Staff)",
+		ORDER,
+		_lt("New order {{ doc.name }}: {{ total }}"),
+		_lt(
+			"<p>{{ doc.customer_name | e }} ({{ doc.contact_email | e }}) placed order <b>{{ doc.name }}</b>.</p>"
+			"{{ items_html }}<p>Total: <b>{{ total }}</b><br>{{ payment }}</p>"
+			'<p><a href="{{ admin_url }}">Open the order</a></p>'
+		),
+	),
 	"order_payment_instructions": (
 		"Shop: Order Payment Instructions",
 		ORDER,

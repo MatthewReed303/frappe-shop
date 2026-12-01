@@ -262,7 +262,42 @@ def place_order(
 			return {"payment_url": online_payment.start(cart, order_quote, customer, details)}
 		sales_order, confirmation_url = make_order(cart, order_quote, **details)
 		send_confirmation_for(sales_order, confirmation_url)
+		notify_staff(sales_order)
 	return {"sales_order": sales_order.name, "confirmation_url": confirmation_url}
+
+
+def notify_staff(sales_order) -> None:
+	"""Tell the store's staff of a new order: what was ordered, the total and how it is paid."""
+	from shop.storefront import emails, payment
+	from shop.storefront.accounts import staff_emails
+
+	esc = frappe.utils.escape_html
+	currency = sales_order.currency
+	rows = "".join(
+		f"<tr><td style='padding:4px 12px 4px 0'>{esc(row.item_name)} \u00d7 {cart_module.display_qty(row.qty)}</td>"
+		f"<td style='padding:4px 0;text-align:right'>{esc(totals.money(row.amount, currency))}</td></tr>"
+		for row in sales_order.items
+		if not totals.is_charge_item(row.item_code)
+	)
+	method = sales_order.get("shop_payment_method")
+	if method == totals.GATEWAY:
+		row = totals.gateway_row(sales_order.get("shop_payment_gateway"))
+		how = _("Paid by {0}").format(totals.gateway_label(row) if row else _("card"))
+	elif method in totals.BANK_METHODS:
+		how = _("Bank transfer: waiting for the payment")
+	elif method == totals.ACCOUNT:
+		how = _("On account: invoiced")
+	else:
+		how = _("Paid") if payment.is_paid(sales_order) else _("Not paid yet")
+	emails.send(
+		"order_staff",
+		staff_emails(),
+		sales_order,
+		items_html=f"<table style='border-collapse:collapse'>{rows}</table>",
+		total=f"{totals.money(totals.order_total(sales_order), currency)} {currency}",
+		payment=how,
+		admin_url=frappe.utils.get_url(f"/shop/orders/{sales_order.name}"),
+	)
 
 
 def make_order(

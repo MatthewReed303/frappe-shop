@@ -150,6 +150,7 @@ def paid(name: str, status: str | None = None) -> str | None:
 			record_payment(sales_order, doc)
 			doc.db_set("status", "Paid")
 			checkout.queue_confirmation_email(sales_order, sales_order.contact_email, url)
+			checkout.notify_staff(sales_order)
 	except Exception:
 		frappe.db.rollback(save_point="shop_checkout_paid")
 		return not_ordered(doc, frappe.get_traceback())

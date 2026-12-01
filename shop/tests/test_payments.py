@@ -66,10 +66,23 @@ class TestPayments(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value("Shop Cart", paid.cart, "status"), "Converted")
 		self.assertEqual(payment.amount_due(order), 0)
 		self.assertEqual(frappe.db.count("Payment Entry", {"reference_no": paid.name, "docstatus": 1}), 1)
-		self.assertEqual([c.args[0] for c in send.call_args_list], ["order_confirmed"])
+		# the customer's confirmation, and the staff are told of the new order
+		self.assertEqual([c.args[0] for c in send.call_args_list], ["order_confirmed", "order_staff"])
+		staff = send.call_args_list[1]
+		self.assertIn("Paid by", staff.kwargs["payment"])
+		self.assertIn(f"/shop/orders/{order.name}", staff.kwargs["admin_url"])
 		# the shopper's return and the webhook both report it: still one order and one payment
 		self.assertEqual(paid.run_method("on_payment_authorized", "Completed"), redirect)
 		self.assertEqual(frappe.db.count("Payment Entry", {"reference_no": paid.name, "docstatus": 1}), 1)
+
+	def test_staff_are_told_of_a_bank_transfer_order(self):
+		cart.add_item("SHOP-DEMO-003")
+		with patch("shop.storefront.emails.send") as send:
+			result = checkout.place_order(customer=BUYER, address=ADDRESS, payment_method="bank")
+		staff = next(c for c in send.call_args_list if c.args[0] == "order_staff")
+		self.assertEqual(staff.args[2].name, result["sales_order"])
+		self.assertIn("waiting for the payment", staff.kwargs["payment"])
+		self.assertIn(result["sales_order"], staff.kwargs["admin_url"])
 
 	def test_going_back_from_the_payment_page_and_paying_again(self):
 		if not self.gateway_account:
