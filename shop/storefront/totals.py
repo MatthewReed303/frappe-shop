@@ -194,10 +194,15 @@ def card_fee_note(export: bool, row=None) -> str:
 	if percent:
 		parts.append(f"{flt(percent * 100, 2):g}%")
 	if fixed:
-		from shop.storefront.pricing import with_code
+		from shop.storefront.pricing import display_currency, display_rate, with_code
 
-		# in the store's currency, said so when shoppers can see prices in others
-		parts.append(with_code(fmt_money(fixed, currency=company_currency()), company_currency()))
+		# in the currency the shopper sees prices in, said so when they can pick another
+		currency, amount = company_currency(), fixed
+		picked = display_currency()
+		rate = display_rate(picked) if picked != currency else None
+		if rate:
+			currency, amount = picked, flt(fixed * rate, 2)
+		parts.append(with_code(fmt_money(amount, currency=currency), currency))
 	return _("{0} {1}, added to the total").format(fee_label(row), " + ".join(parts))
 
 

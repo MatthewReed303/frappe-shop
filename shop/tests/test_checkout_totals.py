@@ -1775,6 +1775,28 @@ class TestCheckoutTotals(IntegrationTestCase):
 		self.assertIn(f"{in_picked} {self.foreign}", email)
 		self.assertIn(frappe.utils.escape_html(charged), email)
 
+	def test_the_card_fee_is_shown_in_the_picked_currency(self):
+		from frappe.utils import fmt_money
+
+		from shop.storefront import pricing
+
+		row = frappe._dict(fee_label="Card fee", fee_percent=2, fee_fixed=0.30, payment_gateway="Card")
+		home = f"{fmt_money(0.30, currency=self.company_currency)} {self.company_currency}"
+		self.assertIn(home, totals.card_fee_note(False, row))
+		self.with_currency_cookie(self.foreign)
+		picked = fmt_money(flt(0.30 * pricing.display_rate(self.foreign), 2), currency=self.foreign)
+		self.assertIn(f"2% + {picked} {self.foreign}", totals.card_fee_note(False, row))
+
+	def test_store_pages_load_the_current_storefront_script(self):
+		from shop.routes import storefront_js_version, with_prefix_script
+
+		# browsers keep a script a month: each version of it has its own address
+		old = '<script src="/assets/shop/js/storefront.js?v=0123456789" defer></script>'
+		for body in (old, old.replace("?v=0123456789", "")):
+			html = with_prefix_script(body, "store")
+			self.assertIn(f"/assets/shop/js/storefront.js?v={storefront_js_version()}", html)
+			self.assertEqual(html.count("storefront.js"), 1)
+
 	def test_an_order_in_the_store_currency_shows_no_charged_line(self):
 		basket = self.basket(1)
 		shown = totals.payload(totals.compute(basket, self.home_address, None, "gateway"))

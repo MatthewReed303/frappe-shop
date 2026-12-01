@@ -11,6 +11,7 @@ from shop.routes import (
 	rewrite_url,
 	signin_url,
 	store_url,
+	storefront_js_version,
 	with_prefix_script,
 )
 from shop.themes import apply_route_prefix, ensure_default_theme, reset_theme
@@ -108,7 +109,9 @@ class TestRouteHelpers(UnitTestCase):
 		with_script = with_prefix_script(body, "store")
 		self.assertIn('window.shop_route_prefix = "/store"', with_script)
 		self.assertEqual(with_prefix_script(with_script, "store"), with_script)
-		self.assertEqual(with_prefix_script(with_script, ""), body)
+		# without a prefix only the script stays, at its current version's address
+		versioned = body.replace("storefront.js", f"storefront.js?v={storefront_js_version()}")
+		self.assertEqual(with_prefix_script(with_script, ""), versioned)
 
 
 class TestRoutePrefixThemes(IntegrationTestCase):

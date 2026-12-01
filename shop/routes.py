@@ -198,11 +198,24 @@ def prefix_script(prefix: str) -> str:
 
 
 PREFIX_SCRIPT_RE = re.compile(r"<script data-shop-route-prefix>.*?</script>\s*", re.S)
+STOREFRONT_JS = "/assets/shop/js/storefront.js"
+STOREFRONT_JS_RE = re.compile(re.escape(STOREFRONT_JS) + r"(\?v=[0-9a-f]*)?")
+
+
+def storefront_js_version() -> str:
+	"""A version of storefront.js from its contents: browsers keep scripts for a month, so a changed
+	script needs a new address to be fetched again."""
+	from hashlib import sha1
+
+	with open(frappe.get_app_path("shop", "public", "js", "storefront.js"), "rb") as script:
+		return sha1(script.read()).hexdigest()[:10]
 
 
 def with_prefix_script(body_html: str | None, prefix: str) -> str:
-	"""body_html with exactly one up-to-date prefix snippet in front."""
+	"""body_html with exactly one up-to-date prefix snippet in front, and storefront.js at the
+	address of its current version."""
 	body_html = PREFIX_SCRIPT_RE.sub("", body_html or "")
+	body_html = STOREFRONT_JS_RE.sub(f"{STOREFRONT_JS}?v={storefront_js_version()}", body_html)
 	if not normalize_prefix(prefix):
 		return body_html
 	return prefix_script(prefix) + "\n" + body_html
