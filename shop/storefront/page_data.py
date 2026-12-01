@@ -691,7 +691,7 @@ def trade_page() -> dict:
 		"store": store_details(),
 		"terms": checkout.terms_details(),
 		"countries": checkout.countries(),
-		"default_country": checkout.totals.company_country(),
+		"default_country": checkout.visitor_country(),
 		"prefill": checkout.checkout_prefill(),
 		**trade_form_state(accounts.trade_status()),
 		# what the business does: ERPNext's Industry Types, as on a Lead

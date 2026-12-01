@@ -399,6 +399,14 @@ def shown_rate(quote, picked: str | None) -> float | None:
 	return flt(to_picked) / flt(quote.exchange_rate)
 
 
+def shows_tax_in(currency: str) -> bool:
+	"""Whether prices shown in this currency include the store's tax: in the store's own currency
+	when it shows prices with tax, in another only when the store shows other currencies with it."""
+	from shop.storefront import pricing
+
+	return currency == settings().currency or pricing.other_currencies_with_tax()
+
+
 def order_shown(order) -> Shown:
 	"""How an order's amounts are shown: in the currency its shopper picked, if it was another."""
 	return Shown(order.currency, order.get("shop_shown_currency"), order.get("shop_shown_rate"))
@@ -1156,13 +1164,14 @@ def shown_with_tax(lines: list[dict], order) -> list[dict]:
 
 
 def shown_lines(
-	order, export: bool = False, fmt: Callable | None = None
+	order, export: bool = False, fmt: Callable | None = None, spread_tax: bool = True
 ) -> tuple[list[dict], list[str], Callable]:
 	"""An order's lines as the shopper sees them everywhere (checkout, order page, emails, quotes):
 	with the tax spread into them when the store shows prices with tax, rounding part of the
 	subtotal. Also factor(row), which turns a row's amount into its shown amount (without a row:
 	an amount the order would add, like a shipping option). fmt formats the notes' amounts, in the
-	currency the lines are shown in."""
+	currency the lines are shown in. Without spread_tax (prices shown without tax, as in another
+	currency) the tax stays a line of its own, so each price is the one the shopper saw."""
 	fmt = fmt or (lambda amount: money(amount, order.currency))
 	lines, notes = summary_lines(order, fmt)
 	if order.get("coupon_code"):
@@ -1175,7 +1184,7 @@ def shown_lines(
 	def factor(row=None):
 		return 1
 
-	if settings().get("show_prices_with_tax") and taxes_added and not export:
+	if settings().get("show_prices_with_tax") and taxes_added and not export and spread_tax:
 		lines = shown_with_tax(lines, order)
 
 		def factor(row=None):
@@ -1205,7 +1214,7 @@ def payload(quote: frappe._dict) -> dict:
 	currency = quote.currency
 	picked = pricing.display_currency()
 	shown = Shown(currency, picked, shown_rate(quote, picked))
-	lines, notes, factor = shown_lines(order, quote.export, shown.money)
+	lines, notes, factor = shown_lines(order, quote.export, shown.money, shows_tax_in(shown.currency))
 	for line in lines:
 		line["formatted"] = shown.money(line["amount"]) if line["amount"] else _("Free")
 	if is_gateway(quote.payment_method) and shown.converted:

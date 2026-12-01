@@ -23,7 +23,7 @@ def get_checkout_summary() -> dict:
 		"addresses": saved_addresses(),
 		"has_addresses": "true" if saved_addresses_exist() else None,
 		"countries": countries(),
-		"default_country": totals.company_country(),
+		"default_country": visitor_country(),
 		"terms": terms_details(),
 		"bank_currency_note": bank_currency_note(),
 		"quotes_enabled": "true" if settings.get("allow_quote_requests") else None,
@@ -70,6 +70,18 @@ def bank_currency_note() -> str | None:
 			totals.company_currency(), fee
 		)
 	return note
+
+
+def visitor_country() -> str:
+	"""The country checkout starts on: where the visitor is, when the site's proxy says so
+	(Cloudflare's CF-IPCountry), else the store's own."""
+	request = getattr(frappe.local, "request", None)
+	code = (request.headers.get("CF-IPCountry") or "").strip() if request else ""
+	if len(code) == 2 and code.isalpha():
+		name = frappe.db.get_value("Country", {"code": code.lower()}, "name")
+		if name:
+			return name
+	return totals.company_country()
 
 
 def countries() -> list[dict]:
@@ -432,7 +444,9 @@ def order_email_parts(sales_order, confirmation_url: str) -> dict:
 			f"<td style='{style};text-align:right'>{esc(amount)}</td></tr>"
 		)
 
-	lines, notes, factor = totals.shown_lines(sales_order, fmt=fmt)
+	lines, notes, factor = totals.shown_lines(
+		sales_order, fmt=fmt, spread_tax=totals.shows_tax_in(shown.currency)
+	)
 	rows = "".join(
 		row(
 			f"{line.item_name} \u00d7 {cart_module.display_qty(line.qty)}",

@@ -88,9 +88,7 @@ class TestCatalog(IntegrationTestCase):
 		self.assertEqual([bool(c["route"]) for c in crumbs], [True, True, True, False])
 		self.assertEqual([c["separator"] for c in crumbs], [False, True, True, True])
 		self.assertTrue(crumbs[-1]["current"])
-		self.assertEqual(
-			[c["title"] for c in page_data.listing()["breadcrumbs"]], ["Store", "All Products"]
-		)
+		self.assertEqual([c["title"] for c in page_data.listing()["breadcrumbs"]], ["Store", "All Products"])
 		# a product sits under the most specific collection that holds it
 		self.assertEqual([c.name for c in catalog.home_collection("ceramic-mug")], [apparel.name, inner.name])
 		with patch.object(frappe.local, "form_dict", frappe._dict(slug="apparel")):
@@ -114,6 +112,25 @@ class TestCatalog(IntegrationTestCase):
 		attributes = {a["attribute"]: a["values"] for a in detail["attributes"]}
 		self.assertEqual(attributes["Size"], ["Small", "Medium", "Large"])
 		self.assertIn(detail["default_item_code"], [v["item_code"] for v in detail["variants"]])
+
+	def test_a_product_whose_options_differ_in_price_starts_from_its_lowest(self):
+		template = frappe.db.get_value("Shop Product", {"slug": "crew-neck-t-shirt"}, "item")
+		variant = catalog.variants_by_template([template])[template][0]
+		price_list = frappe.get_cached_doc("Shop Settings").price_list
+		price = frappe.get_doc("Item Price", {"item_code": variant, "price_list": price_list})
+		rate = price.price_list_rate
+
+		def set_rate(value):
+			price.reload()
+			price.price_list_rate = value
+			price.save(ignore_permissions=True)
+
+		set_rate(rate + 10)
+		self.addCleanup(set_rate, rate)
+		listed = {p.slug: p for p in catalog.get_products()["products"]}
+		self.assertTrue(listed["crew-neck-t-shirt"].formatted_price.startswith("From "))
+		# one price, no "From"
+		self.assertFalse(listed["ceramic-mug"].formatted_price.startswith("From"))
 
 	def test_unpublished_product_hidden(self):
 		with self.assertRaises(frappe.DoesNotExistError):

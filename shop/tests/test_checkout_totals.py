@@ -1797,6 +1797,40 @@ class TestCheckoutTotals(IntegrationTestCase):
 			self.assertIn(f"/assets/shop/js/storefront.js?v={storefront_js_version()}", html)
 			self.assertEqual(html.count("storefront.js"), 1)
 
+	def test_tax_is_its_own_line_when_prices_are_shown_without_it(self):
+		from frappe.utils import fmt_money
+
+		from shop.storefront import pricing
+
+		self.without_tax()
+		self.set(show_prices_with_tax=1)
+		basket = self.basket(1)
+		at_home = totals.payload(totals.compute(basket, self.home_address, None, "gateway"))
+		self.assertFalse([line for line in at_home["lines"] if line["kind"] == "tax"])
+		# in another currency prices are shown without tax: each keeps that price, the tax added under it
+		self.with_currency_cookie(self.foreign)
+		quote = totals.compute(basket, self.home_address, None, "gateway")
+		shown = totals.payload(quote)
+		self.assertTrue([line for line in shown["lines"] if line["kind"] == "tax"])
+		rate = pricing.display_rate(self.foreign)
+		row = next(row for row in quote.order.items if row.item_code == ITEM)
+		item = next(item for item in shown["items"] if item["item_code"] == ITEM)
+		self.assertEqual(
+			item["formatted_amount"], fmt_money(flt(row.amount * rate, 2), currency=self.foreign)
+		)
+
+	def test_checkout_starts_on_the_visitors_country(self):
+		from werkzeug.test import EnvironBuilder
+		from werkzeug.wrappers import Request
+
+		self.assertEqual(checkout.visitor_country(), totals.company_country())
+		builder = EnvironBuilder(path="/store/checkout", headers={"CF-IPCountry": "AU"})
+		frappe.local.request = Request(builder.get_environ())
+		self.addCleanup(
+			lambda: delattr(frappe.local, "request") if hasattr(frappe.local, "request") else None
+		)
+		self.assertEqual(checkout.visitor_country(), "Australia")
+
 	def test_an_order_in_the_store_currency_shows_no_charged_line(self):
 		basket = self.basket(1)
 		shown = totals.payload(totals.compute(basket, self.home_address, None, "gateway"))

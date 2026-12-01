@@ -485,6 +485,10 @@ def decorate(products: list) -> None:
 		)
 		product.choose_options = "true" if product.has_variants else None
 		apply_compare_at(product, product.price)
+		if price.get("varies") and not product.get("sold_by_quote"):
+			for field in ("formatted_price", "formatted_price_excl"):
+				if product.get(field):
+					product[field] = _("From {0}").format(product[field])
 		if product.get("sold_by_quote"):
 			for field in ("formatted_price", "formatted_price_excl"):
 				if product.get(field):
@@ -548,6 +552,8 @@ def display_prices(products: list, customer: str | None = "session") -> dict:
 				"rate": min(rates),
 				"formatted": pricing.format_amount(min(rates)),
 				**pricing.display_fields(min(rates), template),
+				# options at different prices: the lowest is where the price starts
+				"varies": min(rates) != max(rates),
 			}
 	return prices
 
