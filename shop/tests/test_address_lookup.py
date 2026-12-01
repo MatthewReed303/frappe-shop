@@ -32,7 +32,7 @@ class TestAddressLookup(IntegrationTestCase):
 		with patch(f"{GEOLOCATION}.autocomplete", return_value=[result]) as autocomplete:
 			reply = address_lookup.suggest("12 Queen", country="New Zealand", session="s1")
 
-		autocomplete.assert_called_once_with("12 Queen", country="New Zealand", session_token="s1")
+		autocomplete.assert_called_once_with("12 Queen", prefer_country="New Zealand", session_token="s1")
 		self.assertEqual(reply["attribution"], "Addresses © OpenStreetMap contributors")
 		self.assertEqual(
 			reply["suggestions"],

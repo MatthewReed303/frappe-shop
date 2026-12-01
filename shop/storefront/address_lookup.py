@@ -30,7 +30,7 @@ def suggest(text: str, country: str | None = None, session: str | None = None) -
 		return reply
 
 	try:
-		results = geolocation_settings.autocomplete(text, country=country, session_token=session)
+		results = geolocation_settings.autocomplete(text, prefer_country=country, session_token=session)
 	except frappe.ValidationError:
 		return reply
 
