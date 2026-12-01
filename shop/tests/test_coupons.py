@@ -4,7 +4,7 @@ from frappe.utils import add_days, nowdate
 
 from shop.api import discounts as discounts_api
 from shop.api import pricing as pricing_api
-from shop.storefront import cart, checkout, totals
+from shop.storefront import cart, checkout, coupons, totals
 from shop.tests.utils import fresh_request
 
 BUYER = {"email": "coupon-buyer@example.com", "full_name": "Coupon Buyer"}
@@ -285,3 +285,44 @@ class TestCouponRates(IntegrationTestCase):
 		order, rows = self.order(coupon, self.CUSTOMER)
 		self.assertAlmostEqual(rows[self.ITEM].rate, rows[self.ITEM].price_list_rate * 0.8, places=2)
 		self.assertAlmostEqual(rows[self.OTHER].rate, rows[self.OTHER].price_list_rate * 0.9, places=2)
+
+	def test_a_coupon_for_one_customer_is_theirs_alone(self):
+		other = "_Test Coupon Other Customer"
+		if not frappe.db.exists("Customer", other):
+			frappe.get_doc(
+				{"doctype": "Customer", "customer_name": other, "customer_group": self.GROUP}
+			).insert(ignore_permissions=True)
+		self.setting(trade_coupons=1)
+		coupon = self.coupon("JUSTFORONE", customer=self.CUSTOMER)
+		rule = frappe.get_doc("Pricing Rule", frappe.db.get_value("Coupon Code", coupon, "pricing_rule"))
+		self.assertEqual((rule.applicable_for, rule.customer), ("Customer", self.CUSTOMER))
+
+		order, rows = self.order(coupon, self.CUSTOMER)
+		self.assertEqual(order.coupon_code, coupon)
+		self.assertAlmostEqual(rows[self.OTHER].rate, rows[self.OTHER].price_list_rate * 0.9, places=2)
+
+		order, rows = self.order(coupon, other)
+		self.assertIsNone(order.coupon_code)
+		self.assertEqual(rows[self.OTHER].rate, rows[self.OTHER].price_list_rate)
+
+		self.assertEqual(coupons.not_usable_by(coupon, None, None), "Sign in to use this code")
+		self.assertEqual(coupons.not_usable_by(coupon, other, self.GROUP), "This code isn't for your account")
+		cart.add_item(self.ITEM)
+		with self.assertRaisesRegex(frappe.ValidationError, "Sign in to use this code"):
+			cart.apply_coupon("JUSTFORONE")
+
+		listed = next(row for row in discounts_api.get_coupons() if row["name"] == coupon)
+		self.assertEqual(listed["customer"], self.CUSTOMER)
+
+		discounts_api.save_coupon(
+			{
+				"name": coupon,
+				"coupon_code": "JUSTFORONE",
+				"discount_type": "Percentage",
+				"value": 10,
+				"enabled": True,
+			}
+		)
+		rule.reload()
+		self.assertFalse(rule.applicable_for)
+		self.assertFalse(rule.customer)

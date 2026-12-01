@@ -50,6 +50,22 @@
 					</Badge>
 				</div>
 			</div>
+			<FormControl
+				v-model="form.who"
+				type="select"
+				label="Who can use it"
+				:options="whoOptions"
+				:description="form.who === 'Customer' ? 'Only this customer, signed in to their account, can use the code.' : 'Anyone with the code (retail customers, unless trade accounts may use coupons).'"
+			/>
+			<UiPicker
+				v-if="form.who === 'Customer'"
+				v-model="form.customer"
+				label="Customer"
+				:search="findCustomers"
+				:selected-label="form.customer_name"
+				placeholder="Search customers"
+				@picked="(option) => (form.customer_name = option.label)"
+			/>
 			<div class="grid grid-cols-2 gap-4">
 				<FormControl
 					v-model="form.discount_type"
@@ -122,6 +138,8 @@ export interface CouponRow {
 	applies_to: string
 	item_groups: string[]
 	items: Option[]
+	customer?: string | null
+	customer_name?: string | null
 }
 
 const props = defineProps<{ editRow: CouponRow | null }>()
@@ -132,6 +150,10 @@ const emit = defineEmits<{ saved: [] }>()
 const typeOptions = [
 	{ label: 'Percentage', value: 'Percentage' },
 	{ label: 'Amount', value: 'Amount' },
+]
+const whoOptions = [
+	{ label: 'Everyone', value: 'Everyone' },
+	{ label: 'One customer', value: 'Customer' },
 ]
 const scopeOptions = [
 	{ label: 'Whole order', value: 'Whole order' },
@@ -159,6 +181,9 @@ const form = reactive({
 	applies_to: 'Whole order',
 	item_groups: [] as string[],
 	items: [] as Option[],
+	who: 'Everyone',
+	customer: null as string | null,
+	customer_name: '',
 })
 
 watch(show, (open) => {
@@ -191,6 +216,12 @@ async function findProducts(text: string): Promise<Option[]> {
 		.filter((product) => product.item)
 		.map((product) => ({ label: product.product_name, value: product.item, description: product.item }))
 }
+async function findCustomers(text: string): Promise<Option[]> {
+	const result = (await call('shop.api.customers.get_customers', { search: text, limit: 20 })) as {
+		customers: { name: string; customer_name: string }[]
+	}
+	return result.customers.map((row) => ({ label: row.customer_name, value: row.name, description: row.name }))
+}
 function removeProduct(item: string) {
 	form.items = form.items.filter((row) => row.value !== item)
 }
@@ -210,6 +241,9 @@ function reset() {
 		applies_to: row?.applies_to || 'Whole order',
 		item_groups: [...(row?.item_groups || [])],
 		items: [...(row?.items || [])],
+		who: row?.customer ? 'Customer' : 'Everyone',
+		customer: row?.customer || null,
+		customer_name: row?.customer_name || '',
 	})
 }
 
@@ -218,13 +252,22 @@ async function save() {
 		toast.error('Coupon code is required')
 		return
 	}
+	if (form.who === 'Customer' && !form.customer) {
+		toast.error('Choose the customer the coupon is for')
+		return
+	}
 	if (!form.value || form.value <= 0) {
 		toast.error('Discount value must be greater than zero')
 		return
 	}
 	try {
 		await call('shop.api.discounts.save_coupon', {
-			payload: { name: props.editRow?.name, ...form, items: form.items.map((row) => row.value) },
+			payload: {
+				name: props.editRow?.name,
+				...form,
+				items: form.items.map((row) => row.value),
+				customer: form.who === 'Customer' ? form.customer : null,
+			},
 		})
 		toast.success(props.editRow ? 'Coupon saved' : 'Coupon created')
 		show.value = false

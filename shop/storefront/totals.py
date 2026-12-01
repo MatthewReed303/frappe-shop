@@ -622,9 +622,9 @@ def new_order(cart, customer: str | None, currency: str, template: str | None):
 	# ERPNext applies the coupon's Pricing Rule, which says who and what it is for
 	order.coupon_code = cart.get("coupon_code")
 	if order.coupon_code:
-		from shop.storefront.coupons import for_customer_group
+		from shop.storefront.coupons import not_usable_by
 
-		if not for_customer_group(order.coupon_code, order.customer_group):
+		if not_usable_by(order.coupon_code, customer, order.customer_group):
 			order.coupon_code = None
 	from shop.storefront.stock import allocate
 

@@ -55,6 +55,7 @@
 								on
 								{{ row.applies_to === 'Products' ? row.items.map((item) => item.label).join(', ') : row.item_groups.join(', ') }}
 							</span>
+							<span v-if="row.customer" class="block text-sm text-ink-gray-5">for {{ row.customer_name || row.customer }} only</span>
 						</td>
 						<td class="px-3 py-2 text-right text-ink-gray-7">
 							{{ row.used }}<span v-if="row.maximum_use" class="text-ink-gray-5"> of {{ row.maximum_use }}</span>

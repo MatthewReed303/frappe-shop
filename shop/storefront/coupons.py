@@ -34,6 +34,24 @@ def resolve(code: str) -> dict:
 	return frappe._dict(name=coupon.name, code=coupon.coupon_code, min_amt=flt(rule.min_amt))
 
 
+def not_usable_by(coupon_name: str, customer: str | None, customer_group: str | None) -> str | None:
+	"""Why this customer can't use the coupon, or None when they can: a coupon for one customer is
+	theirs alone; others are for retail customers unless the store lets trade accounts use them."""
+	rule = frappe.db.get_value("Coupon Code", coupon_name, "pricing_rule")
+	for_whom = (
+		frappe.db.get_value("Pricing Rule", rule, ["applicable_for", "customer"], as_dict=True)
+		if rule
+		else None
+	)
+	if for_whom and for_whom.applicable_for == "Customer":
+		if not customer:
+			return _("Sign in to use this code")
+		return None if customer == for_whom.customer else _("This code isn't for your account")
+	if not for_customer_group(coupon_name, customer_group):
+		return _("Coupons are for retail orders: your trade prices apply instead")
+	return None
+
+
 def for_customer_group(coupon_name: str, customer_group: str | None) -> bool:
 	"""Coupons are for retail customers, unless the store lets trade accounts use them or the
 	coupon's Pricing Rule names who it is for."""

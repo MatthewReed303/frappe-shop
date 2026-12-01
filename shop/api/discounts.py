@@ -49,6 +49,12 @@ def get_coupons() -> list[dict]:
 		coupon["discount_amount"] = rule.get("discount_amount")
 		coupon["min_amt"] = rule.get("min_amt")
 		coupon["enabled"] = not rule.get("disable")
+		# a coupon for one customer only
+		customer = rule.get("customer") if rule.get("applicable_for") == "Customer" else None
+		coupon["customer"] = customer
+		coupon["customer_name"] = (
+			frappe.db.get_value("Customer", customer, "customer_name") if customer else None
+		)
 		coupon["value_label"] = value_label(rule)
 	return coupons
 
@@ -67,6 +73,8 @@ def rule_map(names: list[str]) -> dict:
 			"discount_amount",
 			"min_amt",
 			"disable",
+			"applicable_for",
+			"customer",
 		],
 	)
 	return {row.name: row for row in rows}
@@ -174,6 +182,17 @@ def set_targets(rule, scope: str, amount: bool, payload: dict) -> None:
 	rule.has_priority, rule.priority = 1, str(COUPON_PRIORITY)
 
 
+def set_customer(rule, customer: str | None) -> None:
+	"""Who can use the coupon: one customer (the Pricing Rule is for them alone), or everyone. Who a
+	rule is for, when set otherwise in the desk, is left alone."""
+	if customer:
+		if not frappe.db.exists("Customer", customer):
+			frappe.throw(_("Customer {0} doesn't exist").format(customer))
+		rule.applicable_for, rule.customer, rule.customer_group = "Customer", customer, None
+	elif rule.get("applicable_for") == "Customer":
+		rule.applicable_for, rule.customer = "", None
+
+
 def save_rule(payload: dict, name: str | None, code: str) -> str:
 	settings = frappe.get_cached_doc("Shop Settings")
 	rule = frappe.get_doc("Pricing Rule", name) if name else frappe.new_doc("Pricing Rule")
@@ -181,6 +200,7 @@ def save_rule(payload: dict, name: str | None, code: str) -> str:
 	scope = payload.get("applies_to") or WHOLE_ORDER
 	amount = payload.get("discount_type") == "Amount"
 	set_targets(rule, scope, amount, payload)
+	set_customer(rule, payload.get("customer"))
 	rule.price_or_product_discount = "Price"
 	rule.selling = 1
 	rule.coupon_code_based = 1
