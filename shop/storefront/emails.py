@@ -373,6 +373,8 @@ def send(key: str, recipients, doc, attachments: list | None = None, **context) 
 			attachments=attachments or [],
 			reference_doctype=doc.doctype,
 			reference_name=doc.name,
+			# Frappe's email layout, with the sending Email Account's brand logo and footer
+			with_container=True,
 		)
 	except Exception:
 		frappe.log_error(title=f"Store email failed: {key}")
