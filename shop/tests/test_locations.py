@@ -307,10 +307,15 @@ class TestLocations(IntegrationTestCase):
 			},
 		)
 
+	def home_address(self) -> dict:
+		company = frappe.get_cached_doc("Shop Settings").company
+		return dict(ADDRESS, country=frappe.get_cached_value("Company", company, "country"))
+
 	def test_customers_can_collect_from_a_location_that_allows_it(self):
 		self.pickup_store()
+		home = self.home_address()
 		with patch("frappe.get_hooks", side_effect=with_rates):
-			quote = totals.compute(self.basket(), ADDRESS)
+			quote = totals.compute(self.basket(), home)
 			shown = totals.payload(quote)
 			first = shown["shipping_groups"][0]["options"]
 			self.assertIn(
@@ -319,24 +324,27 @@ class TestLocations(IntegrationTestCase):
 			)
 			# delivery stays the choice until the customer picks collection
 			self.assertFalse(any(row.id.startswith("pickup:") for row in quote.shippings))
-			self.assertTrue(quote.export)
 
-			# collected in the store: taxed where it is collected, not at the customer's address abroad
 			both = json.dumps({self.first: f"pickup:{self.first}", self.second: f"pickup:{self.second}"})
-			collected = totals.compute(cart.resolve_cart(), ADDRESS, both)
-		self.assertFalse(collected.export)
+			collected = totals.compute(cart.resolve_cart(), home, both)
 		self.assertEqual(collected.tax_template, totals.tax_template_for(None))
 		self.assertEqual(sum(row.amount for row in collected.shippings), 0)
 
-	def test_an_order_sent_abroad_is_not_partly_collected(self):
+	def test_collecting_is_not_offered_to_an_address_abroad(self):
+		# collecting is a sale in the store's country, taxed there: a buyer abroad has the order sent
 		self.pickup_store()
 		abroad = dict(ADDRESS, country=self.abroad_country())
 		with patch("frappe.get_hooks", side_effect=with_rates):
-			self.basket()
-			choice = json.dumps({self.first: f"pickup:{self.first}", self.second: f"courier:{self.second}"})
-			quote = totals.compute(cart.resolve_cart(), abroad, choice)
-		self.assertIsNone(quote.shipping)
-		self.assertIn("either all collected or all sent", " ".join(quote.shipping_messages))
+			quote = totals.compute(self.basket(), abroad)
+			groups = totals.payload(quote)["shipping_groups"]
+			offered = [option["id"] for group in groups for option in group["options"]]
+			self.assertTrue(quote.export)
+			self.assertFalse([option for option in offered if option.startswith("pickup:")])
+			# a collection chosen at a home address isn't kept for the address abroad
+			both = json.dumps({self.first: f"pickup:{self.first}", self.second: f"pickup:{self.second}"})
+			sent = totals.compute(cart.resolve_cart(), abroad, both)
+		self.assertTrue(sent.export)
+		self.assertFalse(any(row.id.startswith("pickup:") for row in sent.shippings))
 
 	def abroad_country(self) -> str:
 		home = frappe.get_cached_value("Company", frappe.get_cached_doc("Shop Settings").company, "country")

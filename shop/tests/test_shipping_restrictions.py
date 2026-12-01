@@ -105,14 +105,15 @@ class TestShippingRestrictions(IntegrationTestCase):
 		self.addCleanup(frappe.db.set_value, "Item", variant.variant_of, "shop_shipping_restriction", None)
 		self.assertFalse(shipping.can_send(variant.name, self.other))
 
-	def test_a_restricted_product_can_still_be_collected(self):
+	def test_a_restricted_product_isnt_offered_for_collection_abroad(self):
+		# collecting is a sale in the store's country: a buyer abroad is told it can't be sent
 		use_locations(
 			self,
 			{"warehouse": stock.primary_warehouse(), "fulfillment_provider": "manual", "allow_pickup": 1},
 		)
 		self.restrict(item=ONLY_HOME)
 		quote = self.quote(self.abroad)
-		self.assertTrue(shipping.is_pickup(quote.shipping))
+		self.assertIsNone(quote.shipping)
 		self.assertTrue(quote.shipping_messages)
 
 	def test_product_pages_say_where_it_is_sent(self):

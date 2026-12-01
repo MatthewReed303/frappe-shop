@@ -212,3 +212,22 @@ def fresh_request() -> None:
 	from shop.storefront.pricing import forget_rates
 
 	forget_rates()
+
+
+def fake_pay_page():
+	"""Gateways in tests have no pay page: checkout is given this one."""
+	from unittest.mock import patch
+
+	return patch("shop.storefront.online_payment.payment_url", return_value="https://pay.example.com/x")
+
+
+def pay_at_checkout(result: dict) -> str:
+	"""The order a placed checkout made. A card or PayPal checkout is paid first, as its gateway
+	reports it, and its order made then."""
+	if result.get("sales_order"):
+		return result["sales_order"]
+	name = frappe.db.get_value(
+		"Shop Checkout", {"status": "Pending", "docstatus": 1}, "name", order_by="creation desc"
+	)
+	frappe.get_doc("Shop Checkout", name).run_method("on_payment_authorized", "Completed")
+	return frappe.db.get_value("Shop Checkout", name, "sales_order")

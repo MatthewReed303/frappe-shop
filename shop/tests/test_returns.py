@@ -182,7 +182,7 @@ class TestReturns(IntegrationTestCase):
 		entry = MagicMock(paid_from_account_currency="USD", paid_amount=18.99, name="PE-1")
 		gateway = MagicMock()
 		gateway.refund.return_value = "re_test"
-		request = frappe._dict(name="PR-1", payment_account="Stripe USD")
+		request = frappe._dict(doctype="Payment Request", name="PR-1", payment_account="Stripe USD")
 		with (
 			patch.object(payment, "online_refund_controller", return_value=(request, gateway)),
 			patch.object(payment, "owed", return_value=20.0),
@@ -257,7 +257,9 @@ class TestReturns(IntegrationTestCase):
 		# a card payment: the order's gateway refunds it
 		gateway = MagicMock()
 		gateway.refund.return_value = "re_test_refund"
-		paid_request = frappe._dict(name="PR-TEST", payment_gateway="Stripe", payment_account=None)
+		paid_request = frappe._dict(
+			doctype="Payment Request", name="PR-TEST", payment_gateway="Stripe", payment_account=None
+		)
 		real_get_doc = frappe.get_doc
 
 		def get_doc(*args, **kwargs):

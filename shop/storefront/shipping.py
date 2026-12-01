@@ -73,7 +73,12 @@ def parcels(order) -> list[frappe._dict]:
 				provider=place.provider if place else None,
 				ship_from=place.ship_from if place else None,
 				items=[
-					{"item_code": row.item_code, "item_name": row.item_name, "qty": flt(row.qty), "rate": flt(row.rate)}
+					{
+						"item_code": row.item_code,
+						"item_name": row.item_name,
+						"qty": flt(row.qty),
+						"rate": flt(row.rate),
+					}
 					for row in rows
 				],
 				subtotal=sum(flt(row.base_net_amount) for row in rows),
@@ -106,7 +111,7 @@ def get_options(
 		}
 	held = unsendable(parcel["items"] if parcel else cart.items, address.country)
 	if held:
-		pickup = pickup_option(parcel)
+		pickup = pickup_option(parcel, address)
 		return {
 			"options": [pickup] if pickup else [],
 			"messages": [_("{0} can't be sent to {1}.").format(", ".join(held), _(address.country))],
@@ -138,7 +143,7 @@ def get_options(
 		address,
 		parcel_goods(parcel["items"] if parcel else cart.items, parcel.subtotal if parcel else subtotal),
 	)
-	pickup = pickup_option(parcel)
+	pickup = pickup_option(parcel, address)
 	if pickup:
 		options.append(pickup)
 	if not options and not active and not messages:
@@ -316,12 +321,15 @@ def free_shipping_note() -> str | None:
 PICKUP_PREFIX = "pickup:"
 
 
-def pickup_option(parcel: frappe._dict | None) -> dict | None:
-	"""Collecting the parcel from its location, when the store lets customers collect there."""
+def pickup_option(parcel: frappe._dict | None, address: frappe._dict | None = None) -> dict | None:
+	"""Collecting the parcel from its location, when the store lets customers collect there. Only
+	offered to an address in the location's country: collecting is a sale there, taxed as one."""
 	from shop.storefront.stock import location
 
 	place = location(parcel.warehouse) if parcel else None
 	if not place or not place.allow_pickup:
+		return None
+	if address and address.get("country") and address.country != location_country(place.warehouse):
 		return None
 	return {
 		"id": PICKUP_PREFIX + place.warehouse,
@@ -333,6 +341,17 @@ def pickup_option(parcel: frappe._dict | None) -> dict | None:
 		"eta": None,
 		"meta": {"pickup": place.warehouse},
 	}
+
+
+def location_country(warehouse: str) -> str | None:
+	"""The country a store location is in: its warehouse's address, else its company's."""
+	from frappe.contacts.doctype.address.address import get_default_address
+
+	address = get_default_address("Warehouse", warehouse)
+	if address:
+		return frappe.db.get_value("Address", address, "country")
+	company = frappe.db.get_value("Warehouse", warehouse, "company")
+	return frappe.get_cached_value("Company", company, "country") if company else None
 
 
 def is_pickup(option: dict | None) -> bool:

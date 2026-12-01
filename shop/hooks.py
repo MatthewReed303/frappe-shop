@@ -68,6 +68,9 @@ doc_events = {
 	},
 }
 
+# card and PayPal checkouts are paid by link, like a Payment Request (payments app)
+payable_doctypes = ["Shop Checkout"]
+
 override_doctype_class = {
 	"Payment Request": "shop.overrides.payment_request.ShopPaymentRequest",
 }
@@ -95,6 +98,7 @@ scheduler_events = {
 	"daily": [
 		"shop.storefront.cart.cleanup_carts",
 		"shop.storefront.payment.cancel_overdue_orders",
+		"shop.storefront.online_payment.remove_unpaid",
 	],
 	"hourly": [
 		"shop.fulfillment.service.sync_open_shipments",

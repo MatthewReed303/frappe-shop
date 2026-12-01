@@ -1,8 +1,12 @@
+from unittest.mock import patch
+
 import frappe
 from frappe.tests import IntegrationTestCase
+from frappe.utils import add_days, now_datetime
 
-from shop.storefront import cart, checkout
-from shop.tests.utils import fresh_request
+from shop.storefront import cart, checkout, online_payment, payment
+from shop.storefront.accounts import staff_emails as checkout_staff
+from shop.tests.utils import fake_pay_page, fresh_request
 
 BUYER = {"email": "payer@example.com", "full_name": "Pay Er", "phone": "9999900000"}
 ADDRESS = {"address_line1": "9 Gateway Rd", "city": "Bengaluru", "country": "India", "pincode": "560002"}
@@ -33,58 +37,111 @@ class TestPayments(IntegrationTestCase):
 		settings.save(ignore_permissions=True)
 		frappe.clear_cache(doctype="Shop Settings")
 
-	def test_gateway_order_creates_payment_request(self):
+	def card_checkout(self, item="SHOP-DEMO-003"):
+		cart.add_item(item)
+		with fake_pay_page():
+			return checkout.place_order(customer=BUYER, address=ADDRESS, payment_method="gateway")
+
+	def test_a_card_checkout_makes_no_order_until_it_is_paid(self):
 		if not self.gateway_account:
 			self.skipTest("no payment gateway account configured")
 		self.use_gateway()
-		cart.add_item("SHOP-DEMO-003")
-		result = checkout.place_order(customer=BUYER, address=ADDRESS, payment_method="gateway")
-		self.assertTrue(result.get("payment_url"))
-		payment_request = frappe.get_doc(
-			"Payment Request", {"reference_name": result["sales_order"], "docstatus": 1}
-		)
-		self.assertEqual(payment_request.reference_doctype, "Sales Order")
+		orders = frappe.db.count("Sales Order")
+		result = self.card_checkout()
+		self.assertEqual(result, {"payment_url": "https://pay.example.com/x"})
+		paid = frappe.get_doc("Shop Checkout", {"status": "Pending", "docstatus": 1})
+		shop_cart = frappe.get_doc("Shop Cart", paid.cart)
+		# nothing is ordered, emailed or held: the cart is as the shopper left it
+		self.assertEqual(frappe.db.count("Sales Order"), orders)
+		self.assertEqual(shop_cart.status, "Active")
+		self.assertGreater(paid.grand_total, 0)
 
-	def test_on_payment_authorized_marks_paid_and_redirects(self):
+		# the gateway says it's paid: the order is made, paid, and confirmed once
+		with patch("shop.storefront.emails.send") as send:
+			redirect = paid.run_method("on_payment_authorized", "Completed")
+		paid.reload()
+		self.assertEqual(paid.status, "Paid")
+		order = frappe.get_doc("Sales Order", paid.sales_order)
+		self.assertIn(f"/order-confirmation/{order.name}", redirect)
+		self.assertEqual(frappe.db.get_value("Shop Cart", paid.cart, "status"), "Converted")
+		self.assertEqual(payment.amount_due(order), 0)
+		self.assertEqual(frappe.db.count("Payment Entry", {"reference_no": paid.name, "docstatus": 1}), 1)
+		self.assertEqual([c.args[0] for c in send.call_args_list], ["order_confirmed"])
+		# the shopper's return and the webhook both report it: still one order and one payment
+		self.assertEqual(paid.run_method("on_payment_authorized", "Completed"), redirect)
+		self.assertEqual(frappe.db.count("Payment Entry", {"reference_no": paid.name, "docstatus": 1}), 1)
+
+	def test_going_back_from_the_payment_page_and_paying_again(self):
 		if not self.gateway_account:
 			self.skipTest("no payment gateway account configured")
 		self.use_gateway()
-		cart.add_item("SHOP-DEMO-004")
-		result = checkout.place_order(customer=BUYER, address=ADDRESS, payment_method="gateway")
-		payment_request = frappe.get_doc(
-			"Payment Request", {"reference_name": result["sales_order"], "docstatus": 1}
-		)
-		redirect = payment_request.run_method("on_payment_authorized", "Completed")
-		self.assertIn(f"/order-confirmation/{result['sales_order']}", redirect)
-		self.assertTrue(
-			frappe.db.exists(
-				"Payment Entry Reference",
-				{"reference_name": result["sales_order"], "docstatus": 1},
-			)
-		)
-
-	def test_an_empty_checkout_leads_back_to_the_order_waiting_for_payment(self):
-		from unittest.mock import patch
-
-		if not self.gateway_account:
-			self.skipTest("no payment gateway account configured")
-		self.use_gateway()
-		cart.add_item("SHOP-DEMO-003")
-		token = cart.find_cart().token
-		result = checkout.place_order(customer=BUYER, address=ADDRESS, payment_method="gateway")
+		self.card_checkout()
+		first = frappe.get_doc("Shop Checkout", {"status": "Pending", "docstatus": 1})
+		# back on the checkout page, the cart is still there and nothing waits for payment
+		token = frappe.db.get_value("Shop Cart", first.cart, "token")
 		with patch.object(cart, "request_token", return_value=token):
-			waiting = checkout.get_checkout_summary()["waiting_order"]
-			self.assertEqual(waiting["pay_url"], result["payment_url"])
-			self.assertIn(result["sales_order"], waiting["note"])
-			payment_request = frappe.get_doc(
-				"Payment Request", {"reference_name": result["sales_order"], "docstatus": 1}
-			)
-			payment_request.run_method("on_payment_authorized", "Completed")
-			self.assertIsNone(checkout.get_checkout_summary()["waiting_order"])
+			summary = checkout.get_checkout_summary()
+		self.assertIsNone(summary["waiting_order"])
+		with fake_pay_page():
+			checkout.place_order(customer=BUYER, address=ADDRESS, payment_method="gateway")
+		first.reload()
+		second = frappe.get_doc("Shop Checkout", {"status": "Pending", "docstatus": 1})
+		self.assertEqual((first.status, first.docstatus), ("Abandoned", 2))
+		self.assertNotEqual(second.name, first.name)
+
+		# the first page paid after all (an old tab): no order for it, and staff are told to refund it
+		with patch("frappe.sendmail") as sendmail:
+			self.assertIsNone(first.run_method("on_payment_authorized", "Completed"))
+		self.assertEqual(frappe.db.get_value("Shop Checkout", first.name, "status"), "Failed")
+		self.assertIsNone(frappe.db.get_value("Shop Checkout", first.name, "sales_order"))
+		self.assertTrue(sendmail.called or not checkout_staff())
+
+		second.run_method("on_payment_authorized", "Completed")
+		self.assertTrue(frappe.db.get_value("Shop Checkout", second.name, "sales_order"))
+
+	def test_a_payment_that_cant_be_ordered_leaves_nothing_half_made(self):
+		if not self.gateway_account:
+			self.skipTest("no payment gateway account configured")
+		self.use_gateway()
+		self.card_checkout()
+		paid = frappe.get_doc("Shop Checkout", {"status": "Pending", "docstatus": 1})
+		orders, customers = frappe.db.count("Sales Order"), frappe.db.count("Customer")
+		with (
+			patch.object(checkout, "create_sales_order", side_effect=frappe.ValidationError("no stock")),
+			patch("frappe.sendmail"),
+		):
+			self.assertIsNone(paid.run_method("on_payment_authorized", "Completed"))
+		self.assertEqual((frappe.db.count("Sales Order"), frappe.db.count("Customer")), (orders, customers))
+		self.assertEqual(frappe.db.get_value("Shop Checkout", paid.name, "status"), "Failed")
+		self.assertIn("no stock", frappe.db.get_value("Shop Checkout", paid.name, "error"))
+		self.assertEqual(frappe.db.get_value("Shop Cart", paid.cart, "status"), "Active")
+
+	def test_an_order_paid_at_checkout_is_refunded_through_its_checkout(self):
+		if not self.gateway_account:
+			self.skipTest("no payment gateway account configured")
+		self.use_gateway()
+		self.card_checkout()
+		paid = frappe.get_doc("Shop Checkout", {"status": "Pending", "docstatus": 1})
+		paid.run_method("on_payment_authorized", "Completed")
+		paid.reload()
+		controller = frappe._dict(refund=lambda *args: "re_1")
+		with patch.object(payment, "gateway_controller", return_value=controller):
+			found, through = payment.online_refund_controller(paid.sales_order)
+		self.assertEqual((found.doctype, found.name, through), ("Shop Checkout", paid.name, controller))
+		account = checkout.totals.gateway_account(paid.payment_gateway, paid.currency)
+		self.assertEqual(payment.paid_into(found), account.payment_account)
+
+	def test_unpaid_checkouts_are_removed(self):
+		if not self.gateway_account:
+			self.skipTest("no payment gateway account configured")
+		self.use_gateway()
+		self.card_checkout()
+		name = frappe.db.get_value("Shop Checkout", {"status": "Pending", "docstatus": 1})
+		frappe.db.set_value("Shop Checkout", name, "creation", add_days(now_datetime(), -3))
+		online_payment.remove_unpaid()
+		self.assertFalse(frappe.db.exists("Shop Checkout", name))
 
 	def test_a_request_for_an_order_entered_in_desk_is_left_to_erpnext(self):
-		from unittest.mock import patch
-
 		from erpnext.accounts.doctype.payment_request.payment_request import make_payment_request
 
 		if not self.gateway_account:
@@ -106,29 +163,3 @@ class TestPayments(IntegrationTestCase):
 			self.assertIsNone(payment_request.run_method("on_payment_authorized", "Completed"))
 		auto_send.assert_not_called()
 		self.assertEqual(frappe.db.get_value("Payment Request", payment_request.name, "status"), "Paid")
-
-	def test_an_online_order_paid_another_way_is_confirmed_and_reminders_say_what_happens(self):
-		from unittest.mock import patch
-
-		from shop.api.orders import mark_paid
-		from shop.storefront import payment
-
-		if not self.gateway_account:
-			self.skipTest("no payment gateway account configured")
-		self.use_gateway()
-		cart.add_item("SHOP-DEMO-004")
-		name = checkout.place_order(customer=BUYER, address=ADDRESS, payment_method="gateway")["sales_order"]
-		order = frappe.get_doc("Sales Order", name)
-
-		# the reminder only warns of cancelling when the store cancels unpaid orders
-		previous = frappe.db.get_single_value("Shop Settings", "cancel_unpaid_orders")
-		self.addCleanup(frappe.db.set_single_value, "Shop Settings", "cancel_unpaid_orders", previous)
-		frappe.db.set_single_value("Shop Settings", "cancel_unpaid_orders", 0)
-		with patch("shop.storefront.emails.send") as send:
-			payment.remind(order)
-		self.assertEqual(send.call_args.kwargs["due_date"], "")
-
-		# staff record a bank payment for it: the customer is told it was received
-		with patch.object(payment, "notify_paid") as notify_paid:
-			mark_paid(name)
-		notify_paid.assert_called_once()

@@ -352,6 +352,53 @@ def money(amount: float, currency: str) -> str:
 	return fmt_money(amount, currency=currency)
 
 
+class Shown:
+	"""Amounts charged in one currency, shown in the currency the shopper picked to see prices in,
+	at the rate of the day they ordered. The charged total is shown under the total."""
+
+	def __init__(self, charged: str, picked: str | None = None, rate: float | None = None):
+		self.charged = charged
+		self.converted = bool(picked and picked != charged and flt(rate) > 0)
+		self.currency = picked if self.converted else charged
+		self.rate = flt(rate) if self.converted else 1
+
+	def amount(self, amount: float) -> float:
+		return flt(flt(amount) * self.rate, 2)
+
+	def money(self, amount: float) -> str:
+		return money(self.amount(amount), self.currency)
+
+	def total(self, amount: float) -> str:
+		return f"{self.money(amount)} {self.currency}"
+
+	def charged_line(self, amount: float, method: str | None = None) -> str | None:
+		"""What is actually paid, when it isn't in the shown currency."""
+		if not self.converted:
+			return None
+		charged = f"{money(amount, self.charged)} {self.charged}"
+		if method in BANK_METHODS:
+			return _("To transfer in {0}: {1}").format(self.charged, charged)
+		return _("Charged in {0}: {1}").format(self.charged, charged)
+
+
+def shown_rate(quote, picked: str | None) -> float | None:
+	"""From the quote's currency to the currency the shopper picked, at the store's rate today."""
+	from shop.storefront import pricing
+
+	if not picked or picked == quote.currency:
+		return None
+	to_picked = 1 if picked == quote.company_currency else pricing.display_rate(picked)
+	if not to_picked or not flt(quote.exchange_rate):
+		return None
+	# the quote's currency to the company's, then on to the picked one
+	return flt(to_picked) / flt(quote.exchange_rate)
+
+
+def order_shown(order) -> Shown:
+	"""How an order's amounts are shown: in the currency its shopper picked, if it was another."""
+	return Shown(order.currency, order.get("shop_shown_currency"), order.get("shop_shown_rate"))
+
+
 def compute(
 	cart,
 	address: dict | None = None,
@@ -991,7 +1038,7 @@ def tax_name(description: str | None) -> str:
 	return re.sub(r"\s*\d+(\.\d+)?\s*%?\s*$", "", name).strip()
 
 
-def summary_lines(order) -> tuple[list[dict], list[str]]:
+def summary_lines(order, fmt: Callable | None = None) -> tuple[list[dict], list[str]]:
 	"""An order's lines as a receipt shows them: subtotal, discount, shipping, fees, taxes added on
 	top, rounding, plus notes for taxes included in the prices. Amounts are in the order currency."""
 	product_lines = [item for item in order.items if not is_charge_item(item.item_code)]
@@ -1038,7 +1085,8 @@ def summary_lines(order) -> tuple[list[dict], list[str]]:
 		elif tax.included_in_print_rate:
 			notes.append(
 				_("Includes {0}: {1}").format(
-					tax_name(tax.description) or tax.description, money(amount, order.currency)
+					tax_name(tax.description) or tax.description,
+					fmt(amount) if fmt else money(amount, order.currency),
 				)
 			)
 		else:
@@ -1102,12 +1150,16 @@ def shown_with_tax(lines: list[dict], order) -> list[dict]:
 	return shown
 
 
-def shown_lines(order, export: bool = False) -> tuple[list[dict], list[str], Callable]:
+def shown_lines(
+	order, export: bool = False, fmt: Callable | None = None
+) -> tuple[list[dict], list[str], Callable]:
 	"""An order's lines as the shopper sees them everywhere (checkout, order page, emails, quotes):
 	with the tax spread into them when the store shows prices with tax, rounding part of the
 	subtotal. Also factor(row), which turns a row's amount into its shown amount (without a row:
-	an amount the order would add, like a shipping option)."""
-	lines, notes = summary_lines(order)
+	an amount the order would add, like a shipping option). fmt formats the notes' amounts, in the
+	currency the lines are shown in."""
+	fmt = fmt or (lambda amount: money(amount, order.currency))
+	lines, notes = summary_lines(order, fmt)
 	if order.get("coupon_code"):
 		code = frappe.db.get_value("Coupon Code", order.coupon_code, "coupon_code")
 		for line in lines:
@@ -1128,7 +1180,7 @@ def shown_lines(order, export: bool = False) -> tuple[list[dict], list[str], Cal
 			0,
 			_("Includes {0}: {1}").format(
 				", ".join(tax_name(line["label"]) or line["label"] for line in taxes_added),
-				money(sum(line["amount"] for line in taxes_added), order.currency),
+				fmt(sum(line["amount"] for line in taxes_added)),
 			),
 		)
 	elif export and order.taxes_and_charges != settings().tax_template:
@@ -1146,20 +1198,19 @@ def payload(quote: frappe._dict) -> dict:
 
 	order = quote.order
 	currency = quote.currency
-	lines, notes, factor = shown_lines(order, quote.export)
+	picked = pricing.display_currency()
+	shown = Shown(currency, picked, shown_rate(quote, picked))
+	lines, notes, factor = shown_lines(order, quote.export, shown.money)
 	for line in lines:
-		line["formatted"] = money(line["amount"], currency) if line["amount"] else _("Free")
-	if is_gateway(quote.payment_method):
-		picked = pricing.display_currency()
-		if picked != currency:
-			notes.append(
-				_(
-					"Online payments are charged in {0}. Your card provider converts it to {1}, usually at a small cost. "
-					"To pay in {1}, choose bank transfer."
-				).format(currency, picked)
-				if picked in bank_currencies()
-				else _("Online payments are charged in {0}. Your card provider converts it.").format(currency)
-			)
+		line["formatted"] = shown.money(line["amount"]) if line["amount"] else _("Free")
+	if is_gateway(quote.payment_method) and shown.converted:
+		notes.append(
+			_(
+				"Your card provider converts it to {0}, usually at a small cost. To pay in {0}, choose bank transfer."
+			).format(picked)
+			if picked in bank_currencies()
+			else _("Your card provider converts it to {0}.").format(picked)
+		)
 	if quote.currency != quote.company_currency:
 		notes.append(
 			_("Converted from {0} at {1}").format(
@@ -1172,7 +1223,7 @@ def payload(quote: frappe._dict) -> dict:
 		amount = option["customer_amount"]
 		if amount:
 			amount = flt(amount * factor(), order.precision("grand_total"))
-		return money(amount, currency) if amount else _("Free")
+		return shown.money(amount) if amount else _("Free")
 
 	# each product's amount as the summary lists it: in the order currency, with tax when shown so,
 	# a line sent from several warehouses counted once
@@ -1186,12 +1237,14 @@ def payload(quote: frappe._dict) -> dict:
 		"export": quote.export,
 		"lines": lines,
 		"items": [
-			{"item_code": code, "formatted_amount": money(amount, currency)}
-			for code, amount in amounts.items()
+			{"item_code": code, "formatted_amount": shown.money(amount)} for code, amount in amounts.items()
 		],
 		"notes": notes,
 		"total": quote.total,
-		"formatted_total": money(quote.total, currency),
+		"formatted_total": shown.money(quote.total),
+		# the currency amounts are shown in, and what is charged when that is another
+		"shown_currency": shown.currency,
+		"charged": shown.charged_line(quote.total, quote.payment_method),
 		"shipping_options": [
 			{
 				"id": option["id"],

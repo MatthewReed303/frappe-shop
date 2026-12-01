@@ -265,9 +265,12 @@ class TestCheckoutTotals(IntegrationTestCase):
 		self.set(prices_include_tax=0, tax_template=template(self.company, "Test VAT 15 added", 15, 0))
 
 	def place(self, **kwargs):
+		from shop.tests.utils import fake_pay_page, pay_at_checkout
+
 		kwargs.setdefault("payment_method", "bank")
 		kwargs.setdefault("address", self.home_address)
-		return checkout.place_order(customer=BUYER, **kwargs)["sales_order"]
+		with fake_pay_page():
+			return pay_at_checkout(checkout.place_order(customer=BUYER, **kwargs))
 
 	def pay(self, name, amount=None):
 		from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
@@ -418,17 +421,12 @@ class TestCheckoutTotals(IntegrationTestCase):
 		)
 
 	def test_an_online_order_is_paid_through_the_chosen_gateway_in_its_currency(self):
-		from erpnext.accounts.doctype.payment_request.payment_request import PaymentRequest
-
 		wallet = self.two_gateways()
 		card = totals.gateway_method(gateway(self.company))
-		with patch.object(PaymentRequest, "get_payment_url", return_value="https://pay.example.com/x"):
-			self.basket(1)
-			by_wallet = frappe.get_doc(
-				"Sales Order", self.place(payment_method=wallet, currency=self.foreign)
-			)
-			self.basket(1)
-			by_card = frappe.get_doc("Sales Order", self.place(payment_method=card, currency=self.foreign))
+		self.basket(1)
+		by_wallet = frappe.get_doc("Sales Order", self.place(payment_method=wallet, currency=self.foreign))
+		self.basket(1)
+		by_card = frappe.get_doc("Sales Order", self.place(payment_method=card, currency=self.foreign))
 		# the wallet has an account in the shopper's currency; the card gateway only in the store's
 		self.assertEqual(
 			(by_wallet.shop_payment_method, by_wallet.shop_payment_gateway, by_wallet.currency),
@@ -441,12 +439,11 @@ class TestCheckoutTotals(IntegrationTestCase):
 			[row.item_name for row in by_wallet.items if row.item_code == "TEST-CARD-FEE"], ["Wallet fee"]
 		)
 		for order in (by_wallet, by_card):
-			request = frappe.get_doc("Payment Request", {"reference_name": order.name, "docstatus": 1})
-			self.assertEqual(request.payment_gateway, order.shop_payment_gateway)
+			paid = frappe.get_doc("Shop Checkout", {"sales_order": order.name})
 			self.assertEqual(
-				frappe.db.get_value("Payment Gateway Account", request.payment_gateway_account, "currency"),
-				order.currency,
+				(paid.payment_gateway, paid.currency), (order.shop_payment_gateway, order.currency)
 			)
+			self.assertEqual(paid.grand_total, totals.order_total(order))
 
 	def test_the_stores_one_gateway_and_card_fee_become_its_first_gateway(self):
 		from shop.patches import move_payment_gateway_to_table
@@ -1744,6 +1741,46 @@ class TestCheckoutTotals(IntegrationTestCase):
 		self.assertEqual(pricing.display_currencies(), [self.company_currency, self.foreign])
 		self.assertTrue(pricing.display_amount(100).endswith(f" {self.company_currency}"))
 
+	def test_a_card_order_is_shown_in_the_picked_currency_with_what_is_charged(self):
+		from frappe.utils import fmt_money
+
+		from shop.storefront import orders, pricing
+
+		basket = self.basket(1)
+		self.with_currency_cookie(self.foreign)
+		rate = pricing.display_rate(self.foreign)
+		quote = totals.compute(basket, self.home_address, None, "gateway")
+		shown = totals.payload(quote)
+		# charged in the store's currency, shown in the picked one, with the charge under the total
+		self.assertEqual((quote.currency, shown["shown_currency"]), (self.company_currency, self.foreign))
+		self.assertEqual(
+			shown["formatted_total"], fmt_money(flt(quote.total * rate, 2), currency=self.foreign)
+		)
+		charged = f"{fmt_money(quote.total, currency=self.company_currency)} {self.company_currency}"
+		self.assertIn(charged, shown["charged"])
+
+		# the order keeps the currency it was shown in: its page and emails show the same
+		frappe.local.request_ip = "127.0.0.1"  # checkout is rate limited by the visitor's address
+		self.addCleanup(setattr, frappe.local, "request_ip", None)
+		order = frappe.get_doc("Sales Order", self.place(payment_method="gateway"))
+		self.assertEqual((order.currency, order.shop_shown_currency), (self.company_currency, self.foreign))
+		summary = orders.order_summary(order)
+		in_picked = fmt_money(
+			flt(totals.order_total(order) * order.shop_shown_rate, 2), currency=self.foreign
+		)
+		self.assertEqual(summary["formatted_grand_total"], in_picked)
+		self.assertIn(f"{in_picked} {self.foreign}", summary["totals_html"])
+		self.assertIn(frappe.utils.escape_html(charged), summary["totals_html"])
+		email = checkout.order_email_parts(order, "/x")["lines_html"]
+		self.assertIn(f"{in_picked} {self.foreign}", email)
+		self.assertIn(frappe.utils.escape_html(charged), email)
+
+	def test_an_order_in_the_store_currency_shows_no_charged_line(self):
+		basket = self.basket(1)
+		shown = totals.payload(totals.compute(basket, self.home_address, None, "gateway"))
+		self.assertEqual(shown["shown_currency"], self.company_currency)
+		self.assertIsNone(shown["charged"])
+
 	def test_picked_currency_shows_converted_prices_and_leads_bank_transfer(self):
 		from frappe.utils import fmt_money
 
@@ -1754,7 +1791,9 @@ class TestCheckoutTotals(IntegrationTestCase):
 		shown = pricing.display_amount(100)
 		# a plain converted price, with no approximate sign or tax wording
 		self.assertTrue(shown.startswith(fmt_money(0, currency=self.foreign)[0]), shown)
-		self.assertTrue(shown.endswith(f" {self.foreign}") and "≈" not in shown and "excl" not in shown, shown)
+		self.assertTrue(
+			shown.endswith(f" {self.foreign}") and "≈" not in shown and "excl" not in shown, shown
+		)
 		quote = totals.compute(basket, self.home_address, None, "bank")
 		self.assertEqual(quote.currency, self.foreign)
 		online = totals.payload(totals.compute(basket, self.home_address, None, "gateway"))

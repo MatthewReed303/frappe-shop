@@ -168,9 +168,9 @@ def on_payment_entry(doc, method=None) -> None:
 			"Payment Request",
 			{"reference_doctype": "Sales Order", "reference_name": order.name},
 			pluck="name",
-		):
+		) and not frappe.db.exists("Shop Checkout", doc.reference_no or ""):
 			# an online order paid another way (recorded by staff), not through its Payment Request
-			# (whose own confirmation goes out): the customer still hears
+			# or at checkout (whose own confirmation goes out): the customer still hears
 			notify_paid(order)
 
 
@@ -612,24 +612,42 @@ def refunds_due(order_name: str) -> list[dict]:
 	]
 
 
-def paid_through(payment_request) -> str:
+def paid_through(paid) -> str:
 	"""What the store calls the gateway an order was paid through, e.g. "Card" or "PayPal"."""
-	row = totals.gateway_row(payment_request.payment_gateway)
-	return totals.gateway_label(row) if row else payment_request.payment_gateway
+	row = totals.gateway_row(paid.payment_gateway)
+	return totals.gateway_label(row) if row else paid.payment_gateway
 
 
 def online_refund_controller(order_name: str):
-	"""The paid Payment Request of an order paid online, and its gateway's settings when they can refund."""
-	request_name = frappe.db.get_value(
-		"Payment Request",
-		{"reference_doctype": "Sales Order", "reference_name": order_name, "status": "Paid", "docstatus": 1},
-		"name",
-	)
-	if not request_name:
-		return None
-	payment_request = frappe.get_doc("Payment Request", request_name)
-	controller = gateway_controller(payment_request.payment_gateway)
-	return (payment_request, controller) if controller and hasattr(controller, "refund") else None
+	"""What an order paid online was paid through (its Shop Checkout, or a paid Payment Request), and
+	its gateway's settings when they can refund."""
+	from shop.storefront.online_payment import checkout_of
+
+	paid = checkout_of(order_name)
+	if not paid:
+		request_name = frappe.db.get_value(
+			"Payment Request",
+			{
+				"reference_doctype": "Sales Order",
+				"reference_name": order_name,
+				"status": "Paid",
+				"docstatus": 1,
+			},
+			"name",
+		)
+		if not request_name:
+			return None
+		paid = frappe.get_doc("Payment Request", request_name)
+	controller = gateway_controller(paid.payment_gateway)
+	return (paid, controller) if controller and hasattr(controller, "refund") else None
+
+
+def paid_into(paid) -> str | None:
+	"""The account an online payment was paid into."""
+	if paid.doctype == "Payment Request":
+		return paid.payment_account
+	account = totals.gateway_account(paid.payment_gateway, paid.currency)
+	return account.payment_account if account else None
 
 
 def gateway_controller(name: str):
@@ -704,16 +722,16 @@ def refund_online(order_name: str, credit_note: str) -> str | None:
 	found = online_refund_controller(order_name)
 	if not found:
 		return None
-	payment_request, controller = found
+	paid, controller = found
 	amount = owed(credit_note)
-	entry = get_payment_entry("Sales Invoice", credit_note, bank_account=payment_request.payment_account)
+	entry = get_payment_entry("Sales Invoice", credit_note, bank_account=paid_into(paid))
 	pay_back_exactly(entry, credit_note)
 	entry.reference_no, entry.reference_date = credit_note, nowdate()
 	entry.flags.ignore_permissions = True
 	entry.insert(ignore_permissions=True)
 	entry.submit()
 	# the gateway is asked last, so nothing can undo the recorded refund once the money has gone back
-	reference = controller.refund("Payment Request", payment_request.name, amount, credit_note)
+	reference = controller.refund(paid.doctype, paid.name, amount, credit_note)
 	entry.db_set("reference_no", reference)
 	return entry.name
 

@@ -650,7 +650,9 @@
 				.map((line) => `<div class="checkout-line" data-kind="${esc(line.kind)}"><span>${esc(line.label)}</span><span>${esc(line.formatted)}</span></div>`)
 				.join("");
 			const notes = (quote.notes || []).map((note) => `<p class="checkout-note">${esc(note)}</p>`).join("");
-			totalsBox.innerHTML = `${lines}<div class="checkout-line checkout-total"><span>Total</span><span data-shop="checkout-total">${esc(quote.formatted_total)} ${esc(quote.currency)}</span></div>${notes}`;
+			// shown in the currency the shopper picked; what is charged, when that is another, under it
+			const charged = quote.charged ? `<p class="checkout-note checkout-charged" data-shop="checkout-charged">${esc(quote.charged)}</p>` : "";
+			totalsBox.innerHTML = `${lines}<div class="checkout-line checkout-total"><span>Total</span><span data-shop="checkout-total">${esc(quote.formatted_total)} ${esc(quote.shown_currency || quote.currency)}</span></div>${charged}${notes}`;
 		}
 		const submit = form.querySelector('[type="submit"]');
 		if (submit) submit.disabled = !quote.can_ship || checkout.submitting;
@@ -787,6 +789,13 @@
 			const name = event.target.name;
 			if (name === "currency" || name === "bank_route") event.target.dataset.chosen = "1";
 			if (["shipping_option", "payment_method", "currency", "bank_route", "country"].includes(name) || name.startsWith("shipping_option:")) scheduleQuote(0);
+		});
+		// back from the payment page, the browser shows this page as it was left: the shopper hasn't
+		// paid, so they can check out again
+		window.addEventListener("pageshow", (event) => {
+			if (!event.persisted) return;
+			checkout.submitting = false;
+			scheduleQuote(0);
 		});
 		scheduleQuote(0);
 	}

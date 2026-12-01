@@ -225,37 +225,69 @@ def place_order(
 	payment_method = totals.resolve_method(payment_method)
 	cart = cart_module.resolve_cart()
 	validate_order(cart, customer, payment_method, accept_terms)
+	details = {
+		"customer": customer,
+		"address": address,
+		"payment_method": payment_method,
+		"accept_terms": frappe.utils.cint(accept_terms),
+		"business_buyer": frappe.utils.cint(business_buyer),
+		"po_no": po_no,
+		"order_note": order_note,
+	}
 	with elevated():
 		lock_cart(cart)
 		order_quote = totals.compute(cart, address, shipping_option, payment_method, currency)
 		validate_quote(order_quote, expected_total)
-		party = get_or_create_customer(customer)
-		limit_unpaid_orders(party, payment_method)
-		shipping_address = create_address(party, customer, order_quote.address or address)
-		sales_order = create_sales_order(
-			cart,
-			party,
-			shipping_address,
-			order_quote,
-			terms_accepted=frappe.utils.cint(accept_terms),
-			business_buyer=frappe.utils.cint(business_buyer),
-			email=customer["email"].strip().lower(),
-			po_no=po_no,
-			order_note=order_note,
-		)
-		convert_cart(cart, sales_order)
-		count_unpaid_order(payment_method)
-		confirmation_url = store_url(f"order-confirmation/{sales_order.name}?token={cart.token}")
-		response = {
-			"sales_order": sales_order.name,
-			"confirmation_url": confirmation_url,
-		}
-		if totals.is_gateway(payment_method) and totals.order_total(sales_order) > 0:
-			# the confirmation goes out once the payment succeeds (ShopPaymentRequest)
-			response["payment_url"] = create_payment_request(sales_order, customer)
-		else:
-			send_confirmation_for(sales_order, confirmation_url)
-	return response
+		picked = pricing.display_currency()
+		rate = totals.shown_rate(order_quote, picked)
+		if rate:
+			details.update(shown_currency=picked, shown_rate=rate)
+		if totals.is_gateway(payment_method) and flt(order_quote.total) > 0:
+			from shop.storefront import online_payment
+
+			# paid first: the order is made once the gateway says the payment succeeded, and the
+			# cart stays as it is until then (online_payment.paid)
+			return {"payment_url": online_payment.start(cart, order_quote, customer, details)}
+		sales_order, confirmation_url = make_order(cart, order_quote, **details)
+		send_confirmation_for(sales_order, confirmation_url)
+	return {"sales_order": sales_order.name, "confirmation_url": confirmation_url}
+
+
+def make_order(
+	cart,
+	order_quote,
+	customer: dict,
+	address: dict,
+	payment_method: str,
+	accept_terms: int = 0,
+	business_buyer: int = 0,
+	po_no: str | None = None,
+	order_note: str | None = None,
+	shown_currency: str | None = None,
+	shown_rate: float | None = None,
+):
+	"""The quoted order, for the shopper's customer, made from the cart. Returns it and where its
+	confirmation is seen."""
+	party = get_or_create_customer(customer)
+	limit_unpaid_orders(party, payment_method)
+	shipping_address = create_address(party, customer, order_quote.address or address)
+	sales_order = create_sales_order(
+		cart,
+		party,
+		shipping_address,
+		order_quote,
+		terms_accepted=frappe.utils.cint(accept_terms),
+		business_buyer=frappe.utils.cint(business_buyer),
+		email=customer["email"].strip().lower(),
+		po_no=po_no,
+		order_note=order_note,
+	)
+	if shown_currency and shown_rate and sales_order.meta.has_field("shop_shown_currency"):
+		# the currency the shopper saw the order in, so its pages and emails show the same
+		sales_order.db_set({"shop_shown_currency": shown_currency, "shop_shown_rate": shown_rate})
+	convert_cart(cart, sales_order)
+	count_unpaid_order(payment_method)
+	return sales_order, store_url(f"order-confirmation/{sales_order.name}?token={cart.token}")
 
 
 # an order waiting for a bank transfer holds its stock, so no one can hold much of it unpaid
@@ -390,9 +422,8 @@ def order_email_parts(sales_order, confirmation_url: str) -> dict:
 	from shop.storefront import payment
 
 	esc = frappe.utils.escape_html
-
-	def fmt(amount):
-		return frappe.utils.fmt_money(amount, currency=sales_order.currency)
+	shown = totals.order_shown(sales_order)
+	fmt = shown.money
 
 	def row(label, amount, bold=False):
 		style = "padding:6px 0" + (";font-weight:bold;border-top:1px solid #ddd" if bold else "")
@@ -401,7 +432,7 @@ def order_email_parts(sales_order, confirmation_url: str) -> dict:
 			f"<td style='{style};text-align:right'>{esc(amount)}</td></tr>"
 		)
 
-	lines, notes, factor = totals.shown_lines(sales_order)
+	lines, notes, factor = totals.shown_lines(sales_order, fmt=fmt)
 	rows = "".join(
 		row(
 			f"{line.item_name} \u00d7 {cart_module.display_qty(line.qty)}",
@@ -411,7 +442,10 @@ def order_email_parts(sales_order, confirmation_url: str) -> dict:
 		if not totals.is_charge_item(line.item_code)
 	)
 	rows += "".join(row(line["label"], fmt(line["amount"])) for line in lines[1:])
-	rows += row(_("Total"), f"{fmt(totals.order_total(sales_order))} {sales_order.currency}", bold=True)
+	rows += row(_("Total"), shown.total(totals.order_total(sales_order)), bold=True)
+	charged = shown.charged_line(totals.order_total(sales_order), sales_order.get("shop_payment_method"))
+	if charged:
+		rows += f"<tr><td colspan='2' style='padding:2px 0;color:#666;font-size:13px;text-align:right'>{esc(charged)}</td></tr>"
 	tax_note = "".join(f"<p style='color:#666;font-size:13px'>{esc(note)}</p>" for note in notes)
 	pay = ""
 	if sales_order.get("shop_payment_method") == totals.ACCOUNT:

@@ -37,7 +37,7 @@ def get_orders(start: int = 0, limit: int = 20) -> list[dict]:
 	for order in orders:
 		doc = frappe.get_doc("Sales Order", order.name)
 		# the total and status the order page shows: awaiting payment, preparing, shipped...
-		order.formatted_total = frappe.utils.fmt_money(totals.order_total(doc), currency=order.currency)
+		order.formatted_total = totals.order_shown(doc).money(totals.order_total(doc))
 		order.display_status = display_status(doc, payment.is_paid(doc))
 		order.formatted_date = frappe.utils.formatdate(order.transaction_date, "d MMM yyyy")
 		order.url = store_url(f"order-confirmation/{order.name}")
@@ -99,13 +99,11 @@ def order_summary(order, token: str | None = None) -> dict:
 	from shop.storefront import payment, returns, totals
 
 	shipment = shipment_summary(order.name)
-
-	def fmt(amount):
-		return frappe.utils.fmt_money(amount, currency=order.currency)
+	fmt = totals.order_shown(order).money
 
 	products = [row for row in order.items if not totals.is_charge_item(row.item_code)]
 	charges = [row for row in order.items if totals.is_charge_item(row.item_code)]
-	lines, notes, factor = totals.shown_lines(order)
+	lines, notes, factor = totals.shown_lines(order, fmt=fmt)
 	product_total = sum(frappe.utils.flt(row.amount) for row in products)
 	paid = payment.is_paid(order)
 	method = payment.method(order)
@@ -203,9 +201,8 @@ def totals_html(order, lines: list[dict], notes: list[str], charges) -> str:
 	from shop.storefront import totals
 
 	esc = frappe.utils.escape_html
-
-	def fmt(amount):
-		return frappe.utils.fmt_money(amount, currency=order.currency)
+	shown = totals.order_shown(order)
+	fmt = shown.money
 
 	def line(label, amount, kind=""):
 		return f'<div class="order-line {kind}"><span>{esc(label)}</span><span>{esc(amount)}</span></div>'
@@ -215,7 +212,10 @@ def totals_html(order, lines: list[dict], notes: list[str], charges) -> str:
 		html += line(_("Shipping"), shipping_label(order, charges))
 	for row in lines[1:]:
 		html += line(row["label"], fmt(row["amount"]), row["kind"])
-	html += line(_("Total"), f"{fmt(totals.order_total(order))} {order.currency}", "total")
+	html += line(_("Total"), shown.total(totals.order_total(order)), "total")
+	charged = shown.charged_line(totals.order_total(order), order.get("shop_payment_method"))
+	if charged:
+		html += f'<p class="order-note order-charged">{esc(charged)}</p>'
 	return html + "".join(f'<p class="order-note">{esc(note)}</p>' for note in notes)
 
 
