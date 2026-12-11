@@ -211,7 +211,7 @@ class TestCheckout(IntegrationTestCase):
 			frappe.db.delete("Shop Cart", {"status": "Active"})
 			cart.add_item("SHOP-DEMO-003")
 			token = frappe.db.get_value("Shop Cart", {"status": "Active"}, "token")
-			frappe.local.request = frappe._dict(cookies={cart.CART_COOKIE: token})
+			frappe.local.request = frappe._dict(cookies={cart.CART_COOKIE: token}, headers={})
 			frappe.local.request_ip = "203.0.113.9"
 
 		self.addCleanup(setattr, frappe.local, "request_ip", None)
