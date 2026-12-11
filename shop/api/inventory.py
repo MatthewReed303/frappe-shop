@@ -88,6 +88,25 @@ def tracked_items(search: str | None) -> list[dict]:
 					"product_name": product.product_name,
 				}
 			)
+	listed = {row["item_code"] for row in rows}
+	# a stocked add-on is counted like any item, under the first product offering it
+	for add_on in frappe.get_all(
+		"Shop Product Add-on",
+		filters={"parenttype": "Shop Product"},
+		fields=["item", "parent"],
+		order_by="parent asc, idx asc",
+	):
+		if add_on.item in listed or not frappe.get_cached_value("Item", add_on.item, "is_stock_item"):
+			continue
+		listed.add(add_on.item)
+		rows.append(
+			{
+				"item_code": add_on.item,
+				"label": frappe.get_cached_value("Item", add_on.item, "item_name"),
+				"product": add_on.parent,
+				"product_name": frappe.db.get_value("Shop Product", add_on.parent, "product_name"),
+			}
+		)
 	if search:
 		term = search.strip().lower()
 		rows = [row for row in rows if term in row["label"].lower() or term in row["item_code"].lower()]

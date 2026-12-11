@@ -15,6 +15,7 @@ from shop.theme_generators.blocks import (
 	upsert_variables,
 )
 from shop.theme_generators.store_ui import (
+	add_ons_block,
 	breadcrumbs,
 	browse_css,
 	card_buy,
@@ -1604,6 +1605,7 @@ def pdp_details(refs):
 				{"display": "flex", "flexDirection": "column", "gap": "16px", "marginTop": "4px", "width": "100%"},
 				name="Variant Picker",
 			),
+			add_ons_block(),
 			stock_line,
 			stock_alert_form(),
 			stock_locations,
@@ -2677,6 +2679,7 @@ def cart_blocks(refs):
 			"width": "100%",
 		},
 		mobile={"gap": "10px", "flexWrap": "wrap", "rowGap": "10px"},
+		dynamicValues=[dv("is_add_on", "data-add-on", "attribute")],
 		children=[
 			block(
 				"img",
@@ -2712,6 +2715,7 @@ def cart_blocks(refs):
 			block(
 				"div",
 				name="Qty",
+				visibilityCondition={"key": "qty_editable", "comesFrom": "dataScript"},
 				styles={"alignItems": "center", "display": "flex", "flexDirection": "row", "gap": "8px"},
 				children=[
 					block(
@@ -2719,7 +2723,7 @@ def cart_blocks(refs):
 						text="−",
 						attrs={"type": "button", "data-shop": "qty-dec", "aria-label": "Decrease quantity"},
 						styles=dict(qty_button),
-						dynamicValues=[dv("item_code", "data-item-code", "attribute")],
+						dynamicValues=[dv("item_code", "data-item-code", "attribute"), dv("line", "data-line", "attribute")],
 					),
 					block(
 						"input",
@@ -2733,14 +2737,14 @@ def cart_blocks(refs):
 							"data-shop": "qty-input",
 						},
 						styles={**qty_input_styles(refs), "fontSize": "13px", "height": "28px", "width": "56px"},
-						dynamicValues=[dv("qty", "value", "attribute"), dv("item_code", "data-item-code", "attribute")],
+						dynamicValues=[dv("qty", "value", "attribute"), dv("item_code", "data-item-code", "attribute"), dv("line", "data-line", "attribute")],
 					),
 					block(
 						"button",
 						text="+",
 						attrs={"type": "button", "data-shop": "qty-inc", "aria-label": "Increase quantity"},
 						styles=dict(qty_button),
-						dynamicValues=[dv("item_code", "data-item-code", "attribute")],
+						dynamicValues=[dv("item_code", "data-item-code", "attribute"), dv("line", "data-line", "attribute")],
 					),
 				],
 			),
@@ -2762,7 +2766,7 @@ def cart_blocks(refs):
 					"textDecoration": "underline",
 					"width": "fit-content",
 				},
-				dynamicValues=[dv("item_code", "data-item-code", "attribute")],
+				dynamicValues=[dv("item_code", "data-item-code", "attribute"), dv("line", "data-line", "attribute")],
 			),
 		],
 	)
@@ -3050,7 +3054,11 @@ def checkout_blocks(refs):
 				text="",
 				attrs={"data-shop": "line-amount"},
 				styles={"fontSize": "13px", "fontWeight": "600", "height": "fit-content", "width": "fit-content"},
-				dynamicValues=[dv("formatted_amount", "innerHTML"), dv("item_code", "data-item-code", "attribute")],
+				dynamicValues=[
+					dv("formatted_amount", "innerHTML"),
+					dv("item_code", "data-item-code", "attribute"),
+					dv("line", "data-line", "attribute"),
+				],
 			),
 		],
 	)

@@ -1170,6 +1170,34 @@
             },
             {
              "attributes": {
+              "data-shop": "add-ons-box"
+             },
+             "baseStyles": {
+              "width": "100%"
+             },
+             "blockId": "02dd8f0eba",
+             "blockName": "Add-ons",
+             "children": [],
+             "classes": [],
+             "customAttributes": {},
+             "dynamicValues": [
+              {
+               "comesFrom": "dataScript",
+               "key": "product.add_ons_html",
+               "property": "innerHTML",
+               "type": "key"
+              }
+             ],
+             "element": "div",
+             "mobileStyles": {},
+             "tabletStyles": {},
+             "visibilityCondition": {
+              "comesFrom": "dataScript",
+              "key": "product.add_ons_html"
+             }
+            },
+            {
+             "attributes": {
               "data-shop": "stock-status"
              },
              "baseStyles": {
@@ -1179,7 +1207,7 @@
               "gap": "8px",
               "width": "fit-content"
              },
-             "blockId": "02dd8f0eba",
+             "blockId": "e15ccad6eb",
              "blockName": "Stock",
              "children": [
               {
@@ -1190,7 +1218,7 @@
                 "height": "7px",
                 "width": "7px"
                },
-               "blockId": "a991027aaa",
+               "blockId": "2aa12fb36d",
                "children": [],
                "classes": [
                 "stock-dot"
@@ -1214,7 +1242,7 @@
                 "textTransform": "uppercase",
                 "width": "fit-content"
                },
-               "blockId": "e2155741fc",
+               "blockId": "a7a356aa97",
                "children": [],
                "classes": [],
                "customAttributes": {},
@@ -1257,13 +1285,13 @@
               "novalidate": ""
              },
              "baseStyles": {},
-             "blockId": "e15ccad6eb",
+             "blockId": "1b0f1fb902",
              "blockName": "Stock Alert",
              "children": [
               {
                "attributes": {},
                "baseStyles": {},
-               "blockId": "2aa12fb36d",
+               "blockId": "32629ef968",
                "children": [],
                "classes": [
                 "stock-alert-intro"
@@ -1277,7 +1305,7 @@
               {
                "attributes": {},
                "baseStyles": {},
-               "blockId": "a7a356aa97",
+               "blockId": "e6f7c4fab8",
                "children": [
                 {
                  "attributes": {
@@ -1289,7 +1317,7 @@
                   "type": "email"
                  },
                  "baseStyles": {},
-                 "blockId": "cca7968d49",
+                 "blockId": "cb9174c4d2",
                  "children": [],
                  "classes": [],
                  "customAttributes": {},
@@ -1302,7 +1330,7 @@
                   "type": "submit"
                  },
                  "baseStyles": {},
-                 "blockId": "089365ff7c",
+                 "blockId": "dbc90ce39d",
                  "children": [],
                  "classes": [],
                  "customAttributes": {},
@@ -1327,7 +1355,7 @@
                 "role": "status"
                },
                "baseStyles": {},
-               "blockId": "fe8d87719f",
+               "blockId": "ddff65f453",
                "children": [],
                "classes": [
                 "stock-alert-done"
@@ -1354,7 +1382,7 @@
              "baseStyles": {
               "width": "100%"
              },
-             "blockId": "1b0f1fb902",
+             "blockId": "e118ac9be5",
              "blockName": "Stock by Location",
              "children": [],
              "classes": [],
@@ -1382,7 +1410,7 @@
              "baseStyles": {
               "width": "100%"
              },
-             "blockId": "e118ac9be5",
+             "blockId": "43013bb2b8",
              "blockName": "Shipping Note",
              "children": [],
              "classes": [
@@ -1414,7 +1442,7 @@
               "gap": "8px",
               "width": "100%"
              },
-             "blockId": "43013bb2b8",
+             "blockId": "6a14f2cc61",
              "blockName": "Highlights",
              "children": [
               {
@@ -1432,7 +1460,7 @@
                 "padding": "6px 13px",
                 "width": "fit-content"
                },
-               "blockId": "7c718dc79f",
+               "blockId": "b3968a7e89",
                "blockName": "Highlight",
                "children": [],
                "classes": [],
@@ -1470,7 +1498,7 @@
               "gap": "10px",
               "width": "100%"
              },
-             "blockId": "6a14f2cc61",
+             "blockId": "7675c845c1",
              "blockName": "Actions",
              "children": [
               {
@@ -1499,7 +1527,7 @@
                 "textAlign": "center",
                 "width": "84px"
                },
-               "blockId": "b3968a7e89",
+               "blockId": "63c8e8fbec",
                "blockName": "Quantity",
                "children": [],
                "classes": [],
@@ -1536,7 +1564,7 @@
                 "textTransform": "uppercase",
                 "width": "100%"
                },
-               "blockId": "45000a50ac",
+               "blockId": "8538631681",
                "blockName": "Add to cart",
                "children": [],
                "classes": [],
@@ -1580,7 +1608,7 @@
                 "textTransform": "uppercase",
                 "width": "100%"
                },
-               "blockId": "c5e4aba2c9",
+               "blockId": "49f75909d5",
                "blockName": "Buy now",
                "children": [],
                "classes": [],
@@ -1617,13 +1645,13 @@
               "novalidate": ""
              },
              "baseStyles": {},
-             "blockId": "7675c845c1",
+             "blockId": "78bb760964",
              "blockName": "Quote Request",
              "children": [
               {
                "attributes": {},
                "baseStyles": {},
-               "blockId": "63c8e8fbec",
+               "blockId": "160d9c4301",
                "children": [],
                "classes": [
                 "quote-request-title"
@@ -1637,7 +1665,7 @@
               {
                "attributes": {},
                "baseStyles": {},
-               "blockId": "8538631681",
+               "blockId": "e204ed2353",
                "children": [],
                "classes": [
                 "quote-request-note"
@@ -1663,7 +1691,7 @@
               {
                "attributes": {},
                "baseStyles": {},
-               "blockId": "49f75909d5",
+               "blockId": "c6c9ada5ba",
                "children": [
                 {
                  "attributes": {
@@ -1675,7 +1703,7 @@
                   "type": "text"
                  },
                  "baseStyles": {},
-                 "blockId": "c88030971f",
+                 "blockId": "c253458469",
                  "children": [],
                  "classes": [],
                  "customAttributes": {},
@@ -1693,7 +1721,7 @@
                   "type": "email"
                  },
                  "baseStyles": {},
-                 "blockId": "e29621016c",
+                 "blockId": "92ff900c0b",
                  "children": [],
                  "classes": [],
                  "customAttributes": {},
@@ -1710,7 +1738,7 @@
                   "type": "tel"
                  },
                  "baseStyles": {},
-                 "blockId": "3c8552550d",
+                 "blockId": "c7c30bf3fd",
                  "children": [],
                  "classes": [],
                  "customAttributes": {},
@@ -1727,7 +1755,7 @@
                   "type": "text"
                  },
                  "baseStyles": {},
-                 "blockId": "87fe0693bb",
+                 "blockId": "aeaed38fdd",
                  "children": [],
                  "classes": [],
                  "customAttributes": {},
@@ -1744,7 +1772,7 @@
                   "type": "text"
                  },
                  "baseStyles": {},
-                 "blockId": "226361dba7",
+                 "blockId": "a1570e0d20",
                  "children": [],
                  "classes": [],
                  "customAttributes": {},
@@ -1761,7 +1789,7 @@
                   "type": "text"
                  },
                  "baseStyles": {},
-                 "blockId": "0cc4c54b36",
+                 "blockId": "54ba04b682",
                  "children": [],
                  "classes": [
                   "visually-hidden"
@@ -1778,7 +1806,7 @@
                   "placeholder": "What you need"
                  },
                  "baseStyles": {},
-                 "blockId": "dabff2ff95",
+                 "blockId": "1997e186f5",
                  "children": [],
                  "classes": [],
                  "customAttributes": {},
@@ -1800,7 +1828,7 @@
                 "type": "submit"
                },
                "baseStyles": {},
-               "blockId": "25e52c9481",
+               "blockId": "cf4a954fb7",
                "children": [],
                "classes": [],
                "customAttributes": {},
@@ -1816,7 +1844,7 @@
                 "role": "status"
                },
                "baseStyles": {},
-               "blockId": "3ef7aa9c93",
+               "blockId": "f06943202a",
                "children": [],
                "classes": [
                 "quote-request-done"
@@ -1865,7 +1893,7 @@
               "padding": "12px 16px",
               "width": "100%"
              },
-             "blockId": "78bb760964",
+             "blockId": "b23a3728dd",
              "blockName": "Error",
              "children": [],
              "classes": [],
@@ -1876,22 +1904,22 @@
              "tabletStyles": {}
             },
             {
-             "blockId": "b23a3728dd",
+             "blockId": "265412eb18",
              "children": [
               {
-               "blockId": "43209cc3f3",
+               "blockId": "693340b8e1",
                "children": [],
                "isChildOfComponent": "dot-delivery-card",
                "referenceBlockId": "d47adcad41"
               },
               {
-               "blockId": "e6e3b1ebb9",
+               "blockId": "2f71f89ecb",
                "children": [],
                "isChildOfComponent": "dot-delivery-card",
                "referenceBlockId": "1d5c88e4a4"
               },
               {
-               "blockId": "451a339f6a",
+               "blockId": "a70c337d82",
                "children": [],
                "isChildOfComponent": "dot-delivery-card",
                "referenceBlockId": "1d3cf968bd"
@@ -1912,7 +1940,7 @@
               "lineHeight": "1.7",
               "width": "100%"
              },
-             "blockId": "265412eb18",
+             "blockId": "d21d7db760",
              "blockName": "Product Description",
              "children": [],
              "classes": [
@@ -1937,22 +1965,22 @@
              }
             },
             {
-             "blockId": "d21d7db760",
+             "blockId": "c6590ef7fa",
              "children": [
               {
-               "blockId": "7dbdc67fba",
+               "blockId": "71f10db7e7",
                "children": [],
                "isChildOfComponent": "dot-trust-row",
                "referenceBlockId": "3ea665065a"
               },
               {
-               "blockId": "c643b8c674",
+               "blockId": "b4609fce3e",
                "children": [],
                "isChildOfComponent": "dot-trust-row",
                "referenceBlockId": "5ade587605"
               },
               {
-               "blockId": "d4bf930ea3",
+               "blockId": "87b49ba690",
                "children": [],
                "isChildOfComponent": "dot-trust-row",
                "referenceBlockId": "390b57a4b3"
@@ -3841,7 +3869,7 @@
  "idx": 0,
  "is_standard": 0,
  "is_template": 1,
- "modified": "2026-11-30 11:54:16.558126",
+ "modified": "2026-12-12 08:50:28.418808",
  "modified_by": "Administrator",
  "name": "page-60a85a95",
  "owner": "Administrator",

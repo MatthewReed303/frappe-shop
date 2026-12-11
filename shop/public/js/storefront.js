@@ -102,6 +102,18 @@
 		return null;
 	}
 
+	// the product page's add-ons the shopper ticked (a product card adds the product alone)
+	function chosenAddOns(button) {
+		if (button && button.closest(".product-card")) return [];
+		return Array.from(document.querySelectorAll('[data-shop="add-on"]:checked')).map((box) => box.value);
+	}
+
+	// a cart line, by its line: a product with different add-ons is on lines of its own
+	function cartRow(items, element) {
+		const line = element.dataset.line;
+		return (items || []).find((item) => (line ? item.line === line : item.item_code === element.dataset.itemCode));
+	}
+
 	async function addToCart(button) {
 		const itemCode = button.dataset.itemCode;
 		const qty = chosenQty(button);
@@ -109,7 +121,11 @@
 		button.disabled = true;
 		const label = button.textContent;
 		try {
-			const cart = await call("shop.storefront.cart.add_item", { item_code: itemCode, qty: qty });
+			const cart = await call("shop.storefront.cart.add_item", {
+				item_code: itemCode,
+				qty: qty,
+				add_ons: chosenAddOns(button),
+			});
 			updateCartCount(cart.item_count || 0);
 			if (drawerElement()) {
 				renderDrawer(cart);
@@ -167,34 +183,46 @@
 			return;
 		}
 		list.innerHTML = cart.items
-			.map(
-				(item) => `
-			<div class="drawer-item">
+			.map((item) => {
+				const row = `data-item-code="${esc(item.item_code)}" data-line="${esc(item.line || "")}"`;
+				// an add-on goes with the line above it: as many of it, so it can only be taken off
+				const name = item.is_add_on
+					? `<span class="drawer-name">${esc(item.product_name || item.item_code)}</span>`
+					: `<a class="drawer-name" href="${base}/product/${esc(item.slug || "")}">${esc(item.product_name || item.item_code)}</a>`;
+				const qty = item.is_add_on
+					? ""
+					: `<button type="button" data-drawer-step="-1" ${row} aria-label="Decrease quantity">&minus;</button>
+						<input type="number" data-drawer-qty ${row} value="${esc(item.qty)}" min="0" step="any" inputmode="decimal" aria-label="${esc(__("Quantity"))}">
+						<button type="button" data-drawer-step="1" ${row} aria-label="Increase quantity">+</button>`;
+				return `
+			<div class="drawer-item"${item.is_add_on ? ' data-add-on="1"' : ""}>
 				<img class="drawer-thumb" src="${esc(item.image || "")}" alt="" loading="lazy">
 				<div class="drawer-info">
-					<a class="drawer-name" href="${base}/product/${esc(item.slug || "")}">${esc(item.product_name || item.item_code)}</a>
+					${name}
 					<span class="drawer-rate">${esc(item.formatted_rate || "")}</span>
 					<div class="drawer-qty">
-						<button type="button" data-drawer-step="-1" data-item-code="${esc(item.item_code)}" aria-label="Decrease quantity">&minus;</button>
-						<input type="number" data-drawer-qty data-item-code="${esc(item.item_code)}" value="${esc(item.qty)}" min="0" step="any" inputmode="decimal" aria-label="${esc(__("Quantity"))}">
-						<button type="button" data-drawer-step="1" data-item-code="${esc(item.item_code)}" aria-label="Increase quantity">+</button>
-						<button type="button" class="drawer-remove" data-drawer-step="0" data-item-code="${esc(item.item_code)}">Remove</button>
+						${qty}
+						<button type="button" class="drawer-remove" data-drawer-step="0" ${row}>Remove</button>
 					</div>
 				</div>
 				<span class="drawer-amount">${esc(item.formatted_amount || "")}</span>
-			</div>`
-			)
+			</div>`;
+			})
 			.join("");
 	}
 
-	async function drawerStep(itemCode, step) {
-		const row = state.cart && state.cart.items.find((item) => item.item_code === itemCode);
-		await drawerQty(itemCode, step === 0 ? 0 : Math.max((row ? row.qty : 1) + step, 0));
+	async function drawerStep(button, step) {
+		const row = state.cart && cartRow(state.cart.items, button);
+		await drawerQty(button, step === 0 ? 0 : Math.max((row ? row.qty : 1) + step, 0));
 	}
 
-	async function drawerQty(itemCode, qty) {
+	async function drawerQty(element, qty) {
 		try {
-			const cart = await call("shop.storefront.cart.set_qty", { item_code: itemCode, qty: qty });
+			const cart = await call("shop.storefront.cart.set_qty", {
+				item_code: element.dataset.itemCode,
+				line: element.dataset.line || null,
+				qty: qty,
+			});
 			renderDrawer(cart);
 			cartChanged();
 		} catch (error) {
@@ -210,9 +238,13 @@
 		scheduleQuote(0);
 	}
 
-	async function setQty(itemCode, qty) {
+	async function setQty(element, qty) {
 		try {
-			await call("shop.storefront.cart.set_qty", { item_code: itemCode, qty: qty });
+			await call("shop.storefront.cart.set_qty", {
+				item_code: element.dataset.itemCode,
+				line: element.dataset.line || null,
+				qty: qty,
+			});
 			window.location.reload();
 			return true;
 		} catch (error) {
@@ -230,10 +262,8 @@
 		return null;
 	}
 
-	function rowQty(itemCode) {
-		const row = window.page_data && window.page_data.cart
-			? window.page_data.cart.items.find((item) => item.item_code === itemCode)
-			: null;
+	function rowQty(element) {
+		const row = window.page_data && window.page_data.cart ? cartRow(window.page_data.cart.items, element) : null;
 		return row ? row.qty : 1;
 	}
 
@@ -457,7 +487,7 @@
 		if (!itemCode || qty === null) return;
 		button.disabled = true;
 		try {
-			await call("shop.storefront.cart.add_item", { item_code: itemCode, qty: qty });
+			await call("shop.storefront.cart.add_item", { item_code: itemCode, qty: qty, add_ons: chosenAddOns(button) });
 			window.location.href = base + "/checkout";
 		} catch (error) {
 			showError(error.message);
@@ -640,9 +670,14 @@
 			bank.hidden = !byBank || (currencies.length < 2 && routes.length < 2);
 		}
 		(quote.items || []).forEach((item) => {
-			document
-				.querySelectorAll(`[data-shop="line-amount"][data-item-code="${CSS.escape(item.item_code)}"]`)
-				.forEach((amount) => (amount.textContent = item.formatted_amount));
+			// each cart line's own amount; a theme without lines on its summary shows the item's
+			const byLine = item.line
+				? document.querySelectorAll(`[data-shop="line-amount"][data-line="${CSS.escape(item.line)}"]`)
+				: [];
+			(byLine.length
+				? byLine
+				: document.querySelectorAll(`[data-shop="line-amount"][data-item-code="${CSS.escape(item.item_code)}"]`)
+			).forEach((amount) => (amount.textContent = item.formatted_amount));
 		});
 		const totalsBox = document.querySelector('[data-shop="checkout-totals"]');
 		if (totalsBox) {
@@ -803,7 +838,7 @@
 	document.addEventListener("click", (event) => {
 		const stepper = event.target.closest("[data-drawer-step]");
 		if (stepper) {
-			drawerStep(stepper.dataset.itemCode, parseInt(stepper.dataset.drawerStep, 10));
+			drawerStep(stepper, parseInt(stepper.dataset.drawerStep, 10));
 			return;
 		}
 		const target = event.target.closest("[data-shop]");
@@ -823,9 +858,9 @@
 		else if (action === "thumb") showImage(target.dataset.image);
 		else if (action === "rating-star") selectRating(parseInt(target.dataset.value, 10));
 		else if (action === "variant-option") selectOption(target);
-		else if (action === "qty-inc") setQty(target.dataset.itemCode, rowQty(target.dataset.itemCode) + 1);
-		else if (action === "qty-dec") setQty(target.dataset.itemCode, rowQty(target.dataset.itemCode) - 1);
-		else if (action === "remove") setQty(target.dataset.itemCode, 0);
+		else if (action === "qty-inc") setQty(target, rowQty(target) + 1);
+		else if (action === "qty-dec") setQty(target, rowQty(target) - 1);
+		else if (action === "remove") setQty(target, 0);
 		else if (action === "request-quote") submitQuoteRequest(target);
 		else if (action === "forgot-password") forgotPassword(target.closest("form"));
 	});
@@ -837,13 +872,13 @@
 	document.addEventListener("change", async (event) => {
 		const input = event.target;
 		if (input.matches('[data-shop="qty-input"]')) {
-			const current = rowQty(input.dataset.itemCode);
+			const current = rowQty(input);
 			const qty = typedQty(input, current);
-			if (qty !== null && !(await setQty(input.dataset.itemCode, qty))) input.value = current;
+			if (qty !== null && !(await setQty(input, qty))) input.value = current;
 		} else if (input.matches("[data-drawer-qty]")) {
-			const row = state.cart && state.cart.items.find((item) => item.item_code === input.dataset.itemCode);
+			const row = state.cart && cartRow(state.cart.items, input);
 			const qty = typedQty(input, row ? row.qty : 1);
-			if (qty !== null) drawerQty(input.dataset.itemCode, qty);
+			if (qty !== null) drawerQty(input, qty);
 		}
 	});
 

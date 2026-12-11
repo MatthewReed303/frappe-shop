@@ -152,6 +152,31 @@
 						Add specification
 					</Button>
 				</CatalogSection>
+
+				<CatalogSection
+					v-if="isEdit"
+					title="Add-ons"
+					description="Extras shoppers can tick on the product page, such as a mount or a finish. Each is an ERPNext item with its own price and stock, added to the order as its own line, as many as the product."
+				>
+					<div v-for="(row, index) in form.add_ons" :key="row.item" class="flex items-end gap-2">
+						<FormControl
+							:model-value="row.item_name || row.item"
+							:label="index ? undefined : 'Item'"
+							disabled
+							class="flex-1"
+						/>
+						<FormControl
+							v-model="row.label"
+							:label="index ? undefined : 'Shown as'"
+							:placeholder="row.item_name || row.item"
+							class="flex-1"
+						/>
+						<Button variant="ghost" :aria-label="`Remove ${row.item_name || row.item}`" @click="form.add_ons.splice(index, 1)">
+							<template #icon><LucideTrash2 class="size-4" /></template>
+						</Button>
+					</div>
+					<CatalogItemPicker :key="form.add_ons.length" label="Add an add-on" @picked="onAddOnPicked" />
+				</CatalogSection>
 			</div>
 
 			<div class="space-y-6 lg:sticky lg:top-16">
@@ -312,6 +337,12 @@ const props = defineProps<{ name?: string }>()
 const route = useRoute()
 const router = useRouter()
 
+interface AddOn {
+	item: string
+	label: string
+	item_name?: string
+}
+
 const isEdit = computed(() => !!props.name)
 const isLink = computed(() => !isEdit.value && route.query.mode === 'link')
 const isCreate = computed(() => !isEdit.value && !isLink.value)
@@ -358,6 +389,7 @@ const form = reactive({
 	item_group: '',
 	brand: '',
 	specifications: [] as { specification: string; value: string }[],
+	add_ons: [] as AddOn[],
 	weight: 0,
 	weight_uom: '',
 	max_discount: 0,
@@ -448,6 +480,7 @@ function resetForm() {
 		item_group: '',
 		brand: '',
 		specifications: [],
+		add_ons: [],
 		weight: 0,
 		weight_uom: '',
 		max_discount: 0,
@@ -500,6 +533,7 @@ async function loadProduct(name: string) {
 		item_group: doc.item_group || '',
 		brand: doc.brand || '',
 		specifications: (doc.specifications || []).map((row: { specification: string; value: string }) => ({ ...row })),
+		add_ons: (doc.add_ons || []).map((row: AddOn) => ({ item: row.item, label: row.label || '', item_name: row.item_name })),
 		weight: doc.weight || 0,
 		weight_uom: doc.weight_uom || '',
 		max_discount: doc.max_discount || 0,
@@ -507,6 +541,18 @@ async function loadProduct(name: string) {
 		shipping_restriction: doc.shipping_restriction || '',
 		track_stock: !!doc.track_stock,
 	})
+}
+
+function onAddOnPicked(item: { label: string; value: string; hasVariants: boolean }) {
+	if (item.hasVariants) {
+		toast.error(`${item.label} has variants: add one of them`)
+		return
+	}
+	if (item.value === (detail.value?.item || form.item) || form.add_ons.some((row) => row.item === item.value)) {
+		toast.error(`${item.label} is already on this product`)
+		return
+	}
+	form.add_ons.push({ item: item.value, label: '', item_name: item.label })
 }
 
 function onItemPicked(item: { label: string; value: string; hasVariants: boolean }) {
@@ -665,6 +711,7 @@ function payload() {
 		item_group: isEdit.value ? form.item_group : undefined,
 		brand: isEdit.value ? form.brand : undefined,
 		specifications: form.specifications,
+		add_ons: isEdit.value ? form.add_ons.map((row) => ({ item: row.item, label: row.label })) : undefined,
 		weight: isEdit.value ? form.weight : undefined,
 		max_discount: isEdit.value ? form.max_discount : undefined,
 		item_tax_template: isEdit.value ? form.item_tax_template : undefined,

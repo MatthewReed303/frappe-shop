@@ -72,6 +72,16 @@ def store_css(refs, radius: str = "2px"):
 .buying-for {{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 12px; font-size:14px; color:{ink}; }}
 .buying-for select {{ font:inherit; padding:6px 10px; border:1px solid {line}; border-radius:4px; background:transparent; color:{ink}; }}
 .shipping-note {{ margin:0; font-size:13px; color:{muted}; }}
+.add-ons {{ border:0; margin:0; padding:0; min-width:0; display:flex; flex-direction:column; gap:8px; }}
+.add-ons legend {{ padding:0; margin:0 0 8px; font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:{muted}; }}
+.add-on {{ display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; padding:10px 12px; border:1px solid {line}; border-radius:{radius}; font-size:14px; color:{ink}; cursor:pointer; }}
+.add-on input {{ accent-color:{ink}; width:16px; height:16px; margin:0; flex-shrink:0; }}
+.add-on-name {{ flex:1; }}
+.add-on-price {{ color:{ink}; font-weight:500; }}
+.add-on-status {{ width:100%; font-size:12px; color:{muted}; }}
+.add-on[data-available="false"] {{ color:{muted}; cursor:default; }}
+[data-add-on="1"] {{ padding-left:16px; }}
+[data-add-on="1"] img, [data-add-on="1"] .drawer-thumb {{ visibility:hidden; }}
 .currency-picker {{ position:relative; display:inline-flex; align-items:center; }}
 .currency-picker select {{ appearance:none; -webkit-appearance:none; font:inherit; letter-spacing:inherit; text-transform:inherit; color:inherit; background:transparent; border:0; padding:2px 16px 2px 0; cursor:pointer; }}
 .currency-picker::after {{ content:""; position:absolute; right:2px; top:50%; width:5px; height:5px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:translateY(-70%) rotate(45deg); pointer-events:none; }}
@@ -859,3 +869,15 @@ a.product-card-action {{ background:transparent; color:{ink}; }}
 	.product-grid[data-view="list"] .product-card .product-card-buy {{ grid-column:2; grid-row:auto; }}
 }}
 """
+
+
+def add_ons_block():
+	"""The product's add-ons as tick boxes (rendered by the server, see product.add_ons_html)."""
+	return block(
+		"div",
+		name="Add-ons",
+		attrs={"data-shop": "add-ons-box"},
+		visibilityCondition={"key": "product.add_ons_html", "comesFrom": "dataScript"},
+		styles={"width": "100%"},
+		dynamicValues=[dv("product.add_ons_html", "innerHTML")],
+	)

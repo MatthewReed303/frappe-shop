@@ -18,37 +18,59 @@ def get_cart() -> dict:
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=60, seconds=60)
-def add_item(item_code: str, qty: float = 1) -> dict:
+def add_item(item_code: str, qty: float = 1, add_ons: list[str] | str | None = None) -> dict:
+	"""Add the item, with the product's add-ons the shopper ticked: each is a line of its own that
+	goes with the item's line, as many of it as of the item."""
 	if flt(qty) <= 0:
 		frappe.throw(_("Enter how many you want."))
 	shop_product = validate_purchasable(item_code)
+	add_ons = chosen_add_ons(shop_product, add_ons)
 	cart = resolve_cart(create=True)
-	row = find_row(cart, item_code)
+	row = find_row(cart, item_code, add_ons)
 	wanted = (flt(row.qty) if row else 0) + flt(qty)
-	check_available(item_code, wanted)
+	for code in [item_code, *add_ons]:
+		check_available(code, cart_qty(cart, code) + flt(qty))
 	if row:
-		row.qty = wanted
-	elif len(cart.items) >= MAX_CART_ITEMS:
+		for line in [row, *add_on_rows(cart, row)]:
+			line.qty = wanted
+	elif len(cart.items) + len(add_ons) >= MAX_CART_ITEMS:
 		frappe.throw(_("Cart is full"))
 	else:
-		cart.append("items", {"item_code": item_code, "shop_product": shop_product, "qty": wanted})
+		line = frappe.generate_hash(length=10)
+		cart.append(
+			"items", {"item_code": item_code, "shop_product": shop_product, "qty": wanted, "line": line}
+		)
+		for code in add_ons:
+			cart.append(
+				"items", {"item_code": code, "shop_product": shop_product, "qty": wanted, "add_on_for": line}
+			)
 	save_cart(cart)
 	return cart_payload(cart)
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=60, seconds=60)
-def set_qty(item_code: str, qty: float) -> dict:
+def set_qty(item_code: str, qty: float, line: str | None = None) -> dict:
+	"""Change a line's quantity, its add-ons with it; 0 takes it off. An add-on's line can only be
+	taken off: it has as many as the line it goes with."""
 	cart = resolve_cart()
 	if not cart:
 		return cart_payload(None)
-	row = find_row(cart, item_code)
+	row = line_row(cart, line) if line else find_row(cart, item_code)
 	if row:
-		if flt(qty) > 0:
-			check_available(item_code, flt(qty))
-			row.qty = flt(qty)
-		else:
+		add_ons = add_on_rows(cart, row)
+		if row.add_on_for:
+			if flt(qty) > 0:
+				return cart_payload(cart)
 			cart.remove(row)
+		elif flt(qty) > 0:
+			for code in [row.item_code, *(add_on.item_code for add_on in add_ons)]:
+				check_available(code, cart_qty(cart, code) - flt(row.qty) + flt(qty))
+			for each in [row, *add_ons]:
+				each.qty = flt(qty)
+		else:
+			for each in [row, *add_ons]:
+				cart.remove(each)
 		save_cart(cart)
 	return cart_payload(cart)
 
@@ -163,18 +185,29 @@ def cart_payload(cart, exact: bool = False) -> dict:
 		tax_rate = pricing.item_tax_rate(row.item_code)
 		subtotal += amount
 		tax += amount * tax_rate
-		items.append(
-			{
-				"item_code": row.item_code,
-				"qty": display_qty(row.qty),
-				"rate": row.rate,
-				"formatted_rate": money(row.rate, tax_rate),
-				"amount": amount,
-				"formatted_amount": money(amount, tax_rate),
-				**products.get(row.shop_product, {}),
-				**variant_name(row.item_code, products.get(row.shop_product, {}).get("product_name")),
-			}
-		)
+		item = {
+			"item_code": row.item_code,
+			"line": row.line or row.name,
+			"qty": display_qty(row.qty),
+			"rate": row.rate,
+			"formatted_rate": money(row.rate, tax_rate),
+			"amount": amount,
+			"formatted_amount": money(amount, tax_rate),
+			"qty_editable": 0 if row.add_on_for else 1,
+			**products.get(row.shop_product, {}),
+			**variant_name(row.item_code, products.get(row.shop_product, {}).get("product_name")),
+		}
+		if row.add_on_for:
+			# an add-on is named as the product page offers it, under the line it goes with
+			item.update(
+				add_on_for=row.add_on_for,
+				is_add_on=1,
+				product_name=add_on_labels(row.shop_product).get(row.item_code)
+				or frappe.get_cached_value("Item", row.item_code, "item_name"),
+				slug=None,
+				image=None,
+			)
+		items.append(item)
 	# the items' rates together; a discount comes off each item, its tax with it
 	cart_rate = tax / subtotal if subtotal else None
 	coupon, discount = applied_discount(cart, subtotal, cart_rate)
@@ -183,7 +216,8 @@ def cart_payload(cart, exact: bool = False) -> dict:
 	total = subtotal - discount
 	return {
 		"items": items,
-		"item_count": display_qty(sum(flt(row.qty) for row in cart.items)),
+		# add-ons go with their products: the count is of the products
+		"item_count": display_qty(sum(flt(row.qty) for row in cart.items if not row.add_on_for)),
 		"is_empty": False,
 		"subtotal": subtotal,
 		"formatted_subtotal": money(subtotal, cart_rate),
@@ -324,11 +358,90 @@ def check_available(item_code: str, qty: float) -> None:
 	frappe.throw(_("Only {0} of {1} left in stock").format(cint(available), name))
 
 
-def find_row(cart, item_code: str):
+def find_row(cart, item_code: str, add_ons: list[str] | tuple = ()):
+	"""The item's line with just these add-ons."""
 	for row in cart.items:
-		if row.item_code == item_code:
+		if (
+			row.item_code == item_code
+			and not row.add_on_for
+			and sorted(add_on.item_code for add_on in add_on_rows(cart, row)) == sorted(add_ons)
+		):
 			return row
 	return None
+
+
+def line_row(cart, line: str):
+	for row in cart.items:
+		if line in (row.line, row.name):
+			return row
+	return None
+
+
+def add_on_rows(cart, row) -> list:
+	"""The add-ons' lines that go with this line."""
+	if not row.line or row.add_on_for:
+		return []
+	return [other for other in cart.items if other.add_on_for == row.line]
+
+
+def cart_qty(cart, item_code: str) -> float:
+	"""How many of the item the cart has, on all its lines."""
+	return sum(flt(row.qty) for row in cart.items if row.item_code == item_code)
+
+
+def offered_add_ons(shop_product: str | None) -> list[str]:
+	if not shop_product:
+		return []
+	return frappe.get_all(
+		"Shop Product Add-on",
+		filters={"parent": shop_product, "parenttype": "Shop Product", "parentfield": "add_ons"},
+		pluck="item",
+		order_by="idx asc",
+	)
+
+
+def add_on_labels(shop_product: str | None) -> dict:
+	if not shop_product:
+		return {}
+	return {
+		row.item: row.label
+		for row in frappe.get_all(
+			"Shop Product Add-on",
+			filters={"parent": shop_product, "parenttype": "Shop Product", "parentfield": "add_ons"},
+			fields=["item", "label"],
+		)
+		if row.label
+	}
+
+
+def chosen_add_ons(shop_product: str, add_ons: list[str] | str | None) -> list[str]:
+	"""The add-ons ticked, in the order the product offers them; each must be one it offers."""
+	if isinstance(add_ons, str):
+		add_ons = frappe.parse_json(add_ons) if add_ons.strip() else []
+	wanted = set(add_ons or [])
+	offered = offered_add_ons(shop_product)
+	for code in wanted - set(offered):
+		frappe.throw(_("{0} isn't offered with this product").format(code))
+	chosen = [code for code in offered if code in wanted]
+	for code in chosen:
+		if frappe.get_cached_value("Item", code, "disabled"):
+			frappe.throw(
+				_("{0} is no longer available").format(frappe.get_cached_value("Item", code, "item_name"))
+			)
+	return chosen
+
+
+def validate_line(cart, row) -> None:
+	"""The line can still be bought: its product is for sale, and an add-on is still offered with
+	the line it goes with."""
+	if not row.add_on_for:
+		validate_purchasable(row.item_code)
+		return
+	parent = line_row(cart, row.add_on_for)
+	if not parent or row.item_code not in offered_add_ons(parent.shop_product):
+		name = frappe.get_cached_value("Item", row.item_code, "item_name") or row.item_code
+		frappe.throw(_("{0} is no longer available").format(name))
+	chosen_add_ons(parent.shop_product, [row.item_code])
 
 
 def set_cart_cookie(cart):
@@ -368,12 +481,22 @@ def merge_guest_cart(login_manager=None):
 		return
 	user_cart = frappe.get_doc("Shop Cart", user_cart_name)
 	for row in guest_cart.items:
-		existing = find_row(user_cart, row.item_code)
+		# lines with add-ons are kept as they are, with their add-ons
+		existing = (
+			not row.add_on_for and not add_on_rows(guest_cart, row) and find_row(user_cart, row.item_code)
+		)
 		if existing:
 			existing.qty += row.qty
 		else:
 			user_cart.append(
-				"items", {"item_code": row.item_code, "shop_product": row.shop_product, "qty": row.qty}
+				"items",
+				{
+					"item_code": row.item_code,
+					"shop_product": row.shop_product,
+					"qty": row.qty,
+					"line": row.line,
+					"add_on_for": row.add_on_for,
+				},
 			)
 	save_cart(user_cart)
 	guest_cart.delete(ignore_permissions=True)

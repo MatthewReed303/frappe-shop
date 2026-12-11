@@ -633,7 +633,7 @@ def new_order(cart, customer: str | None, currency: str, template: str | None):
 	# each line is priced whole, so quantity breaks apply to all of it, then sent from the first
 	# of the store's warehouses that has it
 	splits = []
-	for code, qty in lines:
+	for (code, qty), cart_row in zip(lines, cart.items, strict=True):
 		parts = []
 		while allocated and allocated[0].item_code == code and sum(part.qty for part in parts) < qty:
 			parts.append(allocated.pop(0))
@@ -650,6 +650,8 @@ def new_order(cart, customer: str | None, currency: str, template: str | None):
 				"delivery_date": order.delivery_date,
 			},
 		)
+		# which cart line it is, so the summary shows each line's amount
+		row.shop_line = cart_row.get("line") or cart_row.get("name")
 		if len(parts) > 1:
 			splits.append((row, parts))
 	if template:
@@ -806,6 +808,7 @@ def split_row(order, row, parts) -> None:
 		extra = order.append(
 			"items", dict(keep, qty=part.qty, stock_qty=part.qty * factor, warehouse=part.warehouse)
 		)
+		extra.shop_line = getattr(row, "shop_line", None)
 		order.items.remove(extra)
 		order.items.insert(position + offset, extra)
 	for idx, item in enumerate(order.items, 1):
@@ -1267,12 +1270,14 @@ def payload(quote: frappe._dict) -> dict:
 			amount = flt(amount * factor(), order.precision("grand_total"))
 		return shown.money(amount) if amount else _("Free")
 
-	# each product's amount as the summary lists it: in the order currency, with tax when shown so,
+	# each cart line's amount as the summary lists it: in the order currency, with tax when shown so,
 	# a line sent from several warehouses counted once
-	amounts: dict[str, float] = {}
+	amounts: dict[str, list] = {}
 	for row in order.items:
 		if not is_charge_item(row.item_code):
-			amounts[row.item_code] = amounts.get(row.item_code, 0) + flt(row.amount) * factor(row)
+			key = getattr(row, "shop_line", None) or row.item_code
+			entry = amounts.setdefault(key, [row.item_code, 0.0])
+			entry[1] += flt(row.amount) * factor(row)
 
 	return {
 		"currency": currency,
@@ -1281,11 +1286,12 @@ def payload(quote: frappe._dict) -> dict:
 		"items": [
 			{
 				"item_code": code,
+				"line": key if key != code else None,
 				"formatted_amount": " ".join(
 					filter(None, [shown.money(amount), item_tax_label(order, shown, quote.export, code)])
 				),
 			}
-			for code, amount in amounts.items()
+			for key, (code, amount) in amounts.items()
 		],
 		"notes": notes,
 		"total": quote.total,

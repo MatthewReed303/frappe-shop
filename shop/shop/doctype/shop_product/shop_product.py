@@ -13,10 +13,12 @@ class ShopProduct(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
+		from shop.shop.doctype.shop_product_add_on.shop_product_add_on import ShopProductAddon
 		from shop.shop.doctype.shop_product_collection.shop_product_collection import ShopProductCollection
 		from shop.shop.doctype.shop_product_image.shop_product_image import ShopProductImage
 		from shop.shop.doctype.shop_product_option.shop_product_option import ShopProductOption
 
+		add_ons: DF.Table[ShopProductAddon]
 		collections: DF.TableMultiSelect[ShopProductCollection]
 		compare_at_price: DF.Currency
 		default_variant: DF.Link | None
@@ -48,3 +50,19 @@ class ShopProduct(Document):
 			and frappe.db.get_value("Item", self.default_variant, "variant_of") != self.item
 		):
 			frappe.throw(_("{0} is not a variant of this product").format(frappe.bold(self.default_variant)))
+		self.validate_add_ons()
+
+	def validate_add_ons(self):
+		seen = set()
+		for row in self.add_ons:
+			if row.item == self.item or row.item in seen:
+				frappe.throw(
+					_("Row {0}: {1} is already on this product").format(row.idx, frappe.bold(row.item))
+				)
+			if frappe.db.get_value("Item", row.item, "has_variants"):
+				frappe.throw(
+					_("Row {0}: add one of {1}'s variants, not the template").format(
+						row.idx, frappe.bold(row.item)
+					)
+				)
+			seen.add(row.item)

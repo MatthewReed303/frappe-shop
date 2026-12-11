@@ -289,6 +289,16 @@ input::placeholder { color: var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A)
 .buying-for { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 12px; font-size:14px; color:var(--f32b020d-8d73-41c1-9d55-30c9ee4d15fc, #18181B); }
 .buying-for select { font:inherit; padding:6px 10px; border:1px solid var(--faaf07da-6dd1-479e-b766-862cdabc746b, #E4E4E7); border-radius:4px; background:transparent; color:var(--f32b020d-8d73-41c1-9d55-30c9ee4d15fc, #18181B); }
 .shipping-note { margin:0; font-size:13px; color:var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A); }
+.add-ons { border:0; margin:0; padding:0; min-width:0; display:flex; flex-direction:column; gap:8px; }
+.add-ons legend { padding:0; margin:0 0 8px; font-size:11px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A); }
+.add-on { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; padding:10px 12px; border:1px solid var(--faaf07da-6dd1-479e-b766-862cdabc746b, #E4E4E7); border-radius:2px; font-size:14px; color:var(--f32b020d-8d73-41c1-9d55-30c9ee4d15fc, #18181B); cursor:pointer; }
+.add-on input { accent-color:var(--f32b020d-8d73-41c1-9d55-30c9ee4d15fc, #18181B); width:16px; height:16px; margin:0; flex-shrink:0; }
+.add-on-name { flex:1; }
+.add-on-price { color:var(--f32b020d-8d73-41c1-9d55-30c9ee4d15fc, #18181B); font-weight:500; }
+.add-on-status { width:100%; font-size:12px; color:var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A); }
+.add-on[data-available="false"] { color:var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A); cursor:default; }
+[data-add-on="1"] { padding-left:16px; }
+[data-add-on="1"] img, [data-add-on="1"] .drawer-thumb { visibility:hidden; }
 .currency-picker { position:relative; display:inline-flex; align-items:center; }
 .currency-picker select { appearance:none; -webkit-appearance:none; font:inherit; letter-spacing:inherit; text-transform:inherit; color:inherit; background:transparent; border:0; padding:2px 16px 2px 0; cursor:pointer; }
 .currency-picker::after { content:""; position:absolute; right:2px; top:50%; width:5px; height:5px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor; transform:translateY(-70%) rotate(45deg); pointer-events:none; }

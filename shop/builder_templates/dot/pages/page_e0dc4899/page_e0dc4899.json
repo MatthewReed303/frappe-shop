@@ -2029,6 +2029,12 @@
                  "key": "item_code",
                  "property": "data-item-code",
                  "type": "attribute"
+                },
+                {
+                 "comesFrom": "dataScript",
+                 "key": "line",
+                 "property": "data-line",
+                 "type": "attribute"
                 }
                ],
                "element": "p",
@@ -2800,7 +2806,7 @@
  "idx": 0,
  "is_standard": 0,
  "is_template": 1,
- "modified": "2026-11-10 10:28:31.273451",
+ "modified": "2026-12-12 08:53:18.236013",
  "modified_by": "Administrator",
  "name": "page-e0dc4899",
  "owner": "Administrator",

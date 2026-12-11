@@ -593,7 +593,7 @@ def lock_stock(item_codes: list[str]) -> None:
 def validate_stock(cart):
 	lock_stock([row.item_code for row in cart.items])
 	for row in cart.items:
-		cart_module.validate_purchasable(row.item_code)
+		cart_module.validate_line(cart, row)
 	validate_quantities([(row.item_code, flt(row.qty)) for row in cart.items])
 
 

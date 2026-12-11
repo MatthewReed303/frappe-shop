@@ -66,6 +66,9 @@ def get_product(slug: str) -> dict:
 				**available,
 			}
 		)
+	if doc.add_ons and not doc.sold_by_quote:
+		payload["add_ons"] = add_on_details(doc)
+		payload["add_ons_html"] = add_ons_html(payload["add_ons"])
 	from shop.storefront.catalog import apply_compare_at, star_string
 
 	apply_compare_at(payload, payload.get("price"))
@@ -76,6 +79,52 @@ def get_product(slug: str) -> dict:
 	if payload["rating"]["count"]:
 		payload["rating"]["stars"] = star_string(payload["rating"]["average"])
 	return payload
+
+
+def add_on_details(doc) -> list[dict]:
+	"""The add-ons the product offers, priced for the shopper. One with no price for them isn't
+	offered; one out of stock is shown but can't be ticked."""
+	rows = [row for row in doc.add_ons if not frappe.get_cached_value("Item", row.item, "disabled")]
+	prices = pricing.get_prices([row.item for row in rows])
+	details = []
+	for row in rows:
+		price = prices.get(row.item)
+		if not price:
+			continue
+		available = stock.availability(row.item)
+		details.append(
+			{
+				"item_code": row.item,
+				"label": row.label or frappe.get_cached_value("Item", row.item, "item_name"),
+				"rate": price.get("rate"),
+				"formatted_price": price.get("display"),
+				"purchasable": available["purchasable"],
+				"stock_status": None if available["purchasable"] else available.get("stock_status"),
+			}
+		)
+	return details
+
+
+def add_ons_html(add_ons: list[dict]) -> str | None:
+	"""Tick boxes for the add-ons, for the product page (each theme styles .add-ons)."""
+	if not add_ons:
+		return None
+	esc = frappe.utils.escape_html
+	rows = []
+	for add_on in add_ons:
+		status = (
+			f' <span class="add-on-status">{esc(add_on["stock_status"])}</span>'
+			if add_on["stock_status"]
+			else ""
+		)
+		rows.append(
+			f'<label class="add-on" data-available="{"true" if add_on["purchasable"] else "false"}">'
+			f'<input type="checkbox" data-shop="add-on" value="{esc(add_on["item_code"])}"'
+			f"{'' if add_on['purchasable'] else ' disabled'}>"
+			f' <span class="add-on-name">{esc(add_on["label"])}</span>'
+			f' <span class="add-on-price">+ {esc(add_on["formatted_price"] or "")}</span>{status}</label>'
+		)
+	return f'<fieldset class="add-ons" data-shop="add-ons"><legend>{esc(_("Add-ons"))}</legend>{"".join(rows)}</fieldset>'
 
 
 NOT_FOR_SALE = {

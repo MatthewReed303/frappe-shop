@@ -118,6 +118,14 @@ def get_product(name: str) -> dict:
 		"specifications": [
 			{"specification": row.specification, "value": row.value} for row in doc.specifications
 		],
+		"add_ons": [
+			{
+				"item": row.item,
+				"label": row.label,
+				"item_name": frappe.get_cached_value("Item", row.item, "item_name"),
+			}
+			for row in doc.add_ons
+		],
 		**item_details(doc.item),
 		"price": prices.get(doc.item, {}).get("rate") if not doc.has_variants else None,
 		"variants": [
@@ -161,6 +169,8 @@ def save_product(payload: dict) -> dict:
 	set_collections(doc, payload.get("collections"))
 	if "specifications" in payload:
 		set_specifications(doc, payload["specifications"])
+	if "add_ons" in payload:
+		set_add_ons(doc, payload["add_ons"])
 	doc.save(ignore_permissions=True) if doc.get("name") and not doc.is_new() else doc.insert(
 		ignore_permissions=True
 	)
@@ -244,6 +254,14 @@ def set_specifications(doc, rows: list[dict]) -> None:
 		name = ensure_named("Shop Specification", "specification_name", row.get("specification"))
 		if name:
 			doc.append("specifications", {"specification": name, "value": value})
+
+
+def set_add_ons(doc, rows: list[dict]) -> None:
+	"""The product's add-ons in the order given."""
+	doc.add_ons = []
+	for row in rows or []:
+		if row.get("item"):
+			doc.append("add_ons", {"item": row["item"], "label": (row.get("label") or "").strip() or None})
 
 
 def default_weight_uom() -> str | None:

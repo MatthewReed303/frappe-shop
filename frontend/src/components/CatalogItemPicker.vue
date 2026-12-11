@@ -1,7 +1,7 @@
 <template>
 	<Autocomplete
 		:model-value="selected"
-		label="ERPNext item"
+		:label="label"
 		placeholder="Search items by name or code"
 		:options="options"
 		@update:query="search"
@@ -19,6 +19,7 @@ interface ItemOption {
 	hasVariants: boolean
 }
 
+withDefaults(defineProps<{ label?: string }>(), { label: 'ERPNext item' })
 const emit = defineEmits<{ picked: [ItemOption] }>()
 
 const selected = ref<ItemOption | null>(null)
