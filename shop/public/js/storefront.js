@@ -464,6 +464,48 @@
 		}
 		syncSavings(variant);
 		if (variant.image) showImage(variant.image);
+		syncAddOnPrice();
+	}
+
+	// the price shown is the product's with the add-ons ticked
+	async function syncAddOnPrice() {
+		const product = state.product;
+		if (!product || !product.add_ons || !product.add_ons.length) return;
+		const base = product.has_variants ? selectedVariant() : product;
+		if (!base) return;
+		const compareAt = document.querySelectorAll('[data-shop="pdp-compare-at"]');
+		compareAt.forEach((price) => {
+			if (price.dataset.base === undefined) price.dataset.base = price.textContent;
+		});
+		const addOns = chosenAddOns();
+		const request = (state.addOnPriceRequest = (state.addOnPriceRequest || 0) + 1);
+		let shown = {
+			display: base.formatted_price,
+			display_excl: base.price_note,
+			formatted_compare_at: null,
+		};
+		if (addOns.length) {
+			try {
+				shown = await call("shop.storefront.product.price_with_add_ons", {
+					item_code: base.item_code || product.item,
+					add_ons: addOns,
+				});
+			} catch (e) {
+				showError(e.message);
+				return;
+			}
+		}
+		// a box ticked again before the answer came: only the latest one shows
+		if (request !== state.addOnPriceRequest || !shown || !shown.display) return;
+		document.querySelectorAll('[data-shop="pdp-price"]').forEach((price) => {
+			price.textContent = shown.display;
+		});
+		document.querySelectorAll('[data-shop="pdp-price-note"]').forEach((note) => {
+			note.textContent = shown.display_excl || "";
+		});
+		compareAt.forEach((price) => {
+			price.textContent = shown.formatted_compare_at || price.dataset.base;
+		});
 	}
 
 	function syncSavings(variant) {
@@ -871,7 +913,8 @@
 
 	document.addEventListener("change", async (event) => {
 		const input = event.target;
-		if (input.matches('[data-shop="qty-input"]')) {
+		if (input.matches('[data-shop="add-on"]')) syncAddOnPrice();
+		else if (input.matches('[data-shop="qty-input"]')) {
 			const current = rowQty(input);
 			const qty = typedQty(input, current);
 			if (qty !== null && !(await setQty(input, qty))) input.value = current;
@@ -1751,6 +1794,8 @@
 		initBuyingFor();
 		initGallery();
 		initVariantPicker();
+		// boxes the browser kept ticked when the shopper comes back to the page
+		window.addEventListener("pageshow", () => syncAddOnPrice());
 		refreshCartCount();
 		initReviewForm();
 		preselectPayment();

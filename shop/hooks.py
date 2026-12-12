@@ -113,6 +113,9 @@ before_tests = "shop.install.before_tests"
 # Apps add live shipping rates at checkout here; see shop.storefront.shipping
 shop_shipping_rate_providers = []
 
+# Add-ons a shipping app sends as part of the line they were bought with
+shipment_item_parts = ["shop.storefront.cart.add_on_parts"]
+
 # Apps with their own storefront theme list its Builder Component ids here, so storefront links
 # in them follow the route prefix. Other components (a site's own header) are left alone.
 shop_theme_components = []

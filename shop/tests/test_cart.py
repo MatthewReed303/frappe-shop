@@ -115,6 +115,10 @@ class TestCart(IntegrationTestCase):
 		self.assertEqual(
 			[(row.item_code, row.qty) for row in order.items], [("SHOP-DEMO-003", 2), (add_on, 2)]
 		)
+		# the add-on's order line names the line it was bought with, so a delivery sends it as part of it
+		self.assertTrue(order.items[0].shop_line)
+		self.assertEqual(order.items[1].shop_add_on_for, order.items[0].shop_line)
+		self.assertFalse(order.items[0].shop_add_on_for)
 		validate_stock(shopping)
 
 		product = frappe.get_doc("Shop Product", "ceramic-mug")
@@ -135,6 +139,32 @@ class TestCart(IntegrationTestCase):
 			product = get_product(slug)
 		self.assertIn('value="SHOP-DEMO-008" disabled', product["add_ons_html"])
 		self.assertIn("Out of stock", product["add_ons_html"])
+
+	def test_the_product_page_price_adds_the_ticked_add_ons(self):
+		from shop.storefront import pricing
+		from shop.storefront.product import price_with_add_ons
+
+		add_on = offer_add_on(self, "ceramic-mug", "SHOP-DEMO-008")
+		prices = pricing.get_prices(["SHOP-DEMO-003", add_on])
+		total = prices["SHOP-DEMO-003"]["rate"] + prices[add_on]["rate"]
+		shown = price_with_add_ons("SHOP-DEMO-003", [add_on])
+		self.assertEqual(shown["display"], pricing.display_fields(total, "SHOP-DEMO-003")["display"])
+		self.assertEqual(
+			price_with_add_ons("SHOP-DEMO-003", [])["display"], prices["SHOP-DEMO-003"]["display"]
+		)
+		with self.assertRaises(frappe.ValidationError):
+			price_with_add_ons("SHOP-DEMO-003", ["SHOP-DEMO-007"])
+
+	def test_a_delivery_sends_an_add_on_as_part_of_the_line_it_was_bought_with(self):
+		rows = [
+			frappe._dict(name="dn1", shop_line="a", shop_add_on_for=None),
+			frappe._dict(name="dn2", shop_line="b", shop_add_on_for="a"),
+			frappe._dict(name="dn3", shop_line="c", shop_add_on_for="gone"),
+			frappe._dict(name="dn4", shop_line=None, shop_add_on_for=None),
+		]
+		self.assertIn("shop.storefront.cart.add_on_parts", frappe.get_hooks("shipment_item_parts"))
+		with patch.object(frappe, "get_all", return_value=rows):
+			self.assertEqual(cart.add_on_parts(["dn1", "dn2", "dn3", "dn4"]), {"dn2": "dn1"})
 
 	def test_the_product_editor_keeps_the_add_ons_in_order(self):
 		from shop.api import products

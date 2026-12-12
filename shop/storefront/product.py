@@ -127,6 +127,32 @@ def add_ons_html(add_ons: list[dict]) -> str | None:
 	return f'<fieldset class="add-ons" data-shop="add-ons"><legend>{esc(_("Add-ons"))}</legend>{"".join(rows)}</fieldset>'
 
 
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=120, seconds=60)
+def price_with_add_ons(item_code: str, add_ons: list[str] | str | None = None) -> dict:
+	"""The product page's price with the add-ons the shopper ticked, as one amount."""
+	from shop.storefront.cart import chosen_add_ons, validate_purchasable
+
+	shop_product = validate_purchasable(item_code)
+	codes = [item_code, *chosen_add_ons(shop_product, add_ons)]
+	prices = pricing.get_prices(codes)
+	if item_code not in prices:
+		return {}
+	rate = flt(prices[item_code]["rate"])
+	extra = sum(flt(prices[code]["rate"]) for code in codes[1:] if code in prices)
+	tax_rate = pricing.item_tax_rate(item_code)
+	compare_at = max(
+		flt(frappe.db.get_value("Shop Product", shop_product, "compare_at_price")),
+		flt(prices[item_code].get("retail")),
+	)
+	return {
+		**pricing.display_fields(rate + extra, item_code),
+		"formatted_compare_at": pricing.display_amount(compare_at + extra, tax_rate)
+		if compare_at > rate
+		else None,
+	}
+
+
 NOT_FOR_SALE = {
 	"in_stock": False,
 	"purchasable": False,

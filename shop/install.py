@@ -303,6 +303,8 @@ def custom_fields() -> dict:
 				"insert_after": "shop_terms_version",
 			},
 		],
+		"Sales Order Item": order_line_fields(),
+		"Delivery Note Item": order_line_fields(),
 		"Item": [
 			{
 				"fieldname": "shop_shipping_restriction",
@@ -342,6 +344,29 @@ def custom_fields() -> dict:
 			},
 		],
 	}
+
+
+def order_line_fields() -> list[dict]:
+	"""The cart line an order line came from, and on an add-on the line it was bought with, so a
+	delivery can send it as part of that line."""
+	return [
+		{
+			"fieldname": "shop_line",
+			"fieldtype": "Data",
+			"label": "Store Cart Line",
+			"hidden": 1,
+			"read_only": 1,
+			"insert_after": "item_name",
+		},
+		{
+			"fieldname": "shop_add_on_for",
+			"fieldtype": "Data",
+			"label": "Add-on For Store Cart Line",
+			"hidden": 1,
+			"read_only": 1,
+			"insert_after": "shop_line",
+		},
+	]
 
 
 def create_custom_fields():

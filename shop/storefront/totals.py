@@ -650,8 +650,9 @@ def new_order(cart, customer: str | None, currency: str, template: str | None):
 				"delivery_date": order.delivery_date,
 			},
 		)
-		# which cart line it is, so the summary shows each line's amount
+		# which cart line it is, so the summary shows each line's amount and an add-on ships with its line
 		row.shop_line = cart_row.get("line") or cart_row.get("name")
+		row.shop_add_on_for = cart_row.get("add_on_for")
 		if len(parts) > 1:
 			splits.append((row, parts))
 	if template:

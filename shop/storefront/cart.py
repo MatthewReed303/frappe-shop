@@ -431,6 +431,19 @@ def chosen_add_ons(shop_product: str, add_ons: list[str] | str | None) -> list[s
 	return chosen
 
 
+def add_on_parts(delivery_note_items: list[str]) -> dict:
+	"""Delivery Note Item -> the Delivery Note Item of the line it was bought with, for each add-on
+	among these rows: it goes in the parcel and through customs as part of that line."""
+	rows = frappe.get_all(
+		"Delivery Note Item",
+		filters={"name": ["in", delivery_note_items or [""]]},
+		fields=["name", "shop_line", "shop_add_on_for"],
+		order_by="idx asc",
+	)
+	lines = {row.shop_line: row.name for row in rows if row.shop_line and not row.shop_add_on_for}
+	return {row.name: lines[row.shop_add_on_for] for row in rows if row.shop_add_on_for in lines}
+
+
 def validate_line(cart, row) -> None:
 	"""The line can still be bought: its product is for sale, and an add-on is still offered with
 	the line it goes with."""
