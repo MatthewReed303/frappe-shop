@@ -179,3 +179,37 @@ class TestShippingRestrictions(IntegrationTestCase):
 		self.assertEqual(products_api.get_product(product)["shipping_restriction"], ONLY_HOME)
 		products_api.save_product({"name": product, "shipping_restriction": ""})
 		self.assertIsNone(frappe.db.get_value("Item", ITEM, "shop_shipping_restriction"))
+
+	def test_the_product_editor_sets_the_items_boxes_by_quantity(self):
+		if not products_api.has_shipping_boxes():
+			self.skipTest("no shipping app gives items boxes")
+		product = frappe.db.get_value("Shop Product", {"item": ITEM})
+		if not product:
+			self.skipTest("no product for the item")
+		for name, size in (("_Test Shop Box S", 10), ("_Test Shop Box M", 20)):
+			if not frappe.db.exists("Shipment Parcel Template", name):
+				frappe.get_doc(
+					{
+						"doctype": "Shipment Parcel Template",
+						"parcel_template_name": name,
+						"length": size,
+						"width": size,
+						"height": size,
+						"weight": 0.1,
+					}
+				).insert(ignore_permissions=True)
+		self.addCleanup(products_api.save_product, {"name": product, "shipping_boxes": []})
+		boxes = [
+			{"parcel_template": "_Test Shop Box S", "max_qty": 5},
+			{"parcel_template": "_Test Shop Box M", "max_qty": 10},
+		]
+		products_api.save_product({"name": product, "shipping_boxes": boxes})
+		self.assertEqual(products_api.get_product(product)["shipping_boxes"], boxes)
+		listed = [box["value"] for box in products_api.get_item_groups()["boxes"]]
+		self.assertLess(listed.index("_Test Shop Box S"), listed.index("_Test Shop Box M"))
+		with self.assertRaises(frappe.ValidationError):
+			products_api.save_product({"name": product, "shipping_boxes": boxes + boxes[:1]})
+		with self.assertRaises(frappe.ValidationError):
+			products_api.save_product(
+				{"name": product, "shipping_boxes": [{"parcel_template": "_Test Shop Box S", "max_qty": 0}]}
+			)

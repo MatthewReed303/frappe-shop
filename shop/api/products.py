@@ -194,7 +194,39 @@ def item_details(item_code: str) -> dict:
 		"track_stock": item.is_stock_item,
 		"shipping_restriction": item.get("shop_shipping_restriction"),
 		"max_discount": item.max_discount,
+		**(
+			{
+				"shipping_boxes": [
+					{"parcel_template": row.parcel_template, "max_qty": row.max_qty}
+					for row in item.shipping_boxes
+				]
+			}
+			if has_shipping_boxes()
+			else {}
+		),
 	}
+
+
+def has_shipping_boxes() -> bool:
+	"""Whether a shipping app gives Items their boxes by quantity (Item Shipping Box)."""
+	return frappe.get_meta("Item").has_field("shipping_boxes")
+
+
+def set_shipping_boxes(item, rows: list[dict]) -> None:
+	seen = set()
+	item.shipping_boxes = []
+	for row in rows or []:
+		box, most = row.get("parcel_template"), cint(row.get("max_qty"))
+		if not box:
+			continue
+		if not frappe.db.exists("Shipment Parcel Template", box):
+			frappe.throw(_("Box {0} not found").format(frappe.bold(box)))
+		if most < 1:
+			frappe.throw(_("Say how many {0} holds").format(frappe.bold(box)))
+		if box in seen:
+			frappe.throw(_("{0} is listed twice").format(frappe.bold(box)))
+		seen.add(box)
+		item.append("shipping_boxes", {"parcel_template": box, "max_qty": most})
 
 
 def set_item_details(item_code: str, payload: dict) -> None:
@@ -222,6 +254,8 @@ def set_item_details(item_code: str, payload: dict) -> None:
 			item.append("taxes", {"item_tax_template": payload["item_tax_template"]})
 	if "shipping_restriction" in payload:
 		item.shop_shipping_restriction = payload["shipping_restriction"] or None
+	if "shipping_boxes" in payload and has_shipping_boxes():
+		set_shipping_boxes(item, payload["shipping_boxes"])
 	if "max_discount" in payload:
 		item.max_discount = flt(payload["max_discount"])
 		if not 0 <= item.max_discount <= 100:
@@ -393,6 +427,21 @@ def default_item_group() -> str:
 	return get_root_of("Item Group")
 
 
+def parcel_templates() -> list[dict]:
+	"""The saved boxes (Shipment Parcel Template), smallest first, each with its size and weight."""
+	rows = frappe.get_all("Shipment Parcel Template", fields=["name", "length", "width", "height", "weight"])
+	rows.sort(key=lambda row: flt(row.length) * flt(row.width) * flt(row.height))
+	return [
+		{
+			"value": row.name,
+			"label": _("{0} · {1} x {2} x {3} cm, {4} kg").format(
+				row.name, *(f"{flt(row[field]):g}" for field in ("length", "width", "height", "weight"))
+			),
+		}
+		for row in rows
+	]
+
+
 @frappe.whitelist()
 def get_item_groups() -> dict:
 	"""The Item Groups a product can be in, and the one new products get."""
@@ -403,6 +452,7 @@ def get_item_groups() -> dict:
 		"brands": frappe.get_all("Brand", order_by="name", pluck="name"),
 		"specifications": frappe.get_all("Shop Specification", order_by="ranking desc, name", pluck="name"),
 		"shipping_restrictions": frappe.get_all("Shop Shipping Restriction", order_by="name", pluck="name"),
+		"boxes": parcel_templates() if has_shipping_boxes() else None,
 		"default": default_item_group(),
 		"item_tax_templates": frappe.get_all(
 			"Item Tax Template", filters={"company": company, "disabled": 0}, pluck="name"

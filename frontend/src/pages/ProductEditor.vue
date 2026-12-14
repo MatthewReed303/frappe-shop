@@ -243,6 +243,39 @@
 						:label="`Weight per item (${form.weight_uom || 'kg'})`"
 						description="Carriers price shipping by weight."
 					/>
+					<div v-if="isEdit && boxOptions" class="space-y-2">
+						<p class="text-sm font-medium text-ink-gray-8">Boxes</p>
+						<p class="text-p-sm text-ink-gray-6">
+							An order is sent in the smallest of these boxes that holds all of it, weighed as the box
+							plus the items. Change the parcel on the Shipment before booking if the real one differs.
+						</p>
+						<div
+							v-for="(row, index) in form.shipping_boxes"
+							:key="index"
+							class="space-y-2 rounded border border-outline-gray-1 p-2"
+						>
+							<FormControl
+								v-model="row.parcel_template"
+								type="select"
+								label="Box"
+								:options="[{ label: 'Choose a box', value: '' }, ...boxOptions]"
+							/>
+							<div class="flex items-end gap-2">
+								<FormControl
+									v-model.number="row.max_qty"
+									type="number"
+									label="Holds up to"
+									class="flex-1"
+								/>
+								<Button variant="ghost" aria-label="Remove box" @click="form.shipping_boxes.splice(index, 1)">
+									<template #icon><LucideTrash2 class="size-4" /></template>
+								</Button>
+							</div>
+						</div>
+						<Button class="w-fit" @click="form.shipping_boxes.push({ parcel_template: '', max_qty: 1 })">
+							Add box
+						</Button>
+					</div>
 					<FormControl
 						v-model="form.item_tax_template"
 						type="select"
@@ -343,6 +376,11 @@ interface AddOn {
 	item_name?: string
 }
 
+interface ShippingBox {
+	parcel_template: string
+	max_qty: number
+}
+
 const isEdit = computed(() => !!props.name)
 const isLink = computed(() => !isEdit.value && route.query.mode === 'link')
 const isCreate = computed(() => !isEdit.value && !isLink.value)
@@ -361,6 +399,8 @@ const taxOptions = computed(() => [
 	...itemTaxTemplates.value.map((name) => ({ label: name, value: name })),
 ])
 const shippingRestrictions = ref<string[]>([])
+// the saved boxes (Shipment Parcel Template) when a shipping app gives items boxes by quantity
+const boxOptions = ref<Option[] | null>(null)
 const restrictionOptions = computed(() => [
 	{ label: 'As its Item Group', value: '' },
 	...shippingRestrictions.value.map((name) => ({ label: name, value: name })),
@@ -390,6 +430,7 @@ const form = reactive({
 	brand: '',
 	specifications: [] as { specification: string; value: string }[],
 	add_ons: [] as AddOn[],
+	shipping_boxes: [] as ShippingBox[],
 	weight: 0,
 	weight_uom: '',
 	max_discount: 0,
@@ -481,6 +522,7 @@ function resetForm() {
 		brand: '',
 		specifications: [],
 		add_ons: [],
+		shipping_boxes: [],
 		weight: 0,
 		weight_uom: '',
 		max_discount: 0,
@@ -509,6 +551,7 @@ async function loadItemGroups() {
 	if (!form.item_group) form.item_group = result.default
 	itemTaxTemplates.value = result.item_tax_templates || []
 	shippingRestrictions.value = result.shipping_restrictions || []
+	boxOptions.value = result.boxes || null
 	brandNames.value = result.brands || []
 	specificationNames.value = result.specifications || []
 }
@@ -539,6 +582,7 @@ async function loadProduct(name: string) {
 		max_discount: doc.max_discount || 0,
 		item_tax_template: doc.item_tax_template || '',
 		shipping_restriction: doc.shipping_restriction || '',
+		shipping_boxes: (doc.shipping_boxes || []).map((row: ShippingBox) => ({ ...row })),
 		track_stock: !!doc.track_stock,
 	})
 }
@@ -716,6 +760,8 @@ function payload() {
 		max_discount: isEdit.value ? form.max_discount : undefined,
 		item_tax_template: isEdit.value ? form.item_tax_template : undefined,
 		shipping_restriction: isEdit.value ? form.shipping_restriction : undefined,
+		shipping_boxes:
+			isEdit.value && boxOptions.value ? form.shipping_boxes.filter((row) => row.parcel_template) : undefined,
 		price: variantPricing.value ? undefined : form.price,
 	}
 }
