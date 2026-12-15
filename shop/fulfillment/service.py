@@ -329,6 +329,9 @@ def courier(fulfillment) -> dict | None:
 	state = provider.courier(fulfillment) if hasattr(provider, "courier") else None
 	if state and state.get("amount") is not None:
 		state["formatted_amount"] = fmt_money(state["amount"], currency=state.get("currency"))
+	chosen = (state or {}).get("chosen")
+	if chosen and chosen.get("amount") is not None:
+		chosen["formatted_amount"] = fmt_money(chosen["amount"], currency=chosen.get("currency"))
 	return state
 
 

@@ -125,25 +125,34 @@ def keep(doc) -> None:
 
 
 @frappe.whitelist()
-def get_courier_services(fulfillment: str) -> list[dict]:
-	"""The courier services a parcel can be booked with, and their prices."""
+def get_courier_services(fulfillment: str, parcels: list | str | None = None) -> list[dict]:
+	"""The courier services a parcel can be booked with, and their prices; for the parcels given,
+	when staff change the packed box's size or weight first."""
 	only_managers()
 	doc = open_fulfillment(fulfillment)
+	parcels = parse_parcels(parcels)
 	with elevated():
-		services = courier_provider(doc).courier_services(doc)
+		provider = courier_provider(doc)
+		services = provider.courier_services(doc, parcels=parcels) if parcels else provider.courier_services(doc)
 	for row in services:
 		row["formatted_amount"] = fmt_money(row.get("amount"), currency=row.get("currency"))
 	return services
 
 
 @frappe.whitelist(methods=["POST"])
-def book_courier(fulfillment: str, service_id: str) -> dict:
-	"""Book the parcel with a courier service, which the courier charges for."""
+def book_courier(fulfillment: str, service_id: str, parcels: list | str | None = None) -> dict:
+	"""Book the parcel with a courier service; with the parcels given, when staff changed them."""
 	only_managers()
 	doc = open_fulfillment(fulfillment)
 	lock(doc)
+	parcels = parse_parcels(parcels)
 	with elevated():
-		result = courier_provider(doc).book_courier(doc, service_id)
+		provider = courier_provider(doc)
+		result = (
+			provider.book_courier(doc, service_id, parcels=parcels)
+			if parcels
+			else provider.book_courier(doc, service_id)
+		)
 	keep(doc)
 	service.apply_result(doc, result)
 	return service.summary(doc)
@@ -163,6 +172,13 @@ def print_label(fulfillment: str) -> dict:
 	files = result.pop("files", None) or []
 	service.apply_result(doc, result)
 	return {"fulfillment": service.summary(doc), "labels": label_urls(doc.name, len(files))}
+
+
+def parse_parcels(parcels) -> list[dict] | None:
+	"""Parcels sent from the booking dialog, as a list of {length, width, height, weight, count}."""
+	if isinstance(parcels, str):
+		parcels = frappe.parse_json(parcels)
+	return [frappe._dict(row) for row in parcels] if parcels else None
 
 
 def label_urls(fulfillment: str, count: int) -> list[str]:

@@ -51,10 +51,14 @@ class FulfillmentProvider:
 	# "currency", "preferred"}], book_courier(fulfillment, service_id) -> a result as
 	# create_shipment returns, print_label(fulfillment) -> the same with "files" (the label files'
 	# URLs, bought the first time) and labels(fulfillment) -> the label files' URLs printed so far.
+	# One that lets staff change the parcels before booking takes parcels=[{"length", "width",
+	# "height", "weight", "count"}] in courier_services and book_courier too.
 
 	def courier(self, fulfillment) -> dict | None:
 		"""Where the parcel's courier booking and label stand: {"booked", "provider", "service",
-		"amount", "currency", "labels", "can_book", "can_print_label"}, or None."""
+		"amount", "currency", "labels", "can_book", "can_print_label"}, or None. Optionally also
+		"chosen" (the customer's service at checkout: {"label", "amount", "currency"}), "parcels"
+		with "parcels_editable", and "record" ({"label", "url"}: where the booking is kept)."""
 		return None
 
 
