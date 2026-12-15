@@ -244,10 +244,22 @@
 						description="Carriers price shipping by weight."
 					/>
 					<div v-if="isEdit && boxOptions" class="space-y-2">
+						<p class="text-sm font-medium text-ink-gray-8">Packed size (cm)</p>
+						<p class="text-p-sm text-ink-gray-6">
+							One item as it goes in the box. An order is sent in one box: the smallest store box its
+							items fit in, weighed as the box plus the items.
+						</p>
+						<div class="grid grid-cols-3 gap-2">
+							<FormControl v-model.number="form.shipping_length" type="number" label="Length" />
+							<FormControl v-model.number="form.shipping_width" type="number" label="Width" />
+							<FormControl v-model.number="form.shipping_height" type="number" label="Height" />
+						</div>
+					</div>
+					<div v-if="isEdit && boxOptions" class="space-y-2">
 						<p class="text-sm font-medium text-ink-gray-8">Boxes</p>
 						<p class="text-p-sm text-ink-gray-6">
-							An order is sent in the smallest of these boxes that holds all of it, weighed as the box
-							plus the items. Change the parcel on the Shipment before booking if the real one differs.
+							How many of this item a box holds, where you know better than its packed size. Change
+							the parcel on the Shipment before booking if the real one differs.
 						</p>
 						<div
 							v-for="(row, index) in form.shipping_boxes"
@@ -431,6 +443,9 @@ const form = reactive({
 	specifications: [] as { specification: string; value: string }[],
 	add_ons: [] as AddOn[],
 	shipping_boxes: [] as ShippingBox[],
+	shipping_length: 0 as number | null,
+	shipping_width: 0 as number | null,
+	shipping_height: 0 as number | null,
 	weight: 0,
 	weight_uom: '',
 	max_discount: 0,
@@ -523,6 +538,9 @@ function resetForm() {
 		specifications: [],
 		add_ons: [],
 		shipping_boxes: [],
+		shipping_length: 0,
+		shipping_width: 0,
+		shipping_height: 0,
 		weight: 0,
 		weight_uom: '',
 		max_discount: 0,
@@ -583,6 +601,9 @@ async function loadProduct(name: string) {
 		item_tax_template: doc.item_tax_template || '',
 		shipping_restriction: doc.shipping_restriction || '',
 		shipping_boxes: (doc.shipping_boxes || []).map((row: ShippingBox) => ({ ...row })),
+		shipping_length: doc.shipping_length || 0,
+		shipping_width: doc.shipping_width || 0,
+		shipping_height: doc.shipping_height || 0,
 		track_stock: !!doc.track_stock,
 	})
 }
@@ -762,6 +783,13 @@ function payload() {
 		shipping_restriction: isEdit.value ? form.shipping_restriction : undefined,
 		shipping_boxes:
 			isEdit.value && boxOptions.value ? form.shipping_boxes.filter((row) => row.parcel_template) : undefined,
+		...(isEdit.value && boxOptions.value
+			? {
+					shipping_length: form.shipping_length || 0,
+					shipping_width: form.shipping_width || 0,
+					shipping_height: form.shipping_height || 0,
+				}
+			: {}),
 		price: variantPricing.value ? undefined : form.price,
 	}
 }

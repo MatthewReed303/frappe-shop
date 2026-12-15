@@ -204,12 +204,21 @@ def item_details(item_code: str) -> dict:
 			if has_shipping_boxes()
 			else {}
 		),
+		**({field: item.get(field) for field in PACKED_SIZE} if has_packed_size() else {}),
 	}
 
 
 def has_shipping_boxes() -> bool:
 	"""Whether a shipping app gives Items their boxes by quantity (Item Shipping Box)."""
 	return frappe.get_meta("Item").has_field("shipping_boxes")
+
+
+PACKED_SIZE = ("shipping_length", "shipping_width", "shipping_height")
+
+
+def has_packed_size() -> bool:
+	"""Whether a shipping app gives Items a packed size, to pick an order's box by."""
+	return frappe.get_meta("Item").has_field("shipping_length")
 
 
 def set_shipping_boxes(item, rows: list[dict]) -> None:
@@ -256,6 +265,12 @@ def set_item_details(item_code: str, payload: dict) -> None:
 		item.shop_shipping_restriction = payload["shipping_restriction"] or None
 	if "shipping_boxes" in payload and has_shipping_boxes():
 		set_shipping_boxes(item, payload["shipping_boxes"])
+	if has_packed_size():
+		for field in PACKED_SIZE:
+			if field in payload:
+				item.set(field, flt(payload[field]))
+				if item.get(field) < 0:
+					frappe.throw(_("A packed size can't be negative"))
 	if "max_discount" in payload:
 		item.max_discount = flt(payload["max_discount"])
 		if not 0 <= item.max_discount <= 100:

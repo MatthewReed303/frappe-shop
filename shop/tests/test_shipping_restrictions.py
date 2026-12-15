@@ -213,3 +213,18 @@ class TestShippingRestrictions(IntegrationTestCase):
 			products_api.save_product(
 				{"name": product, "shipping_boxes": [{"parcel_template": "_Test Shop Box S", "max_qty": 0}]}
 			)
+
+	def test_the_product_editor_sets_the_items_packed_size(self):
+		if not products_api.has_packed_size():
+			self.skipTest("no shipping app gives items a packed size")
+		product = frappe.db.get_value("Shop Product", {"item": ITEM})
+		if not product:
+			self.skipTest("no product for the item")
+		empty = {"shipping_length": 0, "shipping_width": 0, "shipping_height": 0}
+		self.addCleanup(products_api.save_product, {"name": product, **empty})
+		size = {"shipping_length": 10, "shipping_width": 8, "shipping_height": 2}
+		products_api.save_product({"name": product, **size})
+		saved = products_api.get_product(product)
+		self.assertEqual({field: saved[field] for field in size}, size)
+		with self.assertRaises(frappe.ValidationError):
+			products_api.save_product({"name": product, "shipping_height": -1})
