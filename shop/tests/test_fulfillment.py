@@ -78,6 +78,15 @@ class CourierProvider(FulfillmentProvider):
 		self.booked[fulfillment.name] = {"service": service_id, "labels": []}
 		return {"status": "Accepted", "carrier": "Test Courier"}
 
+	def book_pickup(
+		self, fulfillment, pickup_date, pickup_from, pickup_to, instructions=None, book_again=False
+	):
+		pickups = self.booked[fulfillment.name].setdefault("pickups", [])
+		if pickups and not book_again:
+			return {"confirm": "Book again?"}
+		pickups.append((pickup_date, pickup_from, pickup_to, instructions))
+		return {"job_number": f"JOB{len(pickups)}"}
+
 	def print_label(self, fulfillment) -> dict:
 		state = self.booked[fulfillment.name]
 		if not state["labels"]:
@@ -389,6 +398,20 @@ class TestFulfillment(IntegrationTestCase):
 			with self.assertRaises(frappe.DoesNotExistError):
 				fulfillment_api.label(name, 1)
 
+			booked = fulfillment_api.book_pickup(
+				name, "2030-01-07", "10:00", "15:00", instructions="Back door"
+			)
+			self.assertEqual(booked["fulfillment"]["name"], name)
+			self.assertEqual(
+				CourierProvider.booked[name]["pickups"], [("2030-01-07", "10:00", "15:00", "Back door")]
+			)
+			# a second booking asks first
+			self.assertEqual(
+				fulfillment_api.book_pickup(name, "2030-01-07", "10:00", "15:00"), {"confirm": "Book again?"}
+			)
+			fulfillment_api.book_pickup(name, "2030-01-07", "10:00", "15:00", book_again=1)
+			self.assertEqual(len(CourierProvider.booked[name]["pickups"]), 2)
+
 	def test_only_staff_book_couriers_and_open_labels(self):
 		order = self.place_order()
 		with with_courier():
@@ -402,6 +425,7 @@ class TestFulfillment(IntegrationTestCase):
 					lambda: fulfillment_api.book_courier(name, "slow"),
 					lambda: fulfillment_api.print_label(name),
 					lambda: fulfillment_api.label(name, 0),
+					lambda: fulfillment_api.book_pickup(name, "2030-01-07", "10:00", "15:00"),
 				):
 					self.assertRaises(frappe.PermissionError, call)
 			finally:
@@ -415,6 +439,7 @@ class TestFulfillment(IntegrationTestCase):
 			lambda: fulfillment_api.get_courier_services(name),
 			lambda: fulfillment_api.book_courier(name, "fast"),
 			lambda: fulfillment_api.print_label(name),
+			lambda: fulfillment_api.book_pickup(name, "2030-01-07", "10:00", "15:00"),
 		):
 			self.assertRaises(frappe.ValidationError, call)
 
@@ -422,7 +447,12 @@ class TestFulfillment(IntegrationTestCase):
 		manager = "fulfil.manager@example.com"
 		if not frappe.db.exists("User", manager):
 			frappe.get_doc(
-				{"doctype": "User", "email": manager, "first_name": "Fulfil", "roles": [{"role": "Shop Manager"}]}
+				{
+					"doctype": "User",
+					"email": manager,
+					"first_name": "Fulfil",
+					"roles": [{"role": "Shop Manager"}],
+				}
 			).insert(ignore_permissions=True)
 		shipped = self.place_order()
 		invoiced = self.place_order()
@@ -448,7 +478,12 @@ class TestFulfillment(IntegrationTestCase):
 		manager = "fulfil.manager@example.com"
 		if not frappe.db.exists("User", manager):
 			frappe.get_doc(
-				{"doctype": "User", "email": manager, "first_name": "Fulfil", "roles": [{"role": "Shop Manager"}]}
+				{
+					"doctype": "User",
+					"email": manager,
+					"first_name": "Fulfil",
+					"roles": [{"role": "Shop Manager"}],
+				}
 			).insert(ignore_permissions=True)
 		order = self.place_order()
 		with with_courier():

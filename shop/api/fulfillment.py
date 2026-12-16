@@ -133,7 +133,9 @@ def get_courier_services(fulfillment: str, parcels: list | str | None = None) ->
 	parcels = parse_parcels(parcels)
 	with elevated():
 		provider = courier_provider(doc)
-		services = provider.courier_services(doc, parcels=parcels) if parcels else provider.courier_services(doc)
+		services = (
+			provider.courier_services(doc, parcels=parcels) if parcels else provider.courier_services(doc)
+		)
 	for row in services:
 		row["formatted_amount"] = fmt_money(row.get("amount"), currency=row.get("currency"))
 	return services
@@ -172,6 +174,32 @@ def print_label(fulfillment: str) -> dict:
 	files = result.pop("files", None) or []
 	service.apply_result(doc, result)
 	return {"fulfillment": service.summary(doc), "labels": label_urls(doc.name, len(files))}
+
+
+@frappe.whitelist(methods=["POST"])
+def book_pickup(
+	fulfillment: str,
+	pickup_date: str,
+	pickup_from: str,
+	pickup_to: str,
+	instructions: str | None = None,
+	book_again: int = 0,
+) -> dict:
+	"""Book the courier to collect the labelled parcel in a time window."""
+	only_managers()
+	doc = open_fulfillment(fulfillment)
+	lock(doc)
+	with elevated():
+		provider = courier_provider(doc)
+		if not hasattr(provider, "book_pickup"):
+			frappe.throw(_("{0} doesn't book pickups from the store").format(provider.label))
+		result = provider.book_pickup(
+			doc, pickup_date, pickup_from, pickup_to, instructions=instructions, book_again=cint(book_again)
+		)
+	keep(doc)
+	if result.get("confirm"):
+		return {"confirm": result["confirm"]}
+	return {"fulfillment": service.summary(doc)}
 
 
 def parse_parcels(parcels) -> list[dict] | None:

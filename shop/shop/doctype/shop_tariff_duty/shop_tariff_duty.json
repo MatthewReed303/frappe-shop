@@ -1,0 +1,51 @@
+{
+ "actions": [],
+ "creation": "2026-12-17 12:00:00",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "country",
+  "customs_tariff_number",
+  "duty_rate"
+ ],
+ "fields": [
+  {
+   "description": "One of the countries in Import Duties",
+   "fieldname": "country",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Country",
+   "options": "Country",
+   "reqd": 1
+  },
+  {
+   "description": "Goods whose Item has this HS code",
+   "fieldname": "customs_tariff_number",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Customs Tariff Number",
+   "options": "Customs Tariff Number",
+   "reqd": 1
+  },
+  {
+   "description": "Added to the country's Duty % for these goods",
+   "fieldname": "duty_rate",
+   "fieldtype": "Percent",
+   "in_list_view": 1,
+   "label": "Extra Duty %"
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-17 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Shop",
+ "name": "Shop Tariff Duty",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

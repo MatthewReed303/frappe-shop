@@ -58,7 +58,10 @@ class FulfillmentProvider:
 		"""Where the parcel's courier booking and label stand: {"booked", "provider", "service",
 		"amount", "currency", "labels", "can_book", "can_print_label"}, or None. Optionally also
 		"chosen" (the customer's service at checkout: {"label", "amount", "currency"}), "parcels"
-		with "parcels_editable", and "record" ({"label", "url"}: where the booking is kept)."""
+		with "parcels_editable", "record" ({"label", "url"}: where the booking is kept) and "pickup"
+		({"can_book", "booked_for", "job_number", "unconfirmed", "date", "from", "to"}) when the
+		provider has book_pickup(fulfillment, pickup_date, pickup_from, pickup_to, instructions=,
+		book_again=), which returns {"confirm": message} to ask before booking again."""
 		return None
 
 

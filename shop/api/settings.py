@@ -120,6 +120,7 @@ SURCHARGE_FIELDS = (
 	"amount_includes_tax",
 )
 DUTY_FIELDS = ("country", "duty_rate", "fee_on_duty", "fee_per_parcel", "duty_free_up_to")
+TARIFF_DUTY_FIELDS = ("country", "customs_tariff_number", "duty_rate")
 BANK_ACCOUNT_FIELDS = (
 	"bank_account",
 	"label",
@@ -276,6 +277,18 @@ def get_settings() -> dict:
 			"shipping_surcharges": shipping_surcharges(),
 			"import_duties": [
 				{field: row.get(field) for field in DUTY_FIELDS} for row in settings.import_duties
+			],
+			"tariff_duties": [
+				{field: row.get(field) for field in TARIFF_DUTY_FIELDS} for row in settings.tariff_duties
+			],
+			"tariff_numbers": [
+				{
+					"label": f"{row.name} · {row.description}" if row.description else row.name,
+					"value": row.name,
+				}
+				for row in frappe.get_all(
+					"Customs Tariff Number", fields=["name", "description"], order_by="name"
+				)
 			],
 			"countries": frappe.get_all("Country", pluck="name", order_by="name"),
 			"item_groups": frappe.get_all("Item Group", pluck="name", order_by="lft"),
@@ -475,6 +488,15 @@ def save_settings(payload: dict) -> dict:
 				{field: row.get(field) for field in DUTY_FIELDS}
 				for row in payload["import_duties"] or []
 				if row.get("country")
+			],
+		)
+	if "tariff_duties" in payload:
+		settings.set(
+			"tariff_duties",
+			[
+				{field: row.get(field) for field in TARIFF_DUTY_FIELDS}
+				for row in payload["tariff_duties"] or []
+				if row.get("country") and row.get("customs_tariff_number")
 			],
 		)
 	if "bank_accounts" in payload:

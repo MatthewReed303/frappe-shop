@@ -221,6 +221,7 @@ class TestCheckoutTotals(IntegrationTestCase):
 		for row in self.original_gateways:
 			settings.append("payment_gateways", row)
 		settings.import_duties = []
+		settings.tariff_duties = []
 		settings.save(ignore_permissions=True)
 		frappe.clear_cache(doctype="Shop Settings")
 
@@ -302,6 +303,7 @@ class TestCheckoutTotals(IntegrationTestCase):
 		settings.duties_item = service("TEST-DUTIES", self.company)
 		frappe.db.set_value("Item", "TEST-DUTIES", "item_name", "Duties and Import Fees")
 		settings.import_duties = []
+		settings.tariff_duties = []
 		settings.append(
 			"import_duties",
 			{"country": self.other, "duty_rate": 15, "fee_on_duty": 5, "fee_per_parcel": 5} | row,
@@ -320,6 +322,41 @@ class TestCheckoutTotals(IntegrationTestCase):
 			"Duties are paid before delivery: there is nothing more to pay when it arrives.",
 			totals.payload(quote)["notes"],
 		)
+
+	def test_goods_with_an_hs_code_pay_its_extra_duty_on_top(self):
+		self.with_duties()
+		code = "TEST-HS-123456"
+		if not frappe.db.exists("Customs Tariff Number", code):
+			frappe.get_doc({"doctype": "Customs Tariff Number", "tariff_number": code}).insert()
+		frappe.db.set_value("Item", ITEM, "customs_tariff_number", code)
+		self.addCleanup(frappe.db.set_value, "Item", ITEM, "customs_tariff_number", None)
+		settings = frappe.get_doc("Shop Settings")
+		settings.append(
+			"tariff_duties", {"country": self.other, "customs_tariff_number": code, "duty_rate": 2.7}
+		)
+		settings.save(ignore_permissions=True)
+		frappe.clear_cache(doctype="Shop Settings")
+		frappe.clear_document_cache("Item", ITEM)
+		quote = totals.compute(self.basket(1), self.abroad_address, None, "bank", self.company_currency)
+		goods = flt(self.price / 1.15, 2)
+		self.assertEqual(line(quote, "duties"), [flt(goods * 0.177 * 1.05 + 5, 2)])
+
+	def test_extra_duty_by_hs_code_is_for_a_listed_country_once(self):
+		self.with_duties()
+		code = "TEST-HS-123456"
+		if not frappe.db.exists("Customs Tariff Number", code):
+			frappe.get_doc({"doctype": "Customs Tariff Number", "tariff_number": code}).insert()
+		settings = frappe.get_doc("Shop Settings")
+		settings.append(
+			"tariff_duties", {"country": "Antarctica", "customs_tariff_number": code, "duty_rate": 2}
+		)
+		self.assertRaises(frappe.ValidationError, settings.save)
+		settings.tariff_duties = []
+		for rate in (2, 3):
+			settings.append(
+				"tariff_duties", {"country": self.other, "customs_tariff_number": code, "duty_rate": rate}
+			)
+		self.assertRaises(frappe.ValidationError, settings.save)
 
 	def test_duties_are_only_for_the_countries_listed(self):
 		self.with_duties()

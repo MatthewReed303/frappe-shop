@@ -26,6 +26,10 @@
 					<template #prefix><LucidePrinter class="size-3.5" /></template>
 					{{ courier.labels ? 'Open label' : 'Print label' }}
 				</Button>
+				<Button v-if="canBookPickup" variant="solid" @click="openPickup">
+					<template #prefix><LucideTruck class="size-3.5" /></template>
+					Book pickup
+				</Button>
 			</div>
 		</div>
 
@@ -43,6 +47,12 @@
 				<dt class="text-ink-gray-5">Parcel</dt>
 				<dd class="text-ink-gray-8">
 					<div v-for="(parcel, index) in courier.parcels" :key="index">{{ parcelLine(parcel) }}</div>
+				</dd>
+			</div>
+			<div v-if="courier.pickup?.booked_for">
+				<dt class="text-ink-gray-5">Pickup</dt>
+				<dd class="text-ink-gray-8">
+					{{ pickupLine }}
 				</dd>
 			</div>
 			<div v-if="courier.record">
@@ -162,6 +172,34 @@
 				</div>
 			</template>
 		</Dialog>
+
+		<Dialog
+			v-model="pickupOpen"
+			:options="{
+				title: 'Book pickup',
+				actions: [{ label: 'Book pickup', variant: 'solid', loading: saving, onClick: confirmPickup }],
+			}"
+		>
+			<template #body-content>
+				<div class="space-y-3">
+					<p class="text-p-sm text-ink-gray-6">
+						{{ courier.provider || 'The courier' }} collects the labelled parcel from your pickup address in
+						this window.
+					</p>
+					<FormControl v-model="pickup.date" type="date" label="Date" />
+					<div class="grid grid-cols-2 gap-3">
+						<FormControl v-model="pickup.from" type="time" label="Ready from" />
+						<FormControl v-model="pickup.to" type="time" label="Until" />
+					</div>
+					<FormControl
+						v-model="pickup.instructions"
+						type="textarea"
+						label="Instructions for the driver"
+						placeholder="Optional, e.g. at the workshop door"
+					/>
+				</div>
+			</template>
+		</Dialog>
 	</div>
 </template>
 
@@ -171,6 +209,7 @@ import { Button, Dialog, FormControl, Spinner, call, createResource, dialog, toa
 
 import LucideExternalLink from '~icons/lucide/external-link'
 import LucidePrinter from '~icons/lucide/printer'
+import LucideTruck from '~icons/lucide/truck'
 import LucideTrash2 from '~icons/lucide/trash-2'
 
 export interface Parcel {
@@ -194,6 +233,15 @@ export interface Courier {
 	parcels?: Parcel[]
 	parcels_editable?: boolean
 	record?: { label: string; url: string } | null
+	pickup?: {
+		can_book: boolean
+		booked_for: string | null
+		job_number: string | null
+		unconfirmed: boolean
+		date: string
+		from: string
+		to: string
+	} | null
 }
 
 interface CourierService {
@@ -212,6 +260,8 @@ const emit = defineEmits<{ changed: [] }>()
 const booking = ref(false)
 const saving = ref(false)
 const printing = ref(false)
+const pickupOpen = ref(false)
+const pickup = ref({ date: '', from: '', to: '', instructions: '' })
 const chosenId = ref('')
 const parcels = ref<Parcel[]>([])
 // the parcel was changed since the prices were fetched
@@ -232,9 +282,33 @@ const nextStep = computed(() => {
 		return 'Book courier: check the packed box\'s size and weight, choose the service and book it. Booking is free.'
 	if (props.courier.can_print_label && !props.courier.labels)
 		return 'Print label: the courier charges for the label now. Print it and stick it on the parcel.'
-	if (props.courier.labels)
-		return 'Hand the parcel to the courier: drop it off, or book a pickup in the Shipment. The order shows as shipped when the courier scans it.'
+	const shipped = 'The order shows as shipped when the courier scans it.'
+	if (props.courier.pickup?.booked_for && !props.courier.pickup.unconfirmed)
+		return `Have the parcel ready for the pickup: ${pickupLine.value}. ${shipped}`
+	if (props.courier.labels && props.courier.pickup)
+		return `Hand the parcel to the courier: drop it off, or press Book pickup to have it collected. ${shipped}`
+	if (props.courier.labels) return `Hand the parcel to the courier. ${shipped}`
 	return ''
+})
+
+const canBookPickup = computed(
+	() => props.open && !!props.courier.pickup?.can_book && !props.courier.pickup.job_number,
+)
+
+function day(value: string) {
+	return new Date(`${value}T00:00:00`).toLocaleDateString(undefined, {
+		weekday: 'short',
+		day: 'numeric',
+		month: 'short',
+	})
+}
+
+const pickupLine = computed(() => {
+	const booked = props.courier.pickup
+	if (!booked?.booked_for) return ''
+	if (booked.unconfirmed) return `${day(booked.booked_for)}: the booking got no answer, so check it with the courier`
+	const hours = booked.booked_for === booked.date ? `, ${booked.from}–${booked.to}` : ''
+	return `${day(booked.booked_for)}${hours}${booked.job_number ? ` · job ${booked.job_number}` : ''}`
 })
 
 function errorMessage(error: unknown, fallback: string) {
@@ -316,6 +390,56 @@ async function book() {
 		emit('changed')
 	} catch (error) {
 		toast.error(errorMessage(error, 'Could not book the courier'))
+	} finally {
+		saving.value = false
+	}
+}
+
+function openPickup() {
+	const state = props.courier.pickup
+	pickup.value = { date: state?.date || '', from: state?.from || '09:00', to: state?.to || '17:00', instructions: '' }
+	pickupOpen.value = true
+}
+
+function confirmPickup() {
+	const { date, from, to } = pickup.value
+	if (!date || !from || !to || from >= to) {
+		toast.error('Give the pickup a date and a time window that ends after it starts')
+		return
+	}
+	dialog.confirm({
+		title: 'Book pickup',
+		message: `Book ${props.courier.provider || 'the courier'} to collect the parcel on ${day(date)} between ${from} and ${to}?`,
+		confirmLabel: 'Book pickup',
+		onConfirm: () => bookPickup(false),
+	})
+}
+
+async function bookPickup(again: boolean) {
+	saving.value = true
+	try {
+		const result = (await call('shop.api.fulfillment.book_pickup', {
+			fulfillment: props.fulfillment,
+			pickup_date: pickup.value.date,
+			pickup_from: pickup.value.from,
+			pickup_to: pickup.value.to,
+			instructions: pickup.value.instructions,
+			book_again: again ? 1 : 0,
+		})) as { confirm?: string }
+		if (result.confirm) {
+			dialog.confirm({
+				title: 'Book pickup again?',
+				message: result.confirm,
+				confirmLabel: 'Book again',
+				onConfirm: () => bookPickup(true),
+			})
+			return
+		}
+		pickupOpen.value = false
+		toast.success('Pickup booked')
+		emit('changed')
+	} catch (error) {
+		toast.error(errorMessage(error, 'Could not book the pickup'))
 	} finally {
 		saving.value = false
 	}

@@ -20,6 +20,7 @@ class ShopSettings(Document):
 		)
 		from shop.shop.doctype.shop_import_duty.shop_import_duty import ShopImportDuty
 		from shop.shop.doctype.shop_payment_gateway.shop_payment_gateway import ShopPaymentGateway
+		from shop.shop.doctype.shop_tariff_duty.shop_tariff_duty import ShopTariffDuty
 		from shop.shop.doctype.shop_theme_page.shop_theme_page import ShopThemePage
 		from shop.shop.doctype.shop_trade_tier.shop_trade_tier import ShopTradeTier
 
@@ -70,6 +71,7 @@ class ShopSettings(Document):
 		staff_notification_emails: DF.SmallText | None
 		store_logo: DF.AttachImage | None
 		store_name: DF.Data | None
+		tariff_duties: DF.Table[ShopTariffDuty]
 		tax_template: DF.Link | None
 		terms_and_conditions: DF.Link | None
 		terms_checkbox_note: DF.SmallText | None
@@ -166,6 +168,23 @@ class ShopSettings(Document):
 			seen.add(row.country)
 		if self.import_duties and not self.duties_item:
 			frappe.throw(_("Set the Duties Item that charges import duties on orders"))
+		countries = {row.country for row in self.import_duties}
+		seen_codes = set()
+		for row in self.tariff_duties:
+			if row.country not in countries:
+				frappe.throw(
+					_("Add {0} to Import Duties before giving its HS codes extra duty").format(
+						frappe.bold(row.country)
+					)
+				)
+			key = (row.country, row.customs_tariff_number)
+			if key in seen_codes:
+				frappe.throw(
+					_("{0} is listed twice for {1} in Extra Duty by HS Code").format(
+						frappe.bold(row.customs_tariff_number), frappe.bold(row.country)
+					)
+				)
+			seen_codes.add(key)
 
 	def check_ship_from(self, row) -> None:
 		warning = self.ship_from_warning(row)

@@ -36,6 +36,7 @@
   "duties_section",
   "duties_item",
   "import_duties",
+  "tariff_duties",
   "payments_section",
   "enable_cod",
   "column_break_payments",
@@ -234,6 +235,13 @@
    "fieldtype": "Table",
    "label": "Import Duties",
    "options": "Shop Import Duty"
+  },
+  {
+   "description": "Goods whose HS code pays more than the country's Duty % (its normal duty on top of a flat tariff)",
+   "fieldname": "tariff_duties",
+   "fieldtype": "Table",
+   "label": "Extra Duty by HS Code",
+   "options": "Shop Tariff Duty"
   },
   {
    "fieldname": "payments_section",

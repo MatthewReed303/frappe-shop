@@ -94,12 +94,32 @@ class TestAdminApi(IntegrationTestCase):
 			-frappe.db.get_value("Sales Invoice", invoice, "grand_total"),
 		)
 
+	def test_the_desk_lists_the_shop_for_those_who_can_run_it(self):
+		from shop.api.admin import check_app_permission
+
+		users = {"desk.shop@example.com": "Shop Manager", "desk.system@example.com": "System Manager"}
+		users["desk.sales@example.com"] = "Sales User"
+		for email, role in users.items():
+			if not frappe.db.exists("User", email):
+				frappe.get_doc(
+					{"doctype": "User", "email": email, "first_name": role, "roles": [{"role": role}]}
+				).insert(ignore_permissions=True)
+		self.addCleanup(frappe.set_user, "Administrator")
+		for email, role in users.items():
+			frappe.set_user(email)
+			self.assertEqual(check_app_permission(), role != "Sales User", role)
+
 	def test_a_shop_manager_without_desk_roles_runs_an_order_through(self):
 		# Shop Manager has no permissions on Payment Entry, Delivery Note or Sales Invoice in Desk
 		manager = "orders.manager@example.com"
 		if not frappe.db.exists("User", manager):
 			frappe.get_doc(
-				{"doctype": "User", "email": manager, "first_name": "Orders", "roles": [{"role": "Shop Manager"}]}
+				{
+					"doctype": "User",
+					"email": manager,
+					"first_name": "Orders",
+					"roles": [{"role": "Shop Manager"}],
+				}
 			).insert(ignore_permissions=True)
 		paid, shipped, cancelled = self.place_order(), self.place_order(), self.place_order()
 		frappe.set_user(manager)

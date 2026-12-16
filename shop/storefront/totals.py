@@ -977,9 +977,23 @@ def import_duty(country: str | None):
 	return next((row for row in s.import_duties if row.country == country), None)
 
 
+def tariff_duties(country: str) -> dict[str, float]:
+	"""The extra duty % on top of the country's rate, by HS code."""
+	return {
+		row.customs_tariff_number: flt(row.duty_rate)
+		for row in settings().get("tariff_duties") or []
+		if row.country == country
+	}
+
+
+def tariff_number(item_code: str) -> str | None:
+	return frappe.get_cached_value("Item", item_code, "customs_tariff_number")
+
+
 def add_duties(order, country: str | None, parcel_count: int) -> list[frappe._dict]:
-	"""The country's duty on the goods, the carrier's fee on that duty and its fee per parcel, as one
-	line on the order. Goods worth no more than the country's duty-free value pay none."""
+	"""The country's duty on the goods, plus any extra duty for their HS codes, the carrier's fee on that
+	duty and its fee per parcel, as one line on the order. Goods worth no more than the country's
+	duty-free value pay none."""
 	s = settings()
 	duty = import_duty(country)
 	if not duty or not parcel_count:
@@ -989,7 +1003,11 @@ def add_duties(order, country: str | None, parcel_count: int) -> list[frappe._di
 	free_up_to = flt(duty.duty_free_up_to)
 	if free_up_to and sum(flt(item.base_net_amount) for item in goods) <= free_up_to:
 		return []
-	amount = sum(flt(item.net_amount) for item in goods) * flt(duty.duty_rate) / 100
+	extra = tariff_duties(country)
+	amount = sum(
+		flt(item.net_amount) * (flt(duty.duty_rate) + extra.get(tariff_number(item.item_code), 0)) / 100
+		for item in goods
+	)
 	amount += amount * flt(duty.fee_on_duty) / 100
 	amount += flt(duty.fee_per_parcel) * parcel_count / flt(order.conversion_rate)
 	if amount <= 0:

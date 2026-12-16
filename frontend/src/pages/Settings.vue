@@ -344,6 +344,45 @@
 						<Button @click="addDuty">Add country</Button>
 					</div>
 				</div>
+				<div v-if="duties.import_duties.length" class="flex max-w-3xl flex-col gap-3">
+					<div>
+						<div class="text-base font-medium text-ink-gray-8">Extra duty by HS code</div>
+						<p class="text-p-sm text-ink-gray-5">
+							Goods whose HS code pays its own duty on top of the country's rate. Products get it through
+							the HS code on their item.
+						</p>
+					</div>
+					<div
+						v-for="(row, index) in duties.tariff_duties"
+						:key="index"
+						class="grid grid-cols-6 gap-3 rounded border border-outline-gray-2 p-3"
+					>
+						<UiPicker
+							v-model="row.country"
+							label="Country"
+							:options="dutyCountryOptions"
+							class="col-span-2"
+						/>
+						<UiPicker
+							v-model="row.customs_tariff_number"
+							label="HS code"
+							:options="data.tariff_numbers || []"
+							class="col-span-2"
+						/>
+						<FormControl
+							v-model.number="row.duty_rate"
+							type="number"
+							label="Extra duty %"
+							description="Added to the country's duty %."
+						/>
+						<Button variant="ghost" class="self-end" @click="duties.tariff_duties.splice(index, 1)">
+							Remove
+						</Button>
+					</div>
+					<div>
+						<Button @click="addTariffDuty">Add HS code</Button>
+					</div>
+				</div>
 				<UiPicker
 					v-model="duties.duties_item"
 					label="Duties item"
@@ -1029,7 +1068,7 @@ const shipping = reactive({
 	shipping_item: '',
 	weight_uom: '',
 })
-const duties = reactive({ duties_item: '', import_duties: [] as DutyRow[] })
+const duties = reactive({ duties_item: '', import_duties: [] as DutyRow[], tariff_duties: [] as TariffDutyRow[] })
 const surcharges = reactive({ shipping_surcharges: [] as SurchargeRow[] })
 const restrictions = reactive({
 	shipping_restrictions: [] as RestrictionRow[],
@@ -1201,7 +1240,18 @@ type DutyRow = {
 	duty_free_up_to: number
 }
 
+type TariffDutyRow = {
+	country: string
+	customs_tariff_number: string
+	duty_rate: number
+}
+
 const countryOptions = computed(() => listOptions(data.value.countries))
+const dutyCountryOptions = computed(() => listOptions(duties.import_duties.map((row) => row.country).filter(Boolean)))
+
+function addTariffDuty() {
+	duties.tariff_duties.push({ country: duties.import_duties[0]?.country || '', customs_tariff_number: '', duty_rate: 0 })
+}
 
 function addDuty() {
 	const used = duties.import_duties.map((row) => row.country)
@@ -1325,6 +1375,7 @@ function hydrate(doc: Record<string, any>, only = '') {
 	if (fill('duties')) Object.assign(duties, {
 		duties_item: doc.duties_item || '',
 		import_duties: (doc.import_duties || []).map((row: DutyRow) => ({ ...row })),
+		tariff_duties: (doc.tariff_duties || []).map((row: TariffDutyRow) => ({ ...row })),
 	})
 	if (fill('orders')) Object.assign(orders, {
 		invoice_paid_orders: !!doc.invoice_paid_orders,
