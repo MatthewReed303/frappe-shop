@@ -173,7 +173,17 @@ def print_label(fulfillment: str) -> dict:
 	keep(doc)
 	files = result.pop("files", None) or []
 	service.apply_result(doc, result)
-	return {"fulfillment": service.summary(doc), "labels": label_urls(doc.name, len(files))}
+	summary = service.summary(doc)
+	printer = (summary.get("courier") or {}).get("printer_label")
+	return {
+		"fulfillment": summary,
+		"labels": label_urls(doc.name, len(files)),
+		"printer_label": printer_label_url(doc.name) if printer else None,
+	}
+
+
+def printer_label_url(fulfillment: str) -> str:
+	return "/api/method/shop.api.fulfillment.printer_label?" + urlencode({"fulfillment": fulfillment})
 
 
 @frappe.whitelist(methods=["POST"])
@@ -232,6 +242,22 @@ def label(fulfillment: str, index: int = 0) -> None:
 	frappe.local.response.update(
 		filename=file.file_name, filecontent=file.get_content(encodings=[]), type="pdf"
 	)
+
+
+@frappe.whitelist()
+def printer_label(fulfillment: str) -> None:
+	"""The parcel's label for a label printer, made from the courier's label as the courier has the order now,
+	as a PDF to print from the browser."""
+	only_managers()
+	doc = frappe.get_doc("Shop Fulfillment", fulfillment)
+	if doc.status in ("Cancelled", "Failed"):
+		frappe.throw(_("This fulfillment is {0} and has no label").format(_(doc.status).lower()))
+	with elevated():
+		provider = courier_provider(doc)
+		if not hasattr(provider, "printer_label"):
+			frappe.throw(_("{0} doesn't make labels for a label printer").format(provider.label))
+		content = provider.printer_label(doc)
+	frappe.local.response.update(filename=f"label_{doc.name}.pdf", filecontent=content, type="pdf")
 
 
 @frappe.whitelist()

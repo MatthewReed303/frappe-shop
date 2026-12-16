@@ -17,14 +17,17 @@
 				<Button v-if="courier.can_book && open" variant="solid" @click="openBooking">
 					Book courier
 				</Button>
-				<Button
-					v-if="courier.can_print_label"
-					:variant="courier.labels ? 'subtle' : 'solid'"
-					:loading="printing"
-					@click="courier.labels ? openLabels() : confirmPrint()"
-				>
+				<Button v-if="courier.can_print_label && !courier.labels" variant="solid" :loading="printing" @click="confirmPrint">
 					<template #prefix><LucidePrinter class="size-3.5" /></template>
-					{{ courier.labels ? 'Open label' : 'Print label' }}
+					Print label
+				</Button>
+				<Button v-if="courier.labels && courier.printer_label" variant="solid" @click="openPrinterLabel()">
+					<template #prefix><LucidePrinter class="size-3.5" /></template>
+					Print label ({{ courier.printer_label }})
+				</Button>
+				<Button v-if="courier.labels" variant="subtle" @click="openLabels()">
+					<template #prefix><LucideFileText class="size-3.5" /></template>
+					{{ courier.printer_label ? 'Original label' : 'Open label' }}
 				</Button>
 				<Button v-if="canBookPickup" variant="solid" @click="openPickup">
 					<template #prefix><LucideTruck class="size-3.5" /></template>
@@ -208,6 +211,7 @@ import { computed, ref } from 'vue'
 import { Button, Dialog, FormControl, Spinner, call, createResource, dialog, toast } from 'frappe-ui'
 
 import LucideExternalLink from '~icons/lucide/external-link'
+import LucideFileText from '~icons/lucide/file-text'
 import LucidePrinter from '~icons/lucide/printer'
 import LucideTruck from '~icons/lucide/truck'
 import LucideTrash2 from '~icons/lucide/trash-2'
@@ -233,6 +237,7 @@ export interface Courier {
 	parcels?: Parcel[]
 	parcels_editable?: boolean
 	record?: { label: string; url: string } | null
+	printer_label?: string | null
 	pickup?: {
 		can_book: boolean
 		booked_for: string | null
@@ -450,6 +455,15 @@ function labelUrl(index: number) {
 	return `/api/method/shop.api.fulfillment.label?${query}`
 }
 
+function printerLabelUrl() {
+	return `/api/method/shop.api.fulfillment.printer_label?${new URLSearchParams({ fulfillment: props.fulfillment })}`
+}
+
+function openPrinterLabel(tab: Window | null = null) {
+	if (tab) tab.location.href = printerLabelUrl()
+	else window.open(printerLabelUrl(), '_blank')
+}
+
 function openLabels(count = props.courier.labels, tab: Window | null = null) {
 	for (let index = 0; index < count; index++) {
 		if (index === 0 && tab) tab.location.href = labelUrl(0)
@@ -469,8 +483,9 @@ function confirmPrint() {
 			try {
 				const result = (await call('shop.api.fulfillment.print_label', {
 					fulfillment: props.fulfillment,
-				})) as { labels: string[] }
-				if (result.labels.length) openLabels(result.labels.length, tab)
+				})) as { labels: string[]; printer_label?: string | null }
+				if (result.printer_label) openPrinterLabel(tab)
+				else if (result.labels.length) openLabels(result.labels.length, tab)
 				else tab?.close()
 				toast.success('Label printed')
 				emit('changed')

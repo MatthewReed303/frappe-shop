@@ -64,7 +64,11 @@ class CourierProvider(FulfillmentProvider):
 			"labels": len(self.labels(fulfillment)),
 			"can_book": not state,
 			"can_print_label": bool(state),
+			"printer_label": "174 x 100 mm" if state and state["labels"] else None,
 		}
+
+	def printer_label(self, fulfillment) -> bytes:
+		return b"%PDF-printer-" + fulfillment.name.encode()
 
 	def courier_services(self, fulfillment) -> list[dict]:
 		return [
@@ -386,6 +390,9 @@ class TestFulfillment(IntegrationTestCase):
 
 			printed = fulfillment_api.print_label(name)
 			self.assertEqual(len(printed["labels"]), 1)
+			# the label for a label printer is offered beside the courier's own label
+			self.assertIn("shop.api.fulfillment.printer_label", printed["printer_label"])
+			self.assertEqual(printed["fulfillment"]["courier"]["printer_label"], "174 x 100 mm")
 			self.assertEqual(printed["fulfillment"]["tracking_number"], "TC-1")
 			self.assertEqual(printed["fulfillment"]["courier"]["labels"], 1)
 			# printed again, the label isn't bought again
@@ -395,6 +402,8 @@ class TestFulfillment(IntegrationTestCase):
 			fulfillment_api.label(name, 0)
 			self.assertEqual(frappe.local.response.type, "pdf")
 			self.assertEqual(frappe.local.response.filecontent, LABEL)
+			fulfillment_api.printer_label(name)
+			self.assertEqual(frappe.local.response.filecontent, b"%PDF-printer-" + name.encode())
 			with self.assertRaises(frappe.DoesNotExistError):
 				fulfillment_api.label(name, 1)
 
@@ -425,6 +434,7 @@ class TestFulfillment(IntegrationTestCase):
 					lambda: fulfillment_api.book_courier(name, "slow"),
 					lambda: fulfillment_api.print_label(name),
 					lambda: fulfillment_api.label(name, 0),
+					lambda: fulfillment_api.printer_label(name),
 					lambda: fulfillment_api.book_pickup(name, "2030-01-07", "10:00", "15:00"),
 				):
 					self.assertRaises(frappe.PermissionError, call)

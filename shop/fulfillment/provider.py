@@ -61,7 +61,9 @@ class FulfillmentProvider:
 		with "parcels_editable", "record" ({"label", "url"}: where the booking is kept) and "pickup"
 		({"can_book", "booked_for", "job_number", "unconfirmed", "date", "from", "to"}) when the
 		provider has book_pickup(fulfillment, pickup_date, pickup_from, pickup_to, instructions=,
-		book_again=), which returns {"confirm": message} to ask before booking again."""
+		book_again=), which returns {"confirm": message} to ask before booking again; and "printer_label"
+		(the label size, e.g. "174 x 100 mm") when the provider has printer_label(fulfillment), which makes
+		the parcel's label for a label printer from the courier's label and returns the PDF's bytes."""
 		return None
 
 
