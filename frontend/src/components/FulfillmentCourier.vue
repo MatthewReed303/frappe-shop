@@ -189,11 +189,14 @@
 						{{ courier.provider || 'The courier' }} collects the labelled parcel from your pickup address in
 						this window.
 					</p>
-					<FormControl v-model="pickup.date" type="date" label="Date" />
+					<FormControl v-model="pickup.date" type="select" label="Day" :options="dayOptions" />
 					<div class="grid grid-cols-2 gap-3">
-						<FormControl v-model="pickup.from" type="time" label="Ready from" />
-						<FormControl v-model="pickup.to" type="time" label="Until" />
+						<FormControl v-model="pickup.from" type="select" label="Ready from" :options="timeOptions" />
+						<FormControl v-model="pickup.to" type="select" label="Until" :options="timeOptions" />
 					</div>
+					<p v-if="courier.pickup?.time_zone" class="text-p-sm text-ink-gray-5">
+						Times are {{ courier.pickup.time_zone }}.
+					</p>
 					<FormControl
 						v-model="pickup.instructions"
 						type="textarea"
@@ -246,6 +249,7 @@ export interface Courier {
 		date: string
 		from: string
 		to: string
+		time_zone?: string
 	} | null
 }
 
@@ -308,11 +312,49 @@ function day(value: string) {
 	})
 }
 
+// "09:00" shown as 9:00 am
+function clock(value: string) {
+	const [hours, minutes] = value.split(':').map(Number)
+	return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours < 12 ? 'am' : 'pm'}`
+}
+
+function isoDate(date: Date) {
+	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+// the next ten weekdays, and the booked or suggested day
+const dayOptions = computed(() => {
+	const options: { label: string; value: string }[] = []
+	const today = new Date()
+	for (let offset = 0; options.length < 10 && offset < 21; offset++) {
+		const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset)
+		if (date.getDay() === 0 || date.getDay() === 6) continue
+		const value = isoDate(date)
+		const prefix = offset === 0 ? 'Today, ' : offset === 1 ? 'Tomorrow, ' : ''
+		options.push({ label: `${prefix}${day(value)}`, value })
+	}
+	if (pickup.value.date && !options.some((option) => option.value === pickup.value.date))
+		options.unshift({ label: day(pickup.value.date), value: pickup.value.date })
+	return options
+})
+
+// every half hour from 7 am to 7 pm
+const timeOptions = computed(() => {
+	const options: { label: string; value: string }[] = []
+	for (let minutes = 7 * 60; minutes <= 19 * 60; minutes += 30) {
+		const value = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+		options.push({ label: clock(value), value })
+	}
+	for (const chosen of [pickup.value.from, pickup.value.to])
+		if (chosen && !options.some((option) => option.value === chosen)) options.push({ label: clock(chosen), value: chosen })
+	return options.sort((a, b) => a.value.localeCompare(b.value))
+})
+
 const pickupLine = computed(() => {
 	const booked = props.courier.pickup
 	if (!booked?.booked_for) return ''
 	if (booked.unconfirmed) return `${day(booked.booked_for)}: the booking got no answer, so check it with the courier`
-	const hours = booked.booked_for === booked.date ? `, ${booked.from}–${booked.to}` : ''
+	const hours = booked.booked_for === booked.date ? `, ${clock(booked.from)} to ${clock(booked.to)}` : ''
 	return `${day(booked.booked_for)}${hours}${booked.job_number ? ` · job ${booked.job_number}` : ''}`
 })
 
@@ -414,7 +456,7 @@ function confirmPickup() {
 	}
 	dialog.confirm({
 		title: 'Book pickup',
-		message: `Book ${props.courier.provider || 'the courier'} to collect the parcel on ${day(date)} between ${from} and ${to}?`,
+		message: `Book ${props.courier.provider || 'the courier'} to collect the parcel on ${day(date)} between ${clock(from)} and ${clock(to)}${props.courier.pickup?.time_zone ? `, ${props.courier.pickup.time_zone}` : ''}?`,
 		confirmLabel: 'Book pickup',
 		onConfirm: () => bookPickup(false),
 	})
