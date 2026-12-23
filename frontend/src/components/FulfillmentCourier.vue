@@ -1,212 +1,193 @@
 <template>
-	<div class="mt-4 space-y-3 rounded border border-outline-gray-1 p-3">
-		<div class="flex flex-wrap items-center justify-between gap-3">
-			<div class="min-w-0 text-sm">
-				<div class="text-ink-gray-5">Courier</div>
-				<div class="text-base text-ink-gray-8">
-					<template v-if="courier.booked">
-						{{ [courier.provider, courier.service].filter(Boolean).join(': ') }}
-						<span v-if="courier.formatted_amount" class="text-ink-gray-5">
-							&middot; {{ courier.formatted_amount }}
-						</span>
-					</template>
-					<template v-else>Not booked yet</template>
-				</div>
-			</div>
-			<div class="flex flex-wrap gap-2">
-				<Button v-if="courier.can_book && open" variant="solid" @click="openBooking">
-					Book courier
-				</Button>
-				<Button v-if="courier.can_print_label && !courier.labels" variant="solid" :loading="printing" @click="confirmPrint">
-					<template #prefix><LucidePrinter class="size-3.5" /></template>
-					Print label
-				</Button>
-				<Button v-if="courier.labels && courier.printer_label" variant="solid" @click="openPrinterLabel()">
-					<template #prefix><LucidePrinter class="size-3.5" /></template>
-					Print label ({{ courier.printer_label }})
-				</Button>
-				<Button v-if="courier.labels" variant="subtle" @click="openLabels()">
-					<template #prefix><LucideFileText class="size-3.5" /></template>
-					{{ courier.printer_label ? 'Original label' : 'Open label' }}
-				</Button>
-				<Button v-if="canBookPickup" variant="solid" @click="openPickup">
-					<template #prefix><LucideTruck class="size-3.5" /></template>
-					Book pickup
-				</Button>
-			</div>
-		</div>
+	<FulfillmentDetails>
+		<template #rows>
+			<slot name="rows" />
+			<FulfillmentRow label="Courier">
+				<template v-if="courier.booked">
+					{{ courierName }}
+					<span v-if="courier.formatted_amount" class="text-ink-gray-5">&middot; {{ courier.formatted_amount }}</span>
+				</template>
+				<span v-else class="text-ink-gray-5">Not booked yet</span>
+			</FulfillmentRow>
+			<FulfillmentRow v-if="courier.chosen" label="Customer chose">
+				{{ courier.chosen.label }}
+				<span v-if="courier.chosen.formatted_amount" class="text-ink-gray-5">
+					&middot; paid {{ courier.chosen.formatted_amount }}
+				</span>
+			</FulfillmentRow>
+			<FulfillmentRow v-if="courier.parcels?.length" label="Parcel">
+				<div v-for="(parcel, index) in courier.parcels" :key="index">{{ parcelLine(parcel) }}</div>
+			</FulfillmentRow>
+			<FulfillmentRow v-if="courier.pickup?.booked_for" label="Pickup">{{ pickupLine }}</FulfillmentRow>
+			<FulfillmentRow v-if="courier.record" label="Shipment">
+				<a
+					:href="courier.record.url"
+					target="_blank"
+					class="inline-flex items-center gap-1 underline hover:text-ink-gray-9"
+				>
+					{{ courier.record.label }}
+					<LucideExternalLink class="size-3.5" />
+				</a>
+			</FulfillmentRow>
+		</template>
+		<template #dates><slot name="dates" /></template>
+		<template #notes>
+			<slot name="notes" />
+			<p v-if="nextStep && open" class="mt-3 rounded bg-surface-gray-2 px-3 py-2 text-p-sm text-ink-gray-7">
+				<span class="font-medium text-ink-gray-8">Next:</span> {{ nextStep }}
+			</p>
+		</template>
+		<template #actions>
+			<Button v-if="courier.can_book && open" variant="solid" @click="openBooking">Book courier</Button>
+			<Button v-if="courier.can_print_label && !courier.labels" variant="solid" :loading="printing" @click="confirmPrint">
+				<template #prefix><LucidePrinter class="size-3.5" /></template>
+				Print label
+			</Button>
+			<Button v-if="courier.labels && courier.printer_label" variant="solid" @click="openPrinterLabel()">
+				<template #prefix><LucidePrinter class="size-3.5" /></template>
+				Print label ({{ courier.printer_label }})
+			</Button>
+			<Button v-if="canBookPickup" variant="solid" @click="openPickup">
+				<template #prefix><LucideTruck class="size-3.5" /></template>
+				Book pickup
+			</Button>
+			<Button v-if="courier.labels" variant="subtle" @click="openLabels()">
+				<template #prefix><LucideFileText class="size-3.5" /></template>
+				{{ courier.printer_label ? 'Original label' : 'Open label' }}
+			</Button>
+			<slot name="actions" />
+		</template>
+	</FulfillmentDetails>
 
-		<dl class="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
-			<div v-if="courier.chosen">
-				<dt class="text-ink-gray-5">Customer chose</dt>
-				<dd class="text-ink-gray-8">
-					{{ courier.chosen.label }}
-					<span v-if="courier.chosen.formatted_amount" class="text-ink-gray-5">
-						&middot; paid {{ courier.chosen.formatted_amount }}
-					</span>
-				</dd>
-			</div>
-			<div v-if="courier.parcels?.length">
-				<dt class="text-ink-gray-5">Parcel</dt>
-				<dd class="text-ink-gray-8">
-					<div v-for="(parcel, index) in courier.parcels" :key="index">{{ parcelLine(parcel) }}</div>
-				</dd>
-			</div>
-			<div v-if="courier.pickup?.booked_for">
-				<dt class="text-ink-gray-5">Pickup</dt>
-				<dd class="text-ink-gray-8">
-					{{ pickupLine }}
-				</dd>
-			</div>
-			<div v-if="courier.record">
-				<dt class="text-ink-gray-5">Shipment</dt>
-				<dd>
-					<a
-						:href="courier.record.url"
-						target="_blank"
-						class="inline-flex items-center gap-1 text-ink-gray-8 underline hover:text-ink-gray-9"
-					>
-						{{ courier.record.label }}
-						<LucideExternalLink class="size-3.5" />
-					</a>
-				</dd>
-			</div>
-		</dl>
-
-		<p v-if="nextStep && open" class="rounded bg-surface-gray-2 px-3 py-2 text-p-sm text-ink-gray-7">
-			<span class="font-medium text-ink-gray-8">Next:</span> {{ nextStep }}
-		</p>
-
-		<Dialog
-			v-model="booking"
-			:options="{
-				title: 'Book courier',
-				size: 'xl',
-				actions: [
-					{
-						label: chosen && !stale ? `Book ${chosen.service} for ${chosen.formatted_amount}` : 'Book',
-						variant: 'solid',
-						disabled: !chosen || stale,
-						loading: saving,
-						onClick: confirmBook,
-					},
-				],
-			}"
-		>
-			<template #body-content>
-				<div class="space-y-5">
-					<section v-if="courier.parcels_editable" class="space-y-2">
-						<h4 class="text-base font-medium text-ink-gray-8">1. Parcel</h4>
-						<p class="text-p-sm text-ink-gray-6">
-							The packed box as it goes to the courier. Change the size and weight to the real ones,
-							then update the prices.
-						</p>
-						<div
-							v-for="(parcel, index) in parcels"
-							:key="index"
-							class="grid grid-cols-[repeat(5,minmax(0,1fr))_auto] items-end gap-2"
-						>
-							<FormControl v-model.number="parcel.length" type="number" label="Length (cm)" @input="stale = true" />
-							<FormControl v-model.number="parcel.width" type="number" label="Width (cm)" @input="stale = true" />
-							<FormControl v-model.number="parcel.height" type="number" label="Height (cm)" @input="stale = true" />
-							<FormControl v-model.number="parcel.weight" type="number" label="Weight (kg)" @input="stale = true" />
-							<FormControl v-model.number="parcel.count" type="number" label="Boxes" @input="stale = true" />
-							<Button
-								variant="ghost"
-								aria-label="Remove parcel"
-								:disabled="parcels.length < 2"
-								@click="removeParcel(index)"
-							>
-								<template #icon><LucideTrash2 class="size-4" /></template>
-							</Button>
-						</div>
-						<div class="flex flex-wrap gap-2">
-							<Button @click="addParcel">Add parcel</Button>
-							<Button :variant="stale ? 'solid' : 'subtle'" :loading="services.loading" @click="loadServices(true)">
-								Update prices
-							</Button>
-						</div>
-					</section>
-					<p v-else-if="courier.parcels?.length" class="text-p-sm text-ink-gray-6">
-						Parcel: {{ courier.parcels.map(parcelLine).join(', ') }}. Its Shipment is submitted, so change
-						it there.
-					</p>
-
-					<section class="space-y-2">
-						<h4 class="text-base font-medium text-ink-gray-8">
-							{{ courier.parcels_editable ? '2. Service' : 'Service' }}
-						</h4>
-						<div v-if="services.loading" class="flex justify-center py-8"><Spinner class="size-5" /></div>
-						<p v-else-if="services.error" class="text-p-sm text-ink-red-8">
-							{{ errorMessage(services.error, 'Could not get the courier services') }}
-						</p>
-						<p v-else-if="stale" class="text-p-sm text-ink-gray-6">
-							The parcel changed. Update the prices to see what each service costs for it.
-						</p>
-						<p v-else-if="!rows.length" class="text-p-sm text-ink-gray-6">
-							No courier offers a service for this parcel. Check its address, weight and size.
-						</p>
-						<div v-else class="space-y-2">
-							<label
-								v-for="row in rows"
-								:key="row.id"
-								class="flex cursor-pointer items-center gap-3 rounded border p-3"
-								:class="row.id === chosenId ? 'border-outline-gray-4 bg-surface-gray-1' : 'border-outline-gray-1'"
-							>
-								<input v-model="chosenId" type="radio" name="courier-service" :value="row.id" />
-								<div class="min-w-0 flex-1">
-									<div class="text-base text-ink-gray-8">{{ row.service }}</div>
-									<div class="text-sm text-ink-gray-5">
-										{{ [row.provider, row.carrier].filter(Boolean).join(' · ') }}
-										<span v-if="row.preferred" class="ml-1 text-ink-green-7">
-											Customer's choice<template v-if="courier.chosen?.formatted_amount">
-												&middot; paid {{ courier.chosen.formatted_amount }}</template
-											>
-										</span>
-									</div>
-								</div>
-								<div class="text-base font-medium text-ink-gray-8">{{ row.formatted_amount }}</div>
-							</label>
-						</div>
-					</section>
-					<p class="text-p-sm text-ink-gray-5">
-						Booking is free. The courier charges when you print the label, the next step.
-					</p>
-				</div>
-			</template>
-		</Dialog>
-
-		<Dialog
-			v-model="pickupOpen"
-			:options="{
-				title: 'Book pickup',
-				actions: [{ label: 'Book pickup', variant: 'solid', loading: saving, onClick: confirmPickup }],
-			}"
-		>
-			<template #body-content>
-				<div class="space-y-3">
+	<Dialog
+		v-model="booking"
+		:options="{
+			title: 'Book courier',
+			size: 'xl',
+			actions: [
+				{
+					label: chosen && !stale ? `Book ${chosen.service} for ${chosen.formatted_amount}` : 'Book',
+					variant: 'solid',
+					disabled: !chosen || stale,
+					loading: saving,
+					onClick: confirmBook,
+				},
+			],
+		}"
+	>
+		<template #body-content>
+			<div class="space-y-5">
+				<section v-if="courier.parcels_editable" class="space-y-2">
+					<h4 class="text-base font-medium text-ink-gray-8">1. Parcel</h4>
 					<p class="text-p-sm text-ink-gray-6">
-						{{ courier.provider || 'The courier' }} collects the labelled parcel from your pickup address in
-						this window.
+						The packed box as it goes to the courier. Change the size and weight to the real ones,
+						then update the prices.
 					</p>
-					<FormControl v-model="pickup.date" type="select" label="Day" :options="dayOptions" />
-					<div class="grid grid-cols-2 gap-3">
-						<FormControl v-model="pickup.from" type="select" label="Ready from" :options="timeOptions" />
-						<FormControl v-model="pickup.to" type="select" label="Until" :options="timeOptions" />
+					<div
+						v-for="(parcel, index) in parcels"
+						:key="index"
+						class="grid grid-cols-[repeat(5,minmax(0,1fr))_auto] items-end gap-2"
+					>
+						<FormControl v-model.number="parcel.length" type="number" label="Length (cm)" @input="stale = true" />
+						<FormControl v-model.number="parcel.width" type="number" label="Width (cm)" @input="stale = true" />
+						<FormControl v-model.number="parcel.height" type="number" label="Height (cm)" @input="stale = true" />
+						<FormControl v-model.number="parcel.weight" type="number" label="Weight (kg)" @input="stale = true" />
+						<FormControl v-model.number="parcel.count" type="number" label="Boxes" @input="stale = true" />
+						<Button
+							variant="ghost"
+							aria-label="Remove parcel"
+							:disabled="parcels.length < 2"
+							@click="removeParcel(index)"
+						>
+							<template #icon><LucideTrash2 class="size-4" /></template>
+						</Button>
 					</div>
-					<p v-if="courier.pickup?.time_zone" class="text-p-sm text-ink-gray-5">
-						Times are {{ courier.pickup.time_zone }}.
+					<div class="flex flex-wrap gap-2">
+						<Button @click="addParcel">Add parcel</Button>
+						<Button :variant="stale ? 'solid' : 'subtle'" :loading="services.loading" @click="loadServices(true)">
+							Update prices
+						</Button>
+					</div>
+				</section>
+				<p v-else-if="courier.parcels?.length" class="text-p-sm text-ink-gray-6">
+					Parcel: {{ courier.parcels.map(parcelLine).join(', ') }}. Its Shipment is submitted, so change
+					it there.
+				</p>
+
+				<section class="space-y-2">
+					<h4 class="text-base font-medium text-ink-gray-8">
+						{{ courier.parcels_editable ? '2. Service' : 'Service' }}
+					</h4>
+					<div v-if="services.loading" class="flex justify-center py-8"><Spinner class="size-5" /></div>
+					<p v-else-if="services.error" class="text-p-sm text-ink-red-8">
+						{{ errorMessage(services.error, 'Could not get the courier services') }}
 					</p>
-					<FormControl
-						v-model="pickup.instructions"
-						type="textarea"
-						label="Instructions for the driver"
-						placeholder="Optional, e.g. at the workshop door"
-					/>
+					<p v-else-if="stale" class="text-p-sm text-ink-gray-6">
+						The parcel changed. Update the prices to see what each service costs for it.
+					</p>
+					<p v-else-if="!rows.length" class="text-p-sm text-ink-gray-6">
+						No courier offers a service for this parcel. Check its address, weight and size.
+					</p>
+					<div v-else class="space-y-2">
+						<label
+							v-for="row in rows"
+							:key="row.id"
+							class="flex cursor-pointer items-center gap-3 rounded border p-3"
+							:class="row.id === chosenId ? 'border-outline-gray-4 bg-surface-gray-1' : 'border-outline-gray-1'"
+						>
+							<input v-model="chosenId" type="radio" name="courier-service" :value="row.id" />
+							<div class="min-w-0 flex-1">
+								<div class="text-base text-ink-gray-8">{{ row.service }}</div>
+								<div class="text-sm text-ink-gray-5">
+									{{ [row.provider, row.carrier].filter(Boolean).join(' · ') }}
+									<span v-if="row.preferred" class="ml-1 text-ink-green-7">
+										Customer's choice<template v-if="courier.chosen?.formatted_amount">
+											&middot; paid {{ courier.chosen.formatted_amount }}</template
+										>
+									</span>
+								</div>
+							</div>
+							<div class="text-base font-medium text-ink-gray-8">{{ row.formatted_amount }}</div>
+						</label>
+					</div>
+				</section>
+				<p class="text-p-sm text-ink-gray-5">
+					Booking is free. The courier charges when you print the label, the next step.
+				</p>
+			</div>
+		</template>
+	</Dialog>
+
+	<Dialog
+		v-model="pickupOpen"
+		:options="{
+			title: 'Book pickup',
+			actions: [{ label: 'Book pickup', variant: 'solid', loading: saving, onClick: confirmPickup }],
+		}"
+	>
+		<template #body-content>
+			<div class="space-y-3">
+				<p class="text-p-sm text-ink-gray-6">
+					{{ courier.provider || 'The courier' }} collects the labelled parcel from your pickup address in
+					this window.
+				</p>
+				<FormControl v-model="pickup.date" type="select" label="Day" :options="dayOptions" />
+				<div class="grid grid-cols-2 gap-3">
+					<FormControl v-model="pickup.from" type="select" label="Ready from" :options="timeOptions" />
+					<FormControl v-model="pickup.to" type="select" label="Until" :options="timeOptions" />
 				</div>
-			</template>
-		</Dialog>
-	</div>
+				<p v-if="courier.pickup?.time_zone" class="text-p-sm text-ink-gray-5">
+					Times are {{ courier.pickup.time_zone }}.
+				</p>
+				<FormControl
+					v-model="pickup.instructions"
+					type="textarea"
+					label="Instructions for the driver"
+					placeholder="Optional, e.g. at the workshop door"
+				/>
+			</div>
+		</template>
+	</Dialog>
 </template>
 
 <script setup lang="ts">
@@ -218,6 +199,9 @@ import LucideFileText from '~icons/lucide/file-text'
 import LucidePrinter from '~icons/lucide/printer'
 import LucideTruck from '~icons/lucide/truck'
 import LucideTrash2 from '~icons/lucide/trash-2'
+
+import FulfillmentDetails from '@/components/FulfillmentDetails.vue'
+import FulfillmentRow from '@/components/FulfillmentRow.vue'
 
 export interface Parcel {
 	length: number
@@ -300,12 +284,19 @@ const nextStep = computed(() => {
 	return ''
 })
 
+// the service, with the courier's name when the service does not already carry it
+const courierName = computed(() => {
+	const { provider, service } = props.courier
+	if (!service) return provider || ''
+	return provider && !service.includes(provider) ? `${provider} · ${service}` : service
+})
+
 const canBookPickup = computed(
 	() => props.open && !!props.courier.pickup?.can_book && !props.courier.pickup.job_number,
 )
 
 function day(value: string) {
-	return new Date(`${value}T00:00:00`).toLocaleDateString(undefined, {
+	return new Date(`${value}T00:00:00`).toLocaleDateString('en-GB', {
 		weekday: 'short',
 		day: 'numeric',
 		month: 'short',

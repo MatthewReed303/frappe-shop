@@ -1,6 +1,9 @@
 <template>
 	<section class="rounded-lg border border-outline-gray-1 p-4">
-		<h2 class="text-base font-medium text-ink-gray-8">Fulfillment</h2>
+		<div class="flex items-center justify-between gap-3">
+			<h2 class="text-base font-medium text-ink-gray-8">Fulfillment</h2>
+			<FulfillmentStatusBadge v-if="list.length === 1 && list[0].fulfillment" :status="list[0].fulfillment.status" />
+		</div>
 
 		<div v-if="loading" class="mt-4 space-y-2">
 			<div class="h-4 w-1/3 animate-pulse rounded bg-surface-gray-2" />
@@ -18,7 +21,7 @@
 			<FulfillmentParcel
 				v-for="(parcel, index) in list"
 				:key="parcel.warehouse || index"
-				class="py-3 first:pt-0 last:pb-0"
+				class="py-4 first:pt-0 last:pb-0"
 				:order="order"
 				:docstatus="docstatus"
 				:parcel="parcel"
@@ -35,6 +38,7 @@ import { computed } from 'vue'
 import { createResource } from 'frappe-ui'
 
 import FulfillmentParcel, { type Parcel } from '@/components/FulfillmentParcel.vue'
+import FulfillmentStatusBadge from '@/components/FulfillmentStatusBadge.vue'
 
 export type { FulfillmentSummary } from '@/components/FulfillmentParcel.vue'
 

@@ -1,75 +1,56 @@
 <template>
 	<div>
-		<div v-if="title || shipment" class="flex items-center justify-between gap-3">
-			<div v-if="title">
+		<div v-if="title" class="flex items-center justify-between gap-3">
+			<div>
 				<h3 class="text-sm font-medium text-ink-gray-8">{{ title }}</h3>
 				<p class="text-p-sm text-ink-gray-5">{{ itemsLine }}</p>
 			</div>
-			<FulfillmentStatusBadge v-if="shipment" :status="shipment.status" class="ml-auto" />
+			<FulfillmentStatusBadge v-if="shipment" :status="shipment.status" />
 		</div>
 
-		<template v-if="shipment">
-			<dl class="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
-				<div>
-					<dt class="text-sm text-ink-gray-5">Provider</dt>
-					<dd class="text-base text-ink-gray-8">{{ shipment.provider_label }}</dd>
-				</div>
-				<div>
-					<dt class="text-sm text-ink-gray-5">Reference</dt>
-					<dd class="truncate text-base text-ink-gray-8">{{ shipment.external_id || 'Not set' }}</dd>
-				</div>
-				<div>
-					<dt class="text-sm text-ink-gray-5">Carrier</dt>
-					<dd class="text-base text-ink-gray-8">{{ shipment.carrier || 'Not set' }}</dd>
-				</div>
-				<div>
-					<dt class="text-sm text-ink-gray-5">Tracking number</dt>
-					<dd class="truncate text-base text-ink-gray-8">
-						<a
-							v-if="shipment.tracking_url"
-							:href="shipment.tracking_url"
-							target="_blank"
-							class="inline-flex items-center gap-1 underline hover:text-ink-gray-9"
-						>
-							{{ shipment.tracking_number }}
-							<LucideExternalLink class="size-3.5" />
-						</a>
-						<span v-else>{{ shipment.tracking_number || 'Not set' }}</span>
-					</dd>
-				</div>
-			</dl>
-
-			<FulfillmentCourier
-				v-if="shipment.courier"
-				:fulfillment="shipment.name"
-				:courier="shipment.courier"
-				:open="isOpen"
-				@changed="afterAction"
-			/>
-
-			<p
-				v-if="shipment.status === 'Failed' && shipment.error"
-				class="mt-4 rounded bg-surface-red-1 px-3 py-2 text-sm text-ink-red-8"
-			>
-				{{ shipment.error }}
-			</p>
-
-			<dl v-if="timeline.length" class="mt-4 border-t border-outline-gray-1 pt-3 text-sm">
-				<div v-for="event in timeline" :key="event.label" class="flex justify-between py-0.5">
-					<dt class="text-ink-gray-5">{{ event.label }}</dt>
-					<dd class="text-ink-gray-7">{{ formatDateTime(event.on) }}</dd>
-				</div>
-			</dl>
-
-			<div class="mt-4 flex flex-wrap items-center gap-2">
-				<Button v-if="canMarkShipped" variant="solid" @click="showShipDialog = true">
-					Mark shipped
-				</Button>
+		<component
+			:is="shipment.courier ? FulfillmentCourier : FulfillmentDetails"
+			v-if="shipment"
+			v-bind="shipment.courier ? { fulfillment: shipment.name, courier: shipment.courier, open: isOpen } : {}"
+			@changed="afterAction"
+		>
+			<template #rows>
+				<FulfillmentRow label="Provider">{{ shipment.provider_label }}</FulfillmentRow>
+				<FulfillmentRow v-if="shipment.carrier" label="Carrier">{{ shipment.carrier }}</FulfillmentRow>
+				<FulfillmentRow v-if="shipment.tracking_number" label="Tracking number">
+					<a
+						v-if="shipment.tracking_url"
+						:href="shipment.tracking_url"
+						target="_blank"
+						class="inline-flex items-center gap-1 underline hover:text-ink-gray-9"
+					>
+						{{ shipment.tracking_number }}
+						<LucideExternalLink class="size-3.5" />
+					</a>
+					<template v-else>{{ shipment.tracking_number }}</template>
+				</FulfillmentRow>
+				<FulfillmentRow v-if="showReference" label="Reference">{{ shipment.external_id }}</FulfillmentRow>
+			</template>
+			<template #dates>
+				<FulfillmentRow v-for="event in timeline" :key="event.label" :label="event.label">
+					{{ formatDateTime(event.on) }}
+				</FulfillmentRow>
+			</template>
+			<template #notes>
+				<p
+					v-if="shipment.status === 'Failed' && shipment.error"
+					class="mt-3 rounded bg-surface-red-1 px-3 py-2 text-sm text-ink-red-8"
+				>
+					{{ shipment.error }}
+				</p>
+			</template>
+			<template #actions>
+				<Button v-if="canMarkShipped" variant="solid" @click="showShipDialog = true">Mark shipped</Button>
 				<Button v-if="canMarkReady" variant="solid" :loading="busy === 'ready'" @click="markReady">
 					Ready to collect
 				</Button>
 				<Button v-if="canMarkDelivered" variant="solid" :loading="busy === 'delivered'" @click="markDelivered">
-					{{ shipment?.provider === 'pickup' ? 'Collected' : 'Mark delivered' }}
+					{{ shipment.provider === 'pickup' ? 'Collected' : 'Mark delivered' }}
 				</Button>
 				<Button v-if="canResend" variant="solid" :loading="busy === 'send'" @click="send">
 					Send to fulfillment
@@ -78,11 +59,11 @@
 					<template #prefix><LucideRefreshCw class="size-3.5" /></template>
 					Refresh status
 				</Button>
-				<Button v-if="isOpen" theme="red" variant="ghost" @click="confirmCancel">
+				<Button v-if="isOpen" class="ml-auto" theme="red" variant="ghost" @click="confirmCancel">
 					Cancel shipment
 				</Button>
-			</div>
-		</template>
+			</template>
+		</component>
 
 		<template v-else>
 			<p class="mt-3 text-p-base text-ink-gray-6">
@@ -134,6 +115,8 @@ import LucideExternalLink from '~icons/lucide/external-link'
 import LucideRefreshCw from '~icons/lucide/refresh-cw'
 
 import FulfillmentCourier, { type Courier } from '@/components/FulfillmentCourier.vue'
+import FulfillmentDetails from '@/components/FulfillmentDetails.vue'
+import FulfillmentRow from '@/components/FulfillmentRow.vue'
 import FulfillmentShipDialog from '@/components/FulfillmentShipDialog.vue'
 import FulfillmentStatusBadge from '@/components/FulfillmentStatusBadge.vue'
 import { formatDateTime } from '@/utils/format'
@@ -278,6 +261,11 @@ function markDelivered() {
 const canResend = computed(
 	() =>
 		!!shipment.value && !cancelled.value && ['Cancelled', 'Failed'].includes(shipment.value.status),
+)
+
+// the provider's own reference, unless it is the Shipment already linked
+const showReference = computed(
+	() => !!shipment.value?.external_id && shipment.value.external_id !== shipment.value.courier?.record?.label,
 )
 
 const canRefresh = computed(() => isOpen.value || shipment.value?.status === 'Delivered')
