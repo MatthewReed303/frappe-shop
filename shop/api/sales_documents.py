@@ -132,7 +132,10 @@ def get_document(doctype: str, name: str) -> dict:
 			"terms": doc.terms or "",
 			"discount_percentage": flt(doc.additional_discount_percentage),
 		},
-		"preview": preview(doc),
+		"preview": invoice_preview(doc)
+		if doctype == "Sales Invoice" and doc.docstatus == 0
+		else preview(doc),
+		"shipping": doc.get("shop_shipping_option") or "",
 		"link": sd.document_url(doc) if doc.get("shop_sent_on") else None,
 		"accepted_on": str(doc.get("shop_accepted_on") or "")[:16] or None,
 		"made": made_from(doc),
@@ -374,3 +377,66 @@ def editor_options() -> dict:
 		),
 		"quote_valid_days": cint(totals.settings().get("quote_valid_days")) or 30,
 	}
+
+
+def address_values(doc) -> frappe._dict:
+	name = doc.shipping_address_name or doc.customer_address
+	if not name:
+		return frappe._dict(country=totals.company_country())
+	return frappe._dict(frappe.db.get_value("Address", name, sd.ADDRESS_FIELDS, as_dict=True))
+
+
+def draft_invoice(name: str):
+	invoice = frappe.get_doc("Sales Invoice", name)
+	invoice.check_permission("write")
+	if invoice.docstatus != 0 or invoice.get("shop_sent_on"):
+		frappe.throw(_("{0} has been sent and can't be changed").format(name))
+	return invoice
+
+
+def invoice_preview(invoice) -> dict:
+	"""A draft invoice as it will be made out: with the shipping and duties chosen for it."""
+	from shop.storefront import checkout, documents
+
+	if not invoice.get("shop_shipping_option") or invoice.get("shop_allow_pay_now"):
+		return preview(invoice)
+	with checkout.elevated():
+		try:
+			return preview(
+				sd.priced(documents.document_cart(invoice), invoice, address_values(invoice)).order
+			)
+		except frappe.ValidationError:
+			frappe.clear_messages()
+			return preview(invoice)
+
+
+@frappe.whitelist()
+def shipping_options(name: str) -> dict:
+	"""The services the store would ship a draft invoice with, to its address, as checkout offers them."""
+	only_managers()
+	from shop.storefront import checkout, documents
+
+	invoice = draft_invoice(name)
+	with checkout.elevated():
+		quoted = totals.compute(documents.document_cart(invoice), address_values(invoice))
+	return {
+		"options": [
+			{
+				"id": option["id"],
+				"label": option["label"],
+				"amount": totals.money(option.get("customer_amount") or 0, invoice.currency),
+			}
+			for option in quoted.shipping_options
+		],
+		"messages": quoted.shipping_messages,
+		"chosen": invoice.get("shop_shipping_option") or "",
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def set_shipping(name: str, option: str | None = None) -> dict:
+	"""The shipping a bank transfer invoice is made out with, or none."""
+	only_managers()
+	invoice = draft_invoice(name)
+	invoice.db_set("shop_shipping_option", option or None)
+	return invoice_preview(invoice)

@@ -1,0 +1,1092 @@
+{
+ "authenticated_access": 0,
+ "blocks": [
+  {
+   "attributes": {},
+   "baseStyles": {
+    "alignItems": "center",
+    "backgroundColor": "var(--5606e7cf-f76c-4598-b795-d92c7e39fa39, #FFFFFF)",
+    "color": "var(--f32b020d-8d73-41c1-9d55-30c9ee4d15fc, #18181B)",
+    "display": "flex",
+    "flexDirection": "column",
+    "flexShrink": 0,
+    "fontFamily": "Inter",
+    "minHeight": "100vh",
+    "width": "100%"
+   },
+   "blockId": "73eb898e8b",
+   "blockName": "Root",
+   "children": [
+    {
+     "blockId": "744b8e9d27",
+     "children": [
+      {
+       "blockId": "c6e18b7147",
+       "children": [],
+       "isChildOfComponent": "shop-navbar",
+       "referenceBlockId": "a6d3ae75d0"
+      },
+      {
+       "blockId": "f1b2d37508",
+       "children": [
+        {
+         "blockId": "95649daf00",
+         "children": [
+          {
+           "blockId": "daef1d3989",
+           "children": [],
+           "isChildOfComponent": "shop-navbar",
+           "referenceBlockId": "24029e2b5c"
+          },
+          {
+           "blockId": "20fe5db98b",
+           "children": [],
+           "isChildOfComponent": "shop-navbar",
+           "referenceBlockId": "e402db0b58"
+          }
+         ],
+         "isChildOfComponent": "shop-navbar",
+         "referenceBlockId": "a20686e6b3"
+        },
+        {
+         "blockId": "75e87a71c9",
+         "children": [
+          {
+           "blockId": "6f74086084",
+           "children": [],
+           "isChildOfComponent": "shop-navbar",
+           "referenceBlockId": "f9cca459da"
+          },
+          {
+           "blockId": "3c211156a5",
+           "children": [],
+           "isChildOfComponent": "shop-navbar",
+           "referenceBlockId": "5d36c352f6"
+          },
+          {
+           "blockId": "e3b0ac2b0a",
+           "children": [],
+           "isChildOfComponent": "shop-navbar",
+           "referenceBlockId": "688623f08e"
+          },
+          {
+           "blockId": "c3b7c637b8",
+           "children": [],
+           "isChildOfComponent": "shop-navbar",
+           "referenceBlockId": "ce39ddb3be"
+          },
+          {
+           "blockId": "a1bac91231",
+           "children": [],
+           "isChildOfComponent": "shop-navbar",
+           "referenceBlockId": "3b8b9bb24f"
+          },
+          {
+           "blockId": "c28a3954be",
+           "children": [],
+           "isChildOfComponent": "shop-navbar",
+           "referenceBlockId": "7f1f4502d4"
+          },
+          {
+           "blockId": "0916ecb710",
+           "children": [
+            {
+             "blockId": "d1733c6fdb",
+             "children": [],
+             "isChildOfComponent": "shop-navbar",
+             "referenceBlockId": "57637ced50"
+            },
+            {
+             "blockId": "a2aecaabf9",
+             "children": [],
+             "isChildOfComponent": "shop-navbar",
+             "referenceBlockId": "756e1c3c2f"
+            }
+           ],
+           "isChildOfComponent": "shop-navbar",
+           "referenceBlockId": "bab4d3ccaa"
+          }
+         ],
+         "isChildOfComponent": "shop-navbar",
+         "referenceBlockId": "cb6670a5ba"
+        }
+       ],
+       "isChildOfComponent": "shop-navbar",
+       "referenceBlockId": "81f142aa8e"
+      }
+     ],
+     "extendedFromComponent": "shop-navbar"
+    },
+    {
+     "attributes": {},
+     "baseStyles": {
+      "alignItems": "flex-start",
+      "display": "flex",
+      "flexDirection": "column",
+      "flexShrink": 0,
+      "gap": "16px",
+      "maxWidth": "760px",
+      "padding": "52px 40px 88px",
+      "width": "100%"
+     },
+     "blockId": "5508ca2849",
+     "blockName": "Section · Your invoice",
+     "children": [
+      {
+       "attributes": {},
+       "baseStyles": {
+        "color": "var(--f32b020d-8d73-41c1-9d55-30c9ee4d15fc, #18181B)",
+        "fontSize": "26px",
+        "fontWeight": "600",
+        "height": "fit-content",
+        "letterSpacing": "-0.01em",
+        "lineHeight": "1.15",
+        "width": "fit-content"
+       },
+       "blockId": "7fcf2004c5",
+       "children": [],
+       "classes": [],
+       "customAttributes": {},
+       "element": "h1",
+       "innerHTML": "Your invoice",
+       "mobileStyles": {
+        "fontSize": "22px"
+       },
+       "tabletStyles": {}
+      },
+      {
+       "attributes": {},
+       "baseStyles": {},
+       "blockId": "1521845652",
+       "children": [],
+       "classes": [
+        "checkout-hint"
+       ],
+       "customAttributes": {},
+       "element": "p",
+       "innerHTML": "This invoice link isn't valid. Check the link in your email, or contact us.",
+       "mobileStyles": {},
+       "tabletStyles": {},
+       "visibilityCondition": {
+        "comesFrom": "dataScript",
+        "key": "document_invalid"
+       }
+      },
+      {
+       "attributes": {},
+       "baseStyles": {
+        "width": "100%"
+       },
+       "blockId": "8a76373ef6",
+       "blockName": "Quote Card",
+       "children": [
+        {
+         "attributes": {},
+         "baseStyles": {
+          "backgroundColor": "var(--5606e7cf-f76c-4598-b795-d92c7e39fa39, #FFFFFF)",
+          "borderColor": "var(--faaf07da-6dd1-479e-b766-862cdabc746b, #E4E4E7)",
+          "borderRadius": "4px",
+          "borderStyle": "solid",
+          "borderWidth": "1px",
+          "display": "flex",
+          "flexDirection": "column",
+          "gap": "14px",
+          "height": "fit-content",
+          "padding": "22px",
+          "width": "100%"
+         },
+         "blockId": "31e537457f",
+         "blockName": "Summary Card",
+         "children": [
+          {
+           "attributes": {},
+           "baseStyles": {
+            "display": "flex",
+            "justifyContent": "space-between",
+            "width": "100%"
+           },
+           "blockId": "d7987a7a91",
+           "children": [
+            {
+             "attributes": {},
+             "baseStyles": {
+              "display": "flex",
+              "flexDirection": "column",
+              "gap": "2px"
+             },
+             "blockId": "b55968ebd1",
+             "children": [
+              {
+               "attributes": {},
+               "baseStyles": {
+                "color": "var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A)",
+                "fontSize": "12px",
+                "height": "fit-content",
+                "width": "fit-content"
+               },
+               "blockId": "52368733d2",
+               "children": [],
+               "classes": [],
+               "customAttributes": {},
+               "dynamicValues": [
+                {
+                 "comesFrom": "dataScript",
+                 "key": "document.kind",
+                 "property": "innerHTML",
+                 "type": "key"
+                }
+               ],
+               "element": "p",
+               "innerHTML": "",
+               "mobileStyles": {},
+               "tabletStyles": {}
+              },
+              {
+               "attributes": {},
+               "baseStyles": {
+                "fontSize": "15px",
+                "fontWeight": "600",
+                "height": "fit-content",
+                "width": "fit-content"
+               },
+               "blockId": "196f155c48",
+               "children": [],
+               "classes": [],
+               "customAttributes": {},
+               "dynamicValues": [
+                {
+                 "comesFrom": "dataScript",
+                 "key": "document.name",
+                 "property": "innerHTML",
+                 "type": "key"
+                }
+               ],
+               "element": "h2",
+               "innerHTML": "Quote",
+               "mobileStyles": {},
+               "tabletStyles": {}
+              }
+             ],
+             "classes": [],
+             "customAttributes": {},
+             "element": "div",
+             "mobileStyles": {},
+             "tabletStyles": {}
+            },
+            {
+             "attributes": {},
+             "baseStyles": {
+              "color": "var(--1cccbee6-3c64-47a2-8e18-339ccc1a58eb, #C2410C)",
+              "fontSize": "13px",
+              "fontWeight": "600",
+              "height": "fit-content",
+              "width": "fit-content"
+             },
+             "blockId": "35f01ed161",
+             "children": [],
+             "classes": [],
+             "customAttributes": {},
+             "dynamicValues": [
+              {
+               "comesFrom": "dataScript",
+               "key": "document.status",
+               "property": "innerHTML",
+               "type": "key"
+              }
+             ],
+             "element": "p",
+             "innerHTML": "",
+             "mobileStyles": {},
+             "tabletStyles": {}
+            }
+           ],
+           "classes": [],
+           "customAttributes": {},
+           "element": "div",
+           "mobileStyles": {},
+           "tabletStyles": {}
+          },
+          {
+           "attributes": {},
+           "baseStyles": {
+            "color": "var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A)",
+            "fontSize": "12px",
+            "gridColumn": "span 2",
+            "lineHeight": "1.5",
+            "width": "100%"
+           },
+           "blockId": "0f1329703c",
+           "children": [],
+           "classes": [
+            "checkout-hint"
+           ],
+           "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "document.valid_till",
+             "property": "innerHTML",
+             "type": "key"
+            }
+           ],
+           "element": "p",
+           "innerHTML": "",
+           "mobileStyles": {},
+           "tabletStyles": {}
+          },
+          {
+           "attributes": {},
+           "baseStyles": {},
+           "blockId": "87faca24c6",
+           "blockName": "Document Note",
+           "children": [],
+           "classes": [
+            "document-note"
+           ],
+           "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "document.note",
+             "property": "innerHTML",
+             "type": "key"
+            }
+           ],
+           "element": "p",
+           "innerHTML": "",
+           "mobileStyles": {},
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "document.note"
+           }
+          },
+          {
+           "attributes": {},
+           "baseStyles": {
+            "color": "var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A)",
+            "fontSize": "12px",
+            "gridColumn": "span 2",
+            "lineHeight": "1.5",
+            "width": "100%"
+           },
+           "blockId": "94a01b56d9",
+           "children": [],
+           "classes": [
+            "checkout-hint"
+           ],
+           "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "document.lead_time",
+             "property": "innerHTML",
+             "type": "key"
+            }
+           ],
+           "element": "p",
+           "innerHTML": "",
+           "mobileStyles": {},
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "document.lead_time"
+           }
+          },
+          {
+           "attributes": {},
+           "baseStyles": {
+            "color": "var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A)",
+            "fontSize": "12px",
+            "gridColumn": "span 2",
+            "lineHeight": "1.5",
+            "width": "100%"
+           },
+           "blockId": "4789d98e7e",
+           "children": [],
+           "classes": [
+            "checkout-hint"
+           ],
+           "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "document.reference",
+             "property": "innerHTML",
+             "type": "key"
+            }
+           ],
+           "element": "p",
+           "innerHTML": "",
+           "mobileStyles": {},
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "document.reference"
+           }
+          },
+          {
+           "attributes": {},
+           "baseStyles": {
+            "width": "100%"
+           },
+           "blockId": "d547eb1c44",
+           "blockName": "Quote Lines",
+           "children": [],
+           "classes": [
+            "order-totals"
+           ],
+           "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "document.lines_html",
+             "property": "innerHTML",
+             "type": "key"
+            }
+           ],
+           "element": "div",
+           "innerHTML": "",
+           "mobileStyles": {},
+           "tabletStyles": {}
+          },
+          {
+           "attributes": {},
+           "baseStyles": {
+            "width": "100%"
+           },
+           "blockId": "307aa25efc",
+           "blockName": "Document Payment",
+           "children": [],
+           "classes": [],
+           "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "document.payment_html",
+             "property": "innerHTML",
+             "type": "key"
+            }
+           ],
+           "element": "div",
+           "innerHTML": "",
+           "mobileStyles": {},
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "document.payment_html"
+           }
+          },
+          {
+           "attributes": {},
+           "baseStyles": {},
+           "blockId": "505ff7a215",
+           "children": [],
+           "classes": [
+            "order-pay-button",
+            "secondary"
+           ],
+           "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "document.pdf_url",
+             "property": "href",
+             "type": "attribute"
+            }
+           ],
+           "element": "a",
+           "innerHTML": "Download PDF",
+           "mobileStyles": {},
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "document.pdf_url"
+           }
+          }
+         ],
+         "classes": [],
+         "customAttributes": {},
+         "element": "div",
+         "mobileStyles": {},
+         "tabletStyles": {}
+        }
+       ],
+       "classes": [],
+       "customAttributes": {},
+       "element": "div",
+       "mobileStyles": {},
+       "tabletStyles": {},
+       "visibilityCondition": {
+        "comesFrom": "dataScript",
+        "key": "document"
+       }
+      },
+      {
+       "attributes": {},
+       "baseStyles": {},
+       "blockId": "cda1781b1a",
+       "blockName": "Quote Actions",
+       "children": [
+        {
+         "attributes": {},
+         "baseStyles": {},
+         "blockId": "268da7ed5b",
+         "children": [],
+         "classes": [
+          "order-pay-button"
+         ],
+         "customAttributes": {},
+         "dynamicValues": [
+          {
+           "comesFrom": "dataScript",
+           "key": "document.pay_url",
+           "property": "href",
+           "type": "attribute"
+          }
+         ],
+         "element": "a",
+         "innerHTML": "Pay now",
+         "mobileStyles": {},
+         "tabletStyles": {},
+         "visibilityCondition": {
+          "comesFrom": "dataScript",
+          "key": "document.pay_url"
+         }
+        },
+        {
+         "attributes": {},
+         "baseStyles": {},
+         "blockId": "c4e30581c5",
+         "children": [],
+         "classes": [
+          "checkout-note"
+         ],
+         "customAttributes": {},
+         "element": "p",
+         "innerHTML": "Choose the shipping and how to pay at checkout.",
+         "mobileStyles": {},
+         "tabletStyles": {},
+         "visibilityCondition": {
+          "comesFrom": "dataScript",
+          "key": "document.pay_url"
+         }
+        },
+        {
+         "attributes": {
+          "data-shop": "quote-accept",
+          "type": "button"
+         },
+         "baseStyles": {},
+         "blockId": "a099b26d56",
+         "children": [],
+         "classes": [
+          "order-pay-button"
+         ],
+         "customAttributes": {},
+         "dynamicValues": [
+          {
+           "comesFrom": "dataScript",
+           "key": "document.name",
+           "property": "data-quote",
+           "type": "attribute"
+          },
+          {
+           "comesFrom": "dataScript",
+           "key": "document.token",
+           "property": "data-token",
+           "type": "attribute"
+          }
+         ],
+         "element": "button",
+         "innerHTML": "Accept",
+         "mobileStyles": {},
+         "tabletStyles": {},
+         "visibilityCondition": {
+          "comesFrom": "dataScript",
+          "key": "document.can_accept"
+         }
+        },
+        {
+         "attributes": {},
+         "baseStyles": {},
+         "blockId": "8b868ea9d9",
+         "blockName": "Decline",
+         "children": [
+          {
+           "attributes": {},
+           "baseStyles": {},
+           "blockId": "15b691f86c",
+           "children": [],
+           "classes": [],
+           "customAttributes": {},
+           "element": "summary",
+           "innerHTML": "Decline",
+           "mobileStyles": {},
+           "tabletStyles": {}
+          },
+          {
+           "attributes": {
+            "data-shop": "quote-decline"
+           },
+           "baseStyles": {},
+           "blockId": "06468c7ca9",
+           "children": [
+            {
+             "attributes": {
+              "aria-label": "Why you're declining",
+              "name": "reason",
+              "placeholder": "Tell us why, if you like",
+              "rows": "3"
+             },
+             "baseStyles": {},
+             "blockId": "f4c6295c13",
+             "children": [],
+             "classes": [],
+             "customAttributes": {},
+             "element": "textarea",
+             "mobileStyles": {},
+             "tabletStyles": {}
+            },
+            {
+             "attributes": {
+              "data-shop": "error",
+              "role": "alert"
+             },
+             "baseStyles": {
+              "display": "none",
+              "gridColumn": "span 2"
+             },
+             "blockId": "b646a1302f",
+             "children": [],
+             "classes": [
+              "checkout-error"
+             ],
+             "customAttributes": {},
+             "element": "div",
+             "mobileStyles": {},
+             "tabletStyles": {}
+            },
+            {
+             "attributes": {
+              "type": "submit"
+             },
+             "baseStyles": {},
+             "blockId": "222674c241",
+             "children": [],
+             "classes": [
+              "quote-button"
+             ],
+             "customAttributes": {},
+             "element": "button",
+             "innerHTML": "Decline",
+             "mobileStyles": {},
+             "tabletStyles": {}
+            }
+           ],
+           "classes": [],
+           "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "document.name",
+             "property": "data-quote",
+             "type": "attribute"
+            },
+            {
+             "comesFrom": "dataScript",
+             "key": "document.token",
+             "property": "data-token",
+             "type": "attribute"
+            }
+           ],
+           "element": "form",
+           "mobileStyles": {},
+           "tabletStyles": {}
+          }
+         ],
+         "classes": [],
+         "customAttributes": {},
+         "element": "details",
+         "mobileStyles": {},
+         "tabletStyles": {},
+         "visibilityCondition": {
+          "comesFrom": "dataScript",
+          "key": "document.can_decline"
+         }
+        },
+        {
+         "attributes": {},
+         "baseStyles": {},
+         "blockId": "1df212e19e",
+         "children": [],
+         "classes": [
+          "form-done"
+         ],
+         "customAttributes": {},
+         "dynamicValues": [
+          {
+           "comesFrom": "dataScript",
+           "key": "document.accepted",
+           "property": "innerHTML",
+           "type": "key"
+          }
+         ],
+         "element": "p",
+         "innerHTML": "",
+         "mobileStyles": {},
+         "tabletStyles": {},
+         "visibilityCondition": {
+          "comesFrom": "dataScript",
+          "key": "document.accepted"
+         }
+        },
+        {
+         "attributes": {
+          "data-shop": "quote-result",
+          "hidden": "hidden"
+         },
+         "baseStyles": {},
+         "blockId": "3f4f85bbc1",
+         "children": [],
+         "classes": [
+          "form-done"
+         ],
+         "customAttributes": {},
+         "element": "p",
+         "innerHTML": "",
+         "mobileStyles": {},
+         "tabletStyles": {}
+        }
+       ],
+       "classes": [
+        "document-actions"
+       ],
+       "customAttributes": {},
+       "element": "div",
+       "mobileStyles": {},
+       "tabletStyles": {}
+      },
+      {
+       "attributes": {
+        "href": "/account/orders"
+       },
+       "baseStyles": {},
+       "blockId": "bfd79ad449",
+       "children": [],
+       "classes": [
+        "order-pay-button"
+       ],
+       "customAttributes": {},
+       "dynamicValues": [
+        {
+         "comesFrom": "dataScript",
+         "key": "document.order_url",
+         "property": "href",
+         "type": "attribute"
+        }
+       ],
+       "element": "a",
+       "innerHTML": "View the order",
+       "mobileStyles": {},
+       "tabletStyles": {},
+       "visibilityCondition": {
+        "comesFrom": "dataScript",
+        "key": "document.order_url"
+       }
+      }
+     ],
+     "classes": [],
+     "customAttributes": {},
+     "element": "div",
+     "mobileStyles": {
+      "padding": "36px 18px 64px"
+     },
+     "tabletStyles": {}
+    },
+    {
+     "blockId": "1183293b92",
+     "children": [
+      {
+       "blockId": "1fbc628ceb",
+       "children": [
+        {
+         "blockId": "8b2531b7a0",
+         "children": [
+          {
+           "blockId": "b07698b1cd",
+           "children": [
+            {
+             "blockId": "fe8493eb29",
+             "children": [],
+             "isChildOfComponent": "shop-footer",
+             "referenceBlockId": "54b2b2553d"
+            },
+            {
+             "blockId": "b9004954c2",
+             "children": [],
+             "isChildOfComponent": "shop-footer",
+             "referenceBlockId": "540dfe51d5"
+            }
+           ],
+           "isChildOfComponent": "shop-footer",
+           "referenceBlockId": "33797f0bf7"
+          },
+          {
+           "blockId": "af7e5f1935",
+           "children": [],
+           "isChildOfComponent": "shop-footer",
+           "referenceBlockId": "f8fac27bcd"
+          }
+         ],
+         "isChildOfComponent": "shop-footer",
+         "referenceBlockId": "d51f4b3f0a"
+        },
+        {
+         "blockId": "f90c25bd0c",
+         "children": [
+          {
+           "blockId": "5a10b374f3",
+           "children": [
+            {
+             "blockId": "852f1d9548",
+             "children": [],
+             "isChildOfComponent": "shop-footer",
+             "referenceBlockId": "325db63c3f"
+            },
+            {
+             "blockId": "4304ad284c",
+             "children": [],
+             "isChildOfComponent": "shop-footer",
+             "referenceBlockId": "050b2fd233"
+            },
+            {
+             "blockId": "6efd7185ee",
+             "children": [],
+             "isChildOfComponent": "shop-footer",
+             "referenceBlockId": "47462b9b3c"
+            }
+           ],
+           "isChildOfComponent": "shop-footer",
+           "referenceBlockId": "1853ef2366"
+          },
+          {
+           "blockId": "10f7a8832a",
+           "children": [
+            {
+             "blockId": "325f5238cc",
+             "children": [],
+             "isChildOfComponent": "shop-footer",
+             "referenceBlockId": "7b91064082"
+            },
+            {
+             "blockId": "9865cafe24",
+             "children": [],
+             "isChildOfComponent": "shop-footer",
+             "referenceBlockId": "7a58451edb"
+            },
+            {
+             "blockId": "aedd17b9d7",
+             "children": [],
+             "isChildOfComponent": "shop-footer",
+             "referenceBlockId": "e63e67769f"
+            },
+            {
+             "blockId": "83e2485768",
+             "children": [],
+             "isChildOfComponent": "shop-footer",
+             "referenceBlockId": "8cdcb1eede"
+            }
+           ],
+           "isChildOfComponent": "shop-footer",
+           "referenceBlockId": "b943f95025"
+          },
+          {
+           "blockId": "26ccc38bb9",
+           "children": [
+            {
+             "blockId": "a58796e164",
+             "children": [],
+             "isChildOfComponent": "shop-footer",
+             "referenceBlockId": "edae665e6d"
+            },
+            {
+             "blockId": "7e63550ced",
+             "children": [],
+             "isChildOfComponent": "shop-footer",
+             "referenceBlockId": "850457f7c4"
+            }
+           ],
+           "isChildOfComponent": "shop-footer",
+           "referenceBlockId": "1f33b95cd2"
+          }
+         ],
+         "isChildOfComponent": "shop-footer",
+         "referenceBlockId": "410429bf89"
+        }
+       ],
+       "isChildOfComponent": "shop-footer",
+       "referenceBlockId": "3870307f21"
+      },
+      {
+       "blockId": "7fb7578c80",
+       "children": [
+        {
+         "blockId": "25dc258f7c",
+         "children": [],
+         "isChildOfComponent": "shop-footer",
+         "referenceBlockId": "a364e2f1e5"
+        },
+        {
+         "blockId": "2360e1c950",
+         "children": [],
+         "isChildOfComponent": "shop-footer",
+         "referenceBlockId": "3eb929b3a2"
+        },
+        {
+         "blockId": "aa407ed700",
+         "children": [],
+         "isChildOfComponent": "shop-footer",
+         "referenceBlockId": "14b06bfc36"
+        }
+       ],
+       "isChildOfComponent": "shop-footer",
+       "referenceBlockId": "75bae24a1f"
+      }
+     ],
+     "extendedFromComponent": "shop-footer"
+    },
+    {
+     "blockId": "6b0a55b381",
+     "children": [
+      {
+       "blockId": "ca66705f9f",
+       "children": [],
+       "isChildOfComponent": "shop-cart-drawer",
+       "referenceBlockId": "2545059079"
+      },
+      {
+       "blockId": "78b41413c3",
+       "children": [
+        {
+         "blockId": "d64a711b10",
+         "children": [
+          {
+           "blockId": "d19d3b6afb",
+           "children": [],
+           "isChildOfComponent": "shop-cart-drawer",
+           "referenceBlockId": "356e995ade"
+          },
+          {
+           "blockId": "26a157548d",
+           "children": [],
+           "isChildOfComponent": "shop-cart-drawer",
+           "referenceBlockId": "0771adcbe1"
+          }
+         ],
+         "isChildOfComponent": "shop-cart-drawer",
+         "referenceBlockId": "1970f74afc"
+        },
+        {
+         "blockId": "fba47c9555",
+         "children": [],
+         "isChildOfComponent": "shop-cart-drawer",
+         "referenceBlockId": "ca62b917bd"
+        },
+        {
+         "blockId": "13463745f5",
+         "children": [
+          {
+           "blockId": "00082ec886",
+           "children": [
+            {
+             "blockId": "053fe220ac",
+             "children": [],
+             "isChildOfComponent": "shop-cart-drawer",
+             "referenceBlockId": "c42ea80a95"
+            },
+            {
+             "blockId": "fe7b268e52",
+             "children": [],
+             "isChildOfComponent": "shop-cart-drawer",
+             "referenceBlockId": "40ad8c0e37"
+            }
+           ],
+           "isChildOfComponent": "shop-cart-drawer",
+           "referenceBlockId": "ab6b19804f"
+          },
+          {
+           "blockId": "993bc69228",
+           "children": [],
+           "isChildOfComponent": "shop-cart-drawer",
+           "referenceBlockId": "9d8c423e1a"
+          },
+          {
+           "blockId": "7de6a0721c",
+           "children": [
+            {
+             "blockId": "a84cfa54ca",
+             "children": [],
+             "isChildOfComponent": "shop-cart-drawer",
+             "referenceBlockId": "32d970e15c"
+            },
+            {
+             "blockId": "81e72f2791",
+             "children": [],
+             "isChildOfComponent": "shop-cart-drawer",
+             "referenceBlockId": "8fc32d2340"
+            }
+           ],
+           "isChildOfComponent": "shop-cart-drawer",
+           "referenceBlockId": "fa6f8f1b85"
+          }
+         ],
+         "isChildOfComponent": "shop-cart-drawer",
+         "referenceBlockId": "498df46d44"
+        }
+       ],
+       "isChildOfComponent": "shop-cart-drawer",
+       "referenceBlockId": "8d64b129bd"
+      }
+     ],
+     "extendedFromComponent": "shop-cart-drawer"
+    }
+   ],
+   "classes": [],
+   "customAttributes": {},
+   "element": "div",
+   "mobileStyles": {},
+   "originalElement": "body",
+   "tabletStyles": {}
+  }
+ ],
+ "body_html": "<script src=\"/assets/shop/js/storefront.js\" defer></script>",
+ "client_scripts": [
+  {
+   "builder_script": "frappe-styles"
+  }
+ ],
+ "creation": "2026-12-23 11:07:50.780674",
+ "disable_indexing": 0,
+ "docstatus": 0,
+ "doctype": "Builder Page",
+ "draft_blocks": null,
+ "dynamic_route": 1,
+ "idx": 0,
+ "is_standard": 0,
+ "is_template": 1,
+ "modified": "2026-12-23 11:07:50.784025",
+ "modified_by": "Administrator",
+ "name": "page-f6e249d9",
+ "owner": "Administrator",
+ "page_data_script": "result = frappe.call(\"shop.storefront.page_data.invoice_page\")\ndata.update(result)",
+ "page_name": "page-f6e249d9",
+ "page_title": "Your invoice",
+ "preview": "/assets/builder/images/fallback.png",
+ "project_folder": null,
+ "published": 0,
+ "published_at": null,
+ "route": "invoice/:invoice_id",
+ "staging": 0,
+ "template_group": "frappe"
+}

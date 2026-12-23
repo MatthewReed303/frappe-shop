@@ -278,6 +278,9 @@
 						<p v-if="!isInvoice || details.pay_now" class="pt-1 text-sm text-ink-gray-5">
 							Shipping, duties and payment fees are added at checkout for what the customer chooses.
 						</p>
+						<p v-else-if="shipping.chosen" class="pt-1 text-sm text-ink-gray-5">
+							With the shipping chosen and its duties. After changing the lines, choose the shipping again.
+						</p>
 					</div>
 				</div>
 
@@ -300,6 +303,38 @@
 					/>
 				</div>
 
+				<div v-if="isInvoice && !details.pay_now" class="rounded-lg border border-outline-gray-1 p-4">
+					<h2 class="text-base font-medium text-ink-gray-8">Shipping</h2>
+					<p class="mt-1 text-sm text-ink-gray-6">
+						They pay by bank transfer, so the shipping goes on the invoice now.
+					</p>
+					<p v-if="!doc.name" class="mt-3 text-sm text-ink-gray-6">Save the draft to choose its shipping.</p>
+					<template v-else-if="editable">
+						<Button class="mt-3" :loading="busy === 'shipping'" @click="loadShipping">
+							{{ shipping.options.length ? 'Check the prices again' : 'Show shipping options' }}
+						</Button>
+						<div v-if="shipping.loaded" class="mt-3 space-y-2">
+							<label class="flex items-center gap-2 text-base text-ink-gray-8">
+								<input v-model="shipping.chosen" type="radio" value="" @change="chooseShipping" />
+								No shipping (nothing to send, or sent another way)
+							</label>
+							<label
+								v-for="option in shipping.options"
+								:key="option.id"
+								class="flex items-center gap-2 text-base text-ink-gray-8"
+							>
+								<input v-model="shipping.chosen" type="radio" :value="option.id" @change="chooseShipping" />
+								<span class="flex-1">{{ option.label }}</span>
+								<span class="text-ink-gray-7">{{ option.amount }}</span>
+							</label>
+							<p v-for="message in shipping.messages" :key="message" class="text-sm text-ink-amber-3">
+								{{ message }}
+							</p>
+						</div>
+						<p v-else-if="shipping.chosen" class="mt-2 text-sm text-ink-gray-7">A shipping service is chosen.</p>
+					</template>
+				</div>
+
 				<div v-if="doc.link" class="rounded-lg border border-outline-gray-1 p-4 text-sm text-ink-gray-7">
 					<div class="font-medium text-ink-gray-8">Customer link</div>
 					<a :href="doc.link" target="_blank" class="mt-1 block break-all hover:underline">
@@ -312,7 +347,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button, FormControl, Switch, call, toast } from 'frappe-ui'
 
@@ -371,6 +406,7 @@ const details = reactive({
 })
 const options = reactive({ custom_line_item: '', terms_templates: [] as string[], quote_valid_days: 30 })
 const addresses = ref<PickerOption[]>([])
+const shipping = reactive({ loaded: false, options: [] as { id: string; label: string; amount: string }[], messages: [] as string[], chosen: '' })
 const preview = ref<any>(null)
 const busy = ref('')
 
@@ -418,6 +454,7 @@ async function open() {
 	Object.assign(details, blankDetails)
 	preview.value = null
 	addresses.value = []
+	Object.assign(shipping, { loaded: false, options: [], messages: [], chosen: '' })
 	if (doc.name) await load()
 	else {
 		const valid = new Date()
@@ -428,6 +465,7 @@ async function open() {
 }
 
 async function load() {
+	loading = true
 	try {
 		const data = await call(API + 'get_document', { doctype: doc.doctype, name: doc.name })
 		Object.assign(doc, {
@@ -455,9 +493,13 @@ async function load() {
 		})
 		Object.assign(details, { ...data.details, pay_now: !!data.details.pay_now, made_to_order: !!data.details.made_to_order })
 		preview.value = data.preview
+		shipping.chosen = data.shipping || ''
 		if (doc.customer) await loadCustomer(doc.customer, false)
 	} catch {
 		toast.error('Could not load the document')
+	} finally {
+		await nextTick()
+		loading = false
 	}
 }
 
@@ -562,10 +604,12 @@ function payload() {
 
 let timer: ReturnType<typeof setTimeout> | null = null
 let asked = 0
+// what loading a document fills in is already priced, with its shipping
+let loading = false
 watch(
 	() => [doc.customer, doc.address, doc.lines, details.discount_percentage],
 	() => {
-		if (!doc.editable || !doc.customer) return
+		if (loading || !doc.editable || !doc.customer) return
 		if (timer) clearTimeout(timer)
 		timer = setTimeout(reprice, 350)
 	},
@@ -621,6 +665,28 @@ async function send() {
 		await load()
 	} finally {
 		busy.value = ''
+	}
+}
+
+async function loadShipping() {
+	// the address and lines it is quoted on are the saved draft's
+	if (!(await save(true))) return
+	busy.value = 'shipping'
+	try {
+		const data = await call(API + 'shipping_options', { name: doc.name })
+		Object.assign(shipping, { loaded: true, options: data.options, messages: data.messages, chosen: data.chosen })
+	} catch (error: any) {
+		toast.error(error.messages?.[0] || 'Could not get the shipping options')
+	} finally {
+		busy.value = ''
+	}
+}
+
+async function chooseShipping() {
+	try {
+		preview.value = await call(API + 'set_shipping', { name: doc.name, option: shipping.chosen || undefined })
+	} catch (error: any) {
+		toast.error(error.messages?.[0] || 'Could not choose the shipping')
 	}
 }
 

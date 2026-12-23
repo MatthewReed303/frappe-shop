@@ -445,9 +445,9 @@ def document_details(refs):
 	"""What staff wrote on a quote for its customer: a note, the lead time and the customer's reference."""
 	return [
 		block("p", text="", name="Document Note", classes=["document-note"],
-			  visibilityCondition={"key": "quote.note", "comesFrom": "dataScript"}, dynamicValues=[dv("quote.note", "innerHTML")]),
-		hint(refs, visibilityCondition={"key": "quote.lead_time", "comesFrom": "dataScript"}, dynamicValues=[dv("quote.lead_time", "innerHTML")]),
-		hint(refs, visibilityCondition={"key": "quote.reference", "comesFrom": "dataScript"}, dynamicValues=[dv("quote.reference", "innerHTML")]),
+			  visibilityCondition={"key": "document.note", "comesFrom": "dataScript"}, dynamicValues=[dv("document.note", "innerHTML")]),
+		hint(refs, visibilityCondition={"key": "document.lead_time", "comesFrom": "dataScript"}, dynamicValues=[dv("document.lead_time", "innerHTML")]),
+		hint(refs, visibilityCondition={"key": "document.reference", "comesFrom": "dataScript"}, dynamicValues=[dv("document.reference", "innerHTML")]),
 	]
 
 
@@ -469,19 +469,31 @@ def line_note():
 	return block("p", text="", classes=["order-item-note"], dynamicValues=[dv("note", "innerHTML")])
 
 
+def document_payment():
+	"""On an invoice: how to pay it by bank transfer, or that it's paid, and its PDF."""
+	return [
+		block("div", text="", name="Document Payment", styles={"width": "100%"},
+			  visibilityCondition={"key": "document.payment_html", "comesFrom": "dataScript"},
+			  dynamicValues=[dv("document.payment_html", "innerHTML")]),
+		block("a", text="Download PDF", classes=["order-pay-button", "secondary"],
+			  visibilityCondition={"key": "document.pdf_url", "comesFrom": "dataScript"},
+			  dynamicValues=[dv("document.pdf_url", "href", "attribute")]),
+	]
+
+
 def document_actions():
 	"""What the customer can do with a quote: pay for it at checkout, or accept it, or decline it and
 	say why."""
 	shown = lambda key: {"key": key, "comesFrom": "dataScript"}  # noqa: E731
-	ids = [dv("quote.name", "data-quote", "attribute"), dv("quote.token", "data-token", "attribute")]
+	ids = [dv("document.name", "data-quote", "attribute"), dv("document.token", "data-token", "attribute")]
 	return block("div", name="Quote Actions", classes=["document-actions"], children=[
-		block("a", text="Pay now", classes=["order-pay-button"], visibilityCondition=shown("quote.pay_url"),
-			  dynamicValues=[dv("quote.pay_url", "href", "attribute")]),
+		block("a", text="Pay now", classes=["order-pay-button"], visibilityCondition=shown("document.pay_url"),
+			  dynamicValues=[dv("document.pay_url", "href", "attribute")]),
 		block("p", text="Choose the shipping and how to pay at checkout.", classes=["checkout-note"],
-			  visibilityCondition=shown("quote.pay_url")),
+			  visibilityCondition=shown("document.pay_url")),
 		block("button", text="Accept", attrs={"type": "button", "data-shop": "quote-accept"}, classes=["order-pay-button"],
-			  visibilityCondition=shown("quote.can_accept"), dynamicValues=ids),
-		block("details", name="Decline", visibilityCondition=shown("quote.can_decline"), children=[
+			  visibilityCondition=shown("document.can_accept"), dynamicValues=ids),
+		block("details", name="Decline", visibilityCondition=shown("document.can_decline"), children=[
 			block("summary", text="Decline"),
 			block("form", attrs={"data-shop": "quote-decline"}, dynamicValues=ids, children=[
 				block("textarea", attrs={"name": "reason", "rows": "3", "aria-label": "Why you're declining",
@@ -490,8 +502,8 @@ def document_actions():
 				block("button", text="Decline", attrs={"type": "submit"}, classes=["quote-button"]),
 			]),
 		]),
-		block("p", text="", classes=["form-done"], visibilityCondition=shown("quote.accepted"),
-			  dynamicValues=[dv("quote.accepted", "innerHTML")]),
+		block("p", text="", classes=["form-done"], visibilityCondition=shown("document.accepted"),
+			  dynamicValues=[dv("document.accepted", "innerHTML")]),
 		block("p", text="", attrs={"data-shop": "quote-result", "hidden": "hidden"}, classes=["form-done"]),
 	])
 

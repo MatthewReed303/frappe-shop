@@ -19,6 +19,7 @@ class ShopCart(Document):
 		last_active: DF.Datetime | None
 		quotation: DF.Link | None
 		reminded: DF.Check
+		sales_invoice: DF.Link | None
 		sales_order: DF.Link | None
 		shipping_quotes: DF.Code | None
 		shipping_rate: DF.Data | None

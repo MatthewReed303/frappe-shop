@@ -213,8 +213,11 @@ class TestSalesDocuments(IntegrationTestCase):
 		quotation, token = self.sent_quote(
 			qty=max(available, 0) + 5, made_to_order=1, customer_reference="PO-55"
 		)
-		cart.add_item(ITEM, qty=1)
-		own_cart = cart.resolve_cart().name
+		# the shopper's own cart, which paying the quote leaves alone
+		own = cart.resolve_cart(create=True)
+		own.append("items", {"item_code": ITEM, "qty": 1})
+		own.save(ignore_permissions=True)
+		own_cart = own.name
 		frappe.set_user("Guest")
 		summary, result = self.pay(quotation, token)
 		frappe.set_user("Administrator")
@@ -250,3 +253,75 @@ class TestSalesDocuments(IntegrationTestCase):
 		self.assertTrue(
 			all(row["kind"] == sd.ESTIMATE for row in api.get_documents(kind=sd.ESTIMATE)["documents"])
 		)
+
+	def sent_invoice(self, qty=1, **details):
+		saved = api.save_document(
+			sd.INVOICE,
+			self.customer,
+			[{"item_code": ITEM, "qty": qty}],
+			{"contact_email": EMAIL, **details},
+		)
+		link = api.send_document("Sales Invoice", saved["name"])["link"]
+		return frappe.get_doc("Sales Invoice", saved["name"]), link.split("token=")[1]
+
+	def test_an_invoice_paid_at_checkout_is_made_out_with_its_own_number(self):
+		from shop.storefront import payment
+
+		invoice, token = self.sent_invoice(qty=2, made_to_order=1)
+		self.assertEqual((invoice.docstatus, sd.status(invoice)), (0, "Sent"))
+		page = documents.page_summary(invoice.name, token, "Sales Invoice")
+		self.assertIn(f"checkout?invoice={invoice.name}", page["pay_url"])
+		frappe.set_user("Guest")
+		quote = checkout.quote(
+			address=self.address, payment_method=totals.BANK, invoice=invoice.name, token=token
+		)
+		result = checkout.place_order(
+			customer={"email": EMAIL, "full_name": "Documents Buyer"},
+			address=self.address,
+			payment_method=totals.BANK,
+			invoice=invoice.name,
+			token=token,
+			accept_terms=1,
+			expected_total=quote["total"],
+		)
+		frappe.set_user("Administrator")
+		order = frappe.get_doc("Sales Order", result["sales_order"])
+		invoice.reload()
+		self.assertEqual((invoice.docstatus, sd.status(invoice)), (0, "Ordered"))
+		self.assertFalse(documents.page_summary(invoice.name, token, "Sales Invoice")["pay_url"])
+		# the transfer arrives: the order is invoiced, on the invoice the customer was sent
+		self.assertEqual(payment.invoice_paid_order(order), invoice.name)
+		invoice.reload()
+		self.assertEqual(invoice.docstatus, 1)
+		self.assertEqual({row.sales_order for row in invoice.items}, {order.name})
+		self.assertEqual(totals.order_total(invoice), totals.order_total(order))
+
+	def test_a_bank_transfer_invoice_is_made_out_when_sent(self):
+		invoice, token = self.sent_invoice(qty=1, pay_now=0, lead_time="2 weeks")
+		invoice.reload()
+		self.assertEqual(invoice.docstatus, 1)
+		orders = {row.sales_order for row in invoice.items}
+		self.assertEqual(len(orders), 1)
+		self.assertFalse(frappe.db.get_value("Sales Order", orders.pop(), "shop_shipping_option"))
+		page = documents.page_summary(invoice.name, token, "Sales Invoice")
+		self.assertIn(invoice.name, page["payment_html"])
+		self.assertIn("Pay by bank transfer", page["payment_html"])
+		self.assertFalse(page["pay_url"])
+		self.assertIn(f"token={token}", page["pdf_url"])
+		self.assertEqual(page["lead_time"], "Lead time: 2 weeks")
+
+	def test_a_bank_transfer_invoice_is_sent_with_the_shipping_staff_chose(self):
+		saved = api.save_document(
+			sd.INVOICE, self.customer, [{"item_code": ITEM, "qty": 1}], {"contact_email": EMAIL, "pay_now": 0}
+		)
+		options = api.shipping_options(saved["name"])["options"]
+		self.assertTrue(options)
+		api.set_shipping(saved["name"], options[0]["id"])
+		self.assertEqual(
+			frappe.db.get_value("Sales Invoice", saved["name"], "shop_shipping_option"), options[0]["id"]
+		)
+		api.send_document("Sales Invoice", saved["name"])
+		invoice = frappe.get_doc("Sales Invoice", saved["name"])
+		self.assertEqual(invoice.docstatus, 1)
+		order = frappe.get_doc("Sales Order", invoice.items[0].sales_order)
+		self.assertIn(options[0]["id"], order.shop_shipping_option)

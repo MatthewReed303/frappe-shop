@@ -596,10 +596,13 @@
 			.join("");
 	}
 
-	// a quote paid at checkout: its link names it, and every checkout call says which
+	// a quote or invoice paid at checkout: its link names it, and every checkout call says which
 	function checkoutDocument() {
 		const params = new URLSearchParams(window.location.search);
-		return params.get("quote") ? { quote: params.get("quote"), token: params.get("token") || undefined } : {};
+		const token = params.get("token") || undefined;
+		if (params.get("quote")) return { quote: params.get("quote"), token };
+		if (params.get("invoice")) return { invoice: params.get("invoice"), token };
+		return {};
 	}
 
 	function checkoutChoice(form) {

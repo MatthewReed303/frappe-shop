@@ -33,6 +33,7 @@ STOREFRONT_SEGMENTS = frozenset(
 		"contact",
 		"terms",
 		"quote",
+		"invoice",
 		HOME_ROUTE,
 	}
 )

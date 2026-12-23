@@ -15,10 +15,17 @@ class TestThemes(IntegrationTestCase):
 		settings = frappe.get_doc("Shop Settings")
 		self.assertEqual(settings.active_theme, "frappe")
 		live_pages = frappe.get_all("Builder Page", filters={"is_template": 0}, fields=["route", "published"])
-		self.assertEqual(len(live_pages), 16)
+		self.assertEqual(len(live_pages), 17)
 		routes = {page.route for page in live_pages}
-		# the store's account, trade, quote and terms pages are part of the theme
-		for route in ("account/signin", "account/register", "account/trade", "quote/:quote_id", "terms"):
+		# the store's account, trade, quote, invoice and terms pages are part of the theme
+		for route in (
+			"account/signin",
+			"account/register",
+			"account/trade",
+			"quote/:quote_id",
+			"invoice/:invoice_id",
+			"terms",
+		):
 			self.assertTrue(any(r.endswith(route) for r in routes), route)
 		self.assertTrue(all(page.published for page in live_pages))
 

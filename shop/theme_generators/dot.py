@@ -26,6 +26,7 @@ from shop.theme_generators.store_ui import (
 	currency_picker,
 	document_actions,
 	document_details,
+	document_payment,
 	forgot_password,
 	form_error,
 	hint,
@@ -113,6 +114,7 @@ def _generate():
 		("dot-register", "Create an account", "account/register", build("register_blocks", register_blocks), "register_page", (), False),
 		("dot-trade", "Trade account", "account/trade", build("trade_blocks", trade_blocks), "trade_page", ("prefill", "default_country"), False),
 		("dot-quote", "Your quote", "quote/:quote_id", build("quote_blocks", quote_blocks), "quote_page", (), False),
+		("dot-invoice", "Your invoice", "invoice/:invoice_id", build("invoice_blocks", invoice_blocks), "invoice_page", (), False),
 		("dot-terms", "Terms and Conditions", "terms", build("terms_blocks", terms_blocks), "terms_page", (), False),
 		("dot-about", "About", "about", build("about_blocks", about_blocks), "basic", (), False),
 		("dot-contact", "Contact", "contact", build("contact_blocks", contact_blocks), "basic", (), False),
@@ -3324,30 +3326,37 @@ def trade_blocks(refs):
 					   [form, block("p", text="", attrs={"data-shop": "form-done", "hidden": "hidden"}, classes=["form-done"]), notice(refs)])
 
 
-def quote_blocks(refs):
-	"""A quote or estimate sent to the customer: paid for at checkout, or accepted or declined."""
-	card = block("div", name="Quote Card", visibilityCondition={"key": "quote", "comesFrom": "dataScript"},
+def quote_blocks(refs, title="Your quote", what="quote"):
+	"""A quote or estimate sent to the customer: paid for at checkout, or accepted or declined; an
+	invoice: paid at checkout, or by bank transfer."""
+	card = block("div", name="Quote Card", visibilityCondition={"key": "document", "comesFrom": "dataScript"},
 				 styles={"display": "flex", "flexDirection": "column", "gap": "10px", "width": "100%"}, children=[
 		block("div", styles={"display": "flex", "justifyContent": "space-between", "width": "100%"}, children=[
 			block("div", styles={"display": "flex", "flexDirection": "column", "gap": "2px"}, children=[
-				block("p", text="", styles=mono(size="11px", color=refs["muted"], spacing="0.12em"), dynamicValues=[dv("quote.kind", "innerHTML")]),
-				label(refs, "Quote", element="h2", dynamicValues=[dv("quote.name", "innerHTML")]),
+				block("p", text="", styles=mono(size="11px", color=refs["muted"], spacing="0.12em"), dynamicValues=[dv("document.kind", "innerHTML")]),
+				label(refs, "Quote", element="h2", dynamicValues=[dv("document.name", "innerHTML")]),
 			]),
-			block("p", text="", styles=mono(size="11px", color=refs["accent"], spacing="0.12em"), dynamicValues=[dv("quote.status", "innerHTML")]),
+			block("p", text="", styles=mono(size="11px", color=refs["accent"], spacing="0.12em"), dynamicValues=[dv("document.status", "innerHTML")]),
 		]),
-		hint(refs, dynamicValues=[dv("quote.valid_till", "innerHTML")]),
+		hint(refs, dynamicValues=[dv("document.valid_till", "innerHTML")]),
 		*document_details(refs),
-		block("div", text="", name="Quote Lines", classes=["order-totals"], styles={"width": "100%"}, dynamicValues=[dv("quote.lines_html", "innerHTML")]),
+		block("div", text="", name="Quote Lines", classes=["order-totals"], styles={"width": "100%"}, dynamicValues=[dv("document.lines_html", "innerHTML")]),
+		*document_payment(),
 	])
-	return page_blocks(refs, "( Quote )", "Your quote", None, [
-		block("p", text="This quote link isn't valid. Check the link in your email, or contact us.",
-			  visibilityCondition={"key": "quote_invalid", "comesFrom": "dataScript"}, classes=["checkout-hint"]),
+	return page_blocks(refs, f"( {what.title()} )", title, None, [
+		block("p", text=f"This {what} link isn't valid. Check the link in your email, or contact us.",
+			  visibilityCondition={"key": "document_invalid", "comesFrom": "dataScript"}, classes=["checkout-hint"]),
 		card,
 		document_actions(),
 		block("a", text="View the order", attrs={"href": "/account/orders"}, classes=["order-pay-button"],
-			  visibilityCondition={"key": "quote.order_url", "comesFrom": "dataScript"},
-			  dynamicValues=[dv("quote.order_url", "href", "attribute")]),
+			  visibilityCondition={"key": "document.order_url", "comesFrom": "dataScript"},
+			  dynamicValues=[dv("document.order_url", "href", "attribute")]),
 	])
+
+
+def invoice_blocks(refs):
+	"""An invoice sent to the customer."""
+	return quote_blocks(refs, "Your invoice", "invoice")
 
 
 def terms_blocks(refs):

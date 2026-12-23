@@ -448,16 +448,12 @@ def invoice_paid_order(order) -> str | None:
 	existing = order_invoice(order.name)
 	if existing or flt(order.per_billed) >= 100:
 		return existing
-	from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
+	from shop.sales_documents import invoice_for
 
 	frappe.db.savepoint("shop_invoice")
 	try:
-		invoice = make_sales_invoice(order.name)
-		# as in the desk: ERPNext allocates the order's payment itself, after working out the totals
-		invoice.allocate_advances_automatically = 1
-		invoice.only_include_allocated_payments = 1
-		invoice.flags.ignore_permissions = True
-		invoice.insert(ignore_permissions=True)
+		# the invoice the customer paid through, or a new one, with the order's payment set against it
+		invoice = invoice_for(order, allocate_payments=True)
 		if flt(totals.order_total(invoice), 2) != flt(totals.order_total(order), 2):
 			# ERPNext priced the invoice differently (e.g. the customer's pricing changed since)
 			frappe.throw(

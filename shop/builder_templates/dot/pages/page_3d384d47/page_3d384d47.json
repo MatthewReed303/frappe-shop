@@ -254,7 +254,7 @@
          "tabletStyles": {},
          "visibilityCondition": {
           "comesFrom": "dataScript",
-          "key": "quote_invalid"
+          "key": "document_invalid"
          }
         },
         {
@@ -305,7 +305,7 @@
                "dynamicValues": [
                 {
                  "comesFrom": "dataScript",
-                 "key": "quote.kind",
+                 "key": "document.kind",
                  "property": "innerHTML",
                  "type": "key"
                 }
@@ -334,7 +334,7 @@
                "dynamicValues": [
                 {
                  "comesFrom": "dataScript",
-                 "key": "quote.name",
+                 "key": "document.name",
                  "property": "innerHTML",
                  "type": "key"
                 }
@@ -370,7 +370,7 @@
              "dynamicValues": [
               {
                "comesFrom": "dataScript",
-               "key": "quote.status",
+               "key": "document.status",
                "property": "innerHTML",
                "type": "key"
               }
@@ -405,7 +405,7 @@
            "dynamicValues": [
             {
              "comesFrom": "dataScript",
-             "key": "quote.valid_till",
+             "key": "document.valid_till",
              "property": "innerHTML",
              "type": "key"
             }
@@ -428,7 +428,7 @@
            "dynamicValues": [
             {
              "comesFrom": "dataScript",
-             "key": "quote.note",
+             "key": "document.note",
              "property": "innerHTML",
              "type": "key"
             }
@@ -439,7 +439,7 @@
            "tabletStyles": {},
            "visibilityCondition": {
             "comesFrom": "dataScript",
-            "key": "quote.note"
+            "key": "document.note"
            }
           },
           {
@@ -460,7 +460,7 @@
            "dynamicValues": [
             {
              "comesFrom": "dataScript",
-             "key": "quote.lead_time",
+             "key": "document.lead_time",
              "property": "innerHTML",
              "type": "key"
             }
@@ -471,7 +471,7 @@
            "tabletStyles": {},
            "visibilityCondition": {
             "comesFrom": "dataScript",
-            "key": "quote.lead_time"
+            "key": "document.lead_time"
            }
           },
           {
@@ -492,7 +492,7 @@
            "dynamicValues": [
             {
              "comesFrom": "dataScript",
-             "key": "quote.reference",
+             "key": "document.reference",
              "property": "innerHTML",
              "type": "key"
             }
@@ -503,7 +503,7 @@
            "tabletStyles": {},
            "visibilityCondition": {
             "comesFrom": "dataScript",
-            "key": "quote.reference"
+            "key": "document.reference"
            }
           },
           {
@@ -521,7 +521,7 @@
            "dynamicValues": [
             {
              "comesFrom": "dataScript",
-             "key": "quote.lines_html",
+             "key": "document.lines_html",
              "property": "innerHTML",
              "type": "key"
             }
@@ -530,6 +530,60 @@
            "innerHTML": "",
            "mobileStyles": {},
            "tabletStyles": {}
+          },
+          {
+           "attributes": {},
+           "baseStyles": {
+            "width": "100%"
+           },
+           "blockId": "fcaecea0f3",
+           "blockName": "Document Payment",
+           "children": [],
+           "classes": [],
+           "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "document.payment_html",
+             "property": "innerHTML",
+             "type": "key"
+            }
+           ],
+           "element": "div",
+           "innerHTML": "",
+           "mobileStyles": {},
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "document.payment_html"
+           }
+          },
+          {
+           "attributes": {},
+           "baseStyles": {},
+           "blockId": "3c73046bf9",
+           "children": [],
+           "classes": [
+            "order-pay-button",
+            "secondary"
+           ],
+           "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "document.pdf_url",
+             "property": "href",
+             "type": "attribute"
+            }
+           ],
+           "element": "a",
+           "innerHTML": "Download PDF",
+           "mobileStyles": {},
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "document.pdf_url"
+           }
           }
          ],
          "classes": [],
@@ -539,7 +593,7 @@
          "tabletStyles": {},
          "visibilityCondition": {
           "comesFrom": "dataScript",
-          "key": "quote"
+          "key": "document"
          }
         },
         {
@@ -560,7 +614,7 @@
            "dynamicValues": [
             {
              "comesFrom": "dataScript",
-             "key": "quote.pay_url",
+             "key": "document.pay_url",
              "property": "href",
              "type": "attribute"
             }
@@ -571,7 +625,7 @@
            "tabletStyles": {},
            "visibilityCondition": {
             "comesFrom": "dataScript",
-            "key": "quote.pay_url"
+            "key": "document.pay_url"
            }
           },
           {
@@ -589,7 +643,7 @@
            "tabletStyles": {},
            "visibilityCondition": {
             "comesFrom": "dataScript",
-            "key": "quote.pay_url"
+            "key": "document.pay_url"
            }
           },
           {
@@ -607,13 +661,13 @@
            "dynamicValues": [
             {
              "comesFrom": "dataScript",
-             "key": "quote.name",
+             "key": "document.name",
              "property": "data-quote",
              "type": "attribute"
             },
             {
              "comesFrom": "dataScript",
-             "key": "quote.token",
+             "key": "document.token",
              "property": "data-token",
              "type": "attribute"
             }
@@ -624,7 +678,7 @@
            "tabletStyles": {},
            "visibilityCondition": {
             "comesFrom": "dataScript",
-            "key": "quote.can_accept"
+            "key": "document.can_accept"
            }
           },
           {
@@ -709,13 +763,13 @@
              "dynamicValues": [
               {
                "comesFrom": "dataScript",
-               "key": "quote.name",
+               "key": "document.name",
                "property": "data-quote",
                "type": "attribute"
               },
               {
                "comesFrom": "dataScript",
-               "key": "quote.token",
+               "key": "document.token",
                "property": "data-token",
                "type": "attribute"
               }
@@ -732,7 +786,7 @@
            "tabletStyles": {},
            "visibilityCondition": {
             "comesFrom": "dataScript",
-            "key": "quote.can_decline"
+            "key": "document.can_decline"
            }
           },
           {
@@ -747,7 +801,7 @@
            "dynamicValues": [
             {
              "comesFrom": "dataScript",
-             "key": "quote.accepted",
+             "key": "document.accepted",
              "property": "innerHTML",
              "type": "key"
             }
@@ -758,7 +812,7 @@
            "tabletStyles": {},
            "visibilityCondition": {
             "comesFrom": "dataScript",
-            "key": "quote.accepted"
+            "key": "document.accepted"
            }
           },
           {
@@ -801,7 +855,7 @@
          "dynamicValues": [
           {
            "comesFrom": "dataScript",
-           "key": "quote.order_url",
+           "key": "document.order_url",
            "property": "href",
            "type": "attribute"
           }
@@ -812,7 +866,7 @@
          "tabletStyles": {},
          "visibilityCondition": {
           "comesFrom": "dataScript",
-          "key": "quote.order_url"
+          "key": "document.order_url"
          }
         }
        ],
@@ -1124,7 +1178,7 @@
  "idx": 0,
  "is_standard": 0,
  "is_template": 1,
- "modified": "2026-12-23 10:43:40.424057",
+ "modified": "2026-12-23 11:07:51.982790",
  "modified_by": "Administrator",
  "name": "page-3d384d47",
  "owner": "Administrator",

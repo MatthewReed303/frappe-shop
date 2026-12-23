@@ -441,12 +441,12 @@ def compute(
 	from shop.storefront import cart as cart_module
 	from shop.storefront import documents, pricing
 
-	# a quotation paid at checkout is its customer's, at its prices and in its currency
-	document = documents.source(cart) if cart.get("quotation") else None
+	# a quotation or invoice paid at checkout is its customer's, at its prices and in its currency
+	document = documents.source(cart) if documents.is_document_cart(cart) else None
 	address = shipping_module.normalize_address(address)
 	taxed_at = frappe._dict(country=company_country()) if collected else address
 	export = is_export(taxed_at)
-	template = tax_template_for(taxed_at, customer=document.party_name if document else None)
+	template = tax_template_for(taxed_at, customer=documents.party_of(document) if document else None)
 	method = resolve_method(payment_method)
 	if method == SWIFT and currency in bank_currencies() and not bank_account(currency, SWIFT):
 		method = BANK

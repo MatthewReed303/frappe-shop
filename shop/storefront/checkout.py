@@ -12,8 +12,10 @@ from shop.storefront import pricing, shipping, stock, totals
 
 
 @frappe.whitelist(allow_guest=True)
-def get_checkout_summary(quote: str | None = None, token: str | None = None) -> dict:
-	cart = checkout_cart(quote, token)
+def get_checkout_summary(
+	quote: str | None = None, token: str | None = None, invoice: str | None = None
+) -> dict:
+	cart = checkout_cart(quote, token, invoice)
 	settings = frappe.get_cached_doc("Shop Settings")
 	summary = {
 		"cart": cart_module.cart_payload(cart, exact=True),
@@ -32,7 +34,7 @@ def get_checkout_summary(quote: str | None = None, token: str | None = None) -> 
 		"coupons": "true",
 		"document": None,
 	}
-	if cart and cart.get("quotation"):
+	if cart and (cart.get("quotation") or cart.get("sales_invoice")):
 		from shop.storefront import documents
 
 		with elevated():
@@ -51,12 +53,13 @@ def get_checkout_summary(quote: str | None = None, token: str | None = None) -> 
 	return summary
 
 
-def checkout_cart(quote: str | None = None, token: str | None = None):
-	"""The cart checkout works on: a quotation's own, when its link is followed, else the shopper's."""
-	if quote:
+def checkout_cart(quote: str | None = None, token: str | None = None, invoice: str | None = None):
+	"""The cart checkout works on: a quotation's or invoice's own, when its link is followed, else the
+	shopper's."""
+	if quote or invoice:
 		from shop.storefront import documents
 
-		return documents.checkout_cart(quote, token)
+		return documents.checkout_cart(quote or invoice, token, "Quotation" if quote else "Sales Invoice")
 	return cart_module.resolve_cart()
 
 
@@ -134,9 +137,10 @@ def quote(
 	currency: str | None = None,
 	quote: str | None = None,
 	token: str | None = None,
+	invoice: str | None = None,
 ) -> dict:
 	"""Totals for the checkout as the shopper fills it in: shipping options, fees, tax and total."""
-	cart = checkout_cart(quote, token)
+	cart = checkout_cart(quote, token, invoice)
 	if not cart or not cart.items:
 		frappe.throw(_("Your cart is empty"))
 	with elevated():
@@ -264,10 +268,11 @@ def place_order(
 	order_note: str | None = None,
 	quote: str | None = None,
 	token: str | None = None,
+	invoice: str | None = None,
 ) -> dict:
 	customer, address = plain_text(customer), plain_text(address)
 	payment_method = totals.resolve_method(payment_method)
-	cart = checkout_cart(quote, token)
+	cart = checkout_cart(quote, token, invoice)
 	validate_order(cart, customer, payment_method, accept_terms)
 	details = {
 		"customer": customer,
@@ -347,10 +352,10 @@ def make_order(
 ):
 	"""The quoted order, for the shopper's customer (or the customer of the quotation it pays), made
 	from the cart. Returns it and where its confirmation is seen."""
-	if cart.get("quotation"):
+	if cart.get("quotation") or cart.get("sales_invoice"):
 		from shop.storefront import documents
 
-		# staff sent the quotation: its customer pays it however many orders they have unpaid
+		# staff sent the document: its customer pays it however many orders they have unpaid
 		party = documents.party(cart)
 	else:
 		party = get_or_create_customer(customer)
@@ -440,13 +445,10 @@ def send_confirmation_for(sales_order, confirmation_url: str) -> None:
 
 def invoice_on_account(sales_order) -> str:
 	"""Invoice an order paid on account and send it to fulfilment straight away."""
-	from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
-
 	from shop.fulfillment.service import auto_send
+	from shop.sales_documents import invoice_for
 
-	invoice = make_sales_invoice(sales_order.name)
-	invoice.flags.ignore_permissions = True
-	invoice.insert(ignore_permissions=True)
+	invoice = invoice_for(sales_order)
 	invoice.submit()
 	sales_order.add_comment("Info", _("Invoiced on account: {0}.").format(invoice.name))
 	auto_send(sales_order.name)
@@ -608,7 +610,7 @@ def validate_order(cart, customer: dict, payment_method: str, accept_terms: int 
 	if not cart or not cart.items:
 		frappe.throw(_("Your cart is empty"))
 	settings = frappe.get_cached_doc("Shop Settings")
-	if cart.get("quotation"):
+	if cart.get("quotation") or cart.get("sales_invoice"):
 		from shop.storefront import documents
 
 		methods = documents.payment_methods(cart)
@@ -635,10 +637,10 @@ def lock_stock(item_codes: list[str]) -> None:
 
 
 def validate_stock(cart):
-	if cart.get("quotation"):
+	if cart.get("quotation") or cart.get("sales_invoice"):
 		from shop.storefront import documents
 
-		# a quotation sells what it quotes, from stock unless it is made to order
+		# a document sells what it lists, from stock unless it is made to order
 		if documents.needs_stock(cart):
 			lock_stock([row.item_code for row in cart.items])
 			validate_quantities([(row.item_code, flt(row.qty)) for row in cart.items])

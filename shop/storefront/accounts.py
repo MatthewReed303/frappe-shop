@@ -8,7 +8,7 @@ from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils import cint, cstr, flt, now_datetime, nowdate, validate_email_address
 
-from shop.routes import signin_url, store_url
+from shop.routes import signin_url, store_url, token_matches
 from shop.storefront import pricing
 
 ACCOUNT_PATH = "account/orders"
@@ -608,7 +608,13 @@ def invoice_pdf(name: str, order: str | None = None, token: str | None = None):
 		and valid_token(order, token)
 		and frappe.db.exists("Sales Invoice Item", {"parent": name, "sales_order": order})
 	)
-	if not from_order and customer not in session_customers():
+	# or with the private link the invoice itself was sent with
+	own_link = bool(
+		token
+		and not order
+		and token_matches(frappe.db.get_value("Sales Invoice", name, "shop_access_token"), token)
+	)
+	if not (from_order or own_link) and customer not in session_customers():
 		raise frappe.PermissionError
 	from shop.storefront.checkout import elevated
 

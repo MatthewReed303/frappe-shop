@@ -266,6 +266,14 @@ def custom_fields() -> dict:
 				"insert_after": "shop_section",
 			},
 			*sales_document_fields("shop_access_token"),
+			{
+				"fieldname": "shop_shipping_option",
+				"no_copy": 1,
+				"fieldtype": "Small Text",
+				"label": "Shipping Chosen",
+				"read_only": 1,
+				"insert_after": "shop_sent_on",
+			},
 		],
 		"Customer": [
 			{

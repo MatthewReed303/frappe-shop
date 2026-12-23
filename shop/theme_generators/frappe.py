@@ -26,6 +26,7 @@ from shop.theme_generators.store_ui import (
 	currency_picker,
 	document_actions,
 	document_details,
+	document_payment,
 	forgot_password,
 	form_error,
 	hint,
@@ -111,6 +112,7 @@ def _generate():
 		("frappe-register", "Create an account", "account/register", build("register_blocks", register_blocks), "register_page", (), False),
 		("frappe-trade", "Trade account", "account/trade", build("trade_blocks", trade_blocks), "trade_page", ("prefill", "default_country"), False),
 		("frappe-quote", "Your quote", "quote/:quote_id", build("quote_blocks", quote_blocks), "quote_page", (), False),
+		("frappe-invoice", "Your invoice", "invoice/:invoice_id", build("invoice_blocks", invoice_blocks), "invoice_page", (), False),
 		("frappe-terms", "Terms and Conditions", "terms", build("terms_blocks", terms_blocks), "terms_page", (), False),
 		("frappe-about", "About", "about", build("about_blocks", about_blocks), "basic", (), False),
 		("frappe-contact", "Contact", "contact", build("contact_blocks", contact_blocks), "basic", (), False),
@@ -3776,32 +3778,39 @@ def trade_blocks(refs):
 	])
 
 
-def quote_blocks(refs):
-	"""A quote or estimate sent to the customer: paid for at checkout, or accepted or declined."""
-	card = block("div", name="Quote Card", visibilityCondition={"key": "quote", "comesFrom": "dataScript"}, styles={"width": "100%"}, children=[summary_card(refs, [
+def quote_blocks(refs, title="Your quote", what="quote"):
+	"""A quote or estimate sent to the customer: paid for at checkout, or accepted or declined; an
+	invoice: paid at checkout, or by bank transfer."""
+	card = block("div", name="Quote Card", visibilityCondition={"key": "document", "comesFrom": "dataScript"}, styles={"width": "100%"}, children=[summary_card(refs, [
 		block("div", styles={"display": "flex", "justifyContent": "space-between", "width": "100%"}, children=[
 			block("div", styles={"display": "flex", "flexDirection": "column", "gap": "2px"}, children=[
 				block("p", text="", styles={"color": refs["muted"], "fontSize": "12px", "height": "fit-content", "width": "fit-content"},
-					  dynamicValues=[dv("quote.kind", "innerHTML")]),
+					  dynamicValues=[dv("document.kind", "innerHTML")]),
 				block("h2", text="Quote", styles={"fontSize": "15px", "fontWeight": "600", "height": "fit-content", "width": "fit-content"},
-					  dynamicValues=[dv("quote.name", "innerHTML")]),
+					  dynamicValues=[dv("document.name", "innerHTML")]),
 			]),
 			block("p", text="", styles={"color": refs["badge"], "fontSize": "13px", "fontWeight": "600", "height": "fit-content", "width": "fit-content"},
-				  dynamicValues=[dv("quote.status", "innerHTML")]),
+				  dynamicValues=[dv("document.status", "innerHTML")]),
 		]),
-		hint(refs, dynamicValues=[dv("quote.valid_till", "innerHTML")]),
+		hint(refs, dynamicValues=[dv("document.valid_till", "innerHTML")]),
 		*document_details(refs),
-		html_block("quote.lines_html", "Quote Lines", ["order-totals"]),
+		html_block("document.lines_html", "Quote Lines", ["order-totals"]),
+		*document_payment(),
 	])])
-	return page_shell(refs, "Your quote", [
-		block("p", text="This quote link isn't valid. Check the link in your email, or contact us.",
-			  visibilityCondition={"key": "quote_invalid", "comesFrom": "dataScript"}, classes=["checkout-hint"]),
+	return page_shell(refs, title, [
+		block("p", text=f"This {what} link isn't valid. Check the link in your email, or contact us.",
+			  visibilityCondition={"key": "document_invalid", "comesFrom": "dataScript"}, classes=["checkout-hint"]),
 		card,
 		document_actions(),
 		block("a", text="View the order", attrs={"href": "/account/orders"}, classes=["order-pay-button"],
-			  visibilityCondition={"key": "quote.order_url", "comesFrom": "dataScript"},
-			  dynamicValues=[dv("quote.order_url", "href", "attribute")]),
+			  visibilityCondition={"key": "document.order_url", "comesFrom": "dataScript"},
+			  dynamicValues=[dv("document.order_url", "href", "attribute")]),
 	])
+
+
+def invoice_blocks(refs):
+	"""An invoice sent to the customer."""
+	return quote_blocks(refs, "Your invoice", "invoice")
 
 
 def terms_blocks(refs):

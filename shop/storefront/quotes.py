@@ -8,7 +8,6 @@ from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils import add_days, cint, cstr, flt, now_datetime, nowdate
 
-from shop.routes import store_url, token_matches
 from shop.storefront import cart as cart_module
 from shop.storefront import pricing, totals
 
@@ -275,49 +274,9 @@ def send_quote(name: str) -> str:
 
 def quote_summary(name: str, token: str | None) -> dict:
 	"""A quotation as its customer's page shows it, and what they can do with it."""
-	from shop import sales_documents as sd
-	from shop.storefront import documents, orders
-	from shop.storefront.checkout import elevated
+	from shop.storefront import documents
 
-	with elevated():
-		quotation = documents.load(name, token)
-		order = sd.existing_order(quotation)
-		state = sd.status(quotation)
-		can_pay = documents.can_pay(quotation)
-		undecided = documents.can_take_up(quotation) and state != "Accepted"
-		html = lines_html(quotation)
-		order_url = orders.order_url(order.name) if order else None
-	# only a token that opened the quote is put back into the page
-	opened_with = token if token_matches(quotation.get("shop_access_token"), token) else ""
-	reference = quotation.get("shop_customer_reference")
-	return {
-		"name": quotation.name,
-		"kind": _(sd.kind_of(quotation)),
-		"token": opened_with,
-		"status": documents.customer_status(state),
-		"valid_till": _("Valid until {0}").format(frappe.utils.formatdate(quotation.valid_till))
-		if quotation.valid_till
-		else "",
-		"lead_time": _("Lead time: {0}").format(quotation.shop_lead_time)
-		if quotation.get("shop_lead_time")
-		else None,
-		"reference": _("Your reference: {0}").format(reference) if reference else None,
-		"note": quotation.get("shop_note") or None,
-		"lines_html": html,
-		"pay_url": store_url(
-			f"checkout?quote={quotation.name}" + (f"&token={opened_with}" if opened_with else "")
-		)
-		if can_pay
-		else None,
-		"can_accept": "true" if undecided and not can_pay else None,
-		"can_decline": "true" if undecided else None,
-		"accepted": _("You accepted this on {0}. We'll be in touch to go ahead.").format(
-			frappe.utils.formatdate(quotation.shop_accepted_on)
-		)
-		if state == "Accepted"
-		else None,
-		"order_url": order_url,
-	}
+	return documents.page_summary(name, token, "Quotation")
 
 
 def lines_html(doc) -> str:
@@ -377,8 +336,10 @@ def quote_payment_methods(quotation) -> list[dict]:
 				else _("Bank fees {0} added").format(amount)
 			)
 			methods.append(dict(method, fee_note=note if fee else ""))
-	if quotation.party_name in session_customers():
-		terms = totals.on_account_terms(quotation.party_name)
+	from shop.storefront.documents import party_of
+
+	if party_of(quotation) in session_customers():
+		terms = totals.on_account_terms(party_of(quotation))
 		if terms:
 			methods.insert(
 				0, {"method": totals.ACCOUNT, "label": _("Pay on account (invoice)"), "fee_note": terms}
@@ -388,7 +349,9 @@ def quote_payment_methods(quotation) -> list[dict]:
 
 def payment_fee(quotation, method: str) -> float:
 	"""What paying the quote this way adds to it: the card fee, or the bank's fees."""
-	order = make_order(quotation)
+	from shop.storefront.documents import base_order
+
+	order = base_order(quotation)
 	add_payment_fee(order, quotation, method)
 	totals.calculate(order)
 	return flt(flt(order.grand_total) - flt(quotation.grand_total), quotation.precision("grand_total"))
@@ -413,14 +376,3 @@ def is_export(quotation) -> bool:
 		else None
 	)
 	return bool(country and country != totals.company_country())
-
-
-def make_order(quotation):
-	from erpnext.selling.doctype.quotation.quotation import make_sales_order
-
-	order = make_sales_order(quotation.name)
-	order.shop_shipping_option = quotation.get("shop_shipping_option")
-	order.delivery_date = add_days(nowdate(), cint(frappe.get_cached_doc("Shop Settings").delivery_days))
-	for item in order.items:
-		item.delivery_date = order.delivery_date
-	return order

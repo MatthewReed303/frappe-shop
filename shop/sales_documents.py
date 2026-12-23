@@ -262,6 +262,9 @@ def status(doc) -> str:
 		return "Cancelled"
 	if doc.doctype == "Sales Invoice":
 		if doc.docstatus == 0:
+			if frappe.db.exists("Shop Cart", {"sales_invoice": doc.name, "status": "Converted"}):
+				# the customer chose its shipping and placed the order: it is made out once paid
+				return "Ordered"
 			return "Sent" if doc.get("shop_sent_on") else "Draft"
 		return {"Partly Paid": "Partly Paid", "Paid": "Paid", "Overdue": "Overdue"}.get(doc.status, "Unpaid")
 	if doc.docstatus == 0:
@@ -298,8 +301,10 @@ def send(doc) -> str:
 	if doc.docstatus == 2:
 		frappe.throw(_("{0} is cancelled").format(doc.name))
 	kind = kind_of(doc)
-	if doc.docstatus == 0 and (doc.doctype == "Quotation" or not doc.get("shop_allow_pay_now")):
+	if doc.docstatus == 0 and doc.doctype == "Quotation":
 		doc.submit()
+	elif doc.docstatus == 0 and not doc.get("shop_allow_pay_now"):
+		issue(doc)
 	doc.db_set("shop_sent_on", frappe.utils.now_datetime())
 	link = document_url(doc)
 	if doc.doctype == "Quotation":
@@ -451,3 +456,192 @@ def invoice_from(order, quotation=None):
 	invoice.shop_allow_pay_now = 0
 	invoice.shop_access_token = frappe.generate_hash(length=32)
 	return invoice
+
+
+ORDER_LINE_FIELDS = (
+	"item_code",
+	"item_name",
+	"description",
+	"qty",
+	"uom",
+	"stock_uom",
+	"conversion_factor",
+	"warehouse",
+	*QUOTED_PRICE_FIELDS,
+)
+
+
+def order_from_invoice(invoice):
+	"""An unsaved Sales Order for a draft invoice's lines at its prices: what is sent for it, and what
+	the invoice is then made out from."""
+	s = totals.settings()
+	order = frappe.new_doc("Sales Order")
+	delivery = add_days(nowdate(), cint(s.get("delivery_days")))
+	order.update(
+		{
+			"company": invoice.company,
+			"customer": invoice.customer,
+			"order_type": "Sales",
+			"transaction_date": nowdate(),
+			"delivery_date": delivery,
+			"currency": invoice.currency,
+			"conversion_rate": invoice.conversion_rate,
+			"selling_price_list": invoice.selling_price_list,
+			"customer_address": invoice.customer_address,
+			"shipping_address_name": invoice.shipping_address_name,
+			"contact_email": invoice.contact_email,
+			"po_no": invoice.po_no,
+			"taxes_and_charges": invoice.taxes_and_charges,
+			"apply_discount_on": invoice.apply_discount_on,
+			"additional_discount_percentage": invoice.additional_discount_percentage,
+			"discount_amount": invoice.discount_amount,
+			"tc_name": invoice.tc_name,
+			"terms": invoice.terms,
+			"shop_access_token": frappe.generate_hash(length=32),
+		}
+	)
+	for row in invoice.items:
+		line = order.append("items", {field: row.get(field) for field in ORDER_LINE_FIELDS})
+		line.delivery_date = delivery
+		line.shop_line = row.name
+	for tax in invoice.taxes:
+		order.append("taxes", {k: v for k, v in tax.as_dict().items() if k not in CHILD_SKIP})
+	order.set_missing_values(for_validate=True)
+	for row, line in zip(invoice.items, order.items, strict=True):
+		line.update({field: row.get(field) for field in QUOTED_PRICE_FIELDS})
+	freeze(order)
+	totals.calculate(order)
+	return order
+
+
+def waiting_invoice(order):
+	"""The draft invoice the customer paid this order through, at checkout."""
+	name = frappe.db.get_value(
+		"Shop Cart", {"sales_order": order.name, "sales_invoice": ["is", "set"]}, "sales_invoice"
+	)
+	if name and frappe.db.get_value("Sales Invoice", name, "docstatus") == 0:
+		return frappe.get_doc("Sales Invoice", name)
+	return None
+
+
+# what the invoice keeps of its own when it is made out from its order
+KEPT_ON_INVOICE = (
+	"name",
+	"naming_series",
+	"owner",
+	"creation",
+	"due_date",
+	"contact_email",
+	"tc_name",
+	"terms",
+	"shop_access_token",
+	"shop_note",
+	"shop_lead_time",
+	"shop_allow_pay_now",
+	"shop_made_to_order",
+	"shop_sent_on",
+)
+
+
+def invoice_for(order, allocate_payments: bool = False):
+	"""The saved draft Sales Invoice for a store order: the invoice the customer paid it through,
+	made out from the order and keeping its number, or a new one made from the order."""
+	from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
+
+	invoice = make_sales_invoice(order.name)
+	if allocate_payments:
+		# as in the desk: ERPNext allocates the order's payment itself, after working out the totals
+		invoice.allocate_advances_automatically = 1
+		invoice.only_include_allocated_payments = 1
+	waiting = waiting_invoice(order)
+	if waiting:
+		make_out(waiting, invoice)
+		invoice = waiting
+	invoice.flags.ignore_permissions = True
+	invoice.save(ignore_permissions=True)
+	return invoice
+
+
+def make_out(invoice, fresh) -> None:
+	"""The draft invoice takes what ERPNext made from the order (lines linked to it, taxes, addresses
+	and accounts), keeping its number and what staff told the customer."""
+	kept = {field: invoice.get(field) for field in KEPT_ON_INVOICE}
+	values = {
+		key: value
+		for key, value in fresh.as_dict().items()
+		if key not in KEPT_ON_INVOICE
+		and key not in ("doctype", "docstatus", "modified", "modified_by")
+		# Frappe's own flags (a new document's __islocal would save it as another invoice)
+		and not key.startswith("__")
+		and not isinstance(value, list)
+	}
+	invoice.update(values)
+	invoice.update(kept)
+	for table in ("items", "taxes", "advances"):
+		invoice.set(table, [])
+		for row in fresh.get(table) or []:
+			invoice.append(table, {k: v for k, v in row.as_dict().items() if k not in CHILD_SKIP})
+	# ERPNext works the payment schedule out again for the invoice's own due date
+	invoice.set("payment_schedule", [])
+	invoice.po_no = invoice.po_no or fresh.get("po_no")
+
+
+def issue(invoice) -> None:
+	"""A bank transfer invoice made out and submitted: its order first, with the shipping and duties
+	chosen for where it goes, so what it sells is sent once it is paid."""
+	from shop.storefront import checkout, documents
+
+	if any(row.get("sales_order") for row in invoice.items):
+		invoice.submit()
+		return
+	address = (
+		frappe.get_doc("Address", invoice.shipping_address_name) if invoice.shipping_address_name else None
+	)
+	values = frappe._dict(
+		{field: address.get(field) for field in ADDRESS_FIELDS}
+		if address
+		else {"country": totals.company_country()}
+	)
+	cart = documents.document_cart(invoice)
+	with checkout.elevated():
+		order_quote = priced(cart, invoice, values)
+		order = checkout.create_sales_order(
+			cart,
+			invoice.customer,
+			address or frappe._dict(name=invoice.customer_address),
+			order_quote,
+			email=invoice.contact_email,
+			po_no=invoice.po_no,
+		)
+		checkout.convert_cart(cart, order)
+		made = invoice_for(order)
+	made.reload()
+	made.submit()
+	invoice.reload()
+
+
+ADDRESS_FIELDS = ("address_line1", "address_line2", "city", "state", "pincode", "country")
+
+
+def priced(cart, invoice, address: frappe._dict) -> frappe._dict:
+	"""The invoice's order with the shipping staff chose and its duties, as checkout works them out;
+	without shipping, its lines taxed for where it goes."""
+	from shop.storefront import documents
+
+	choice = invoice.get("shop_shipping_option")
+	if choice:
+		order_quote = totals.compute(cart, address, choice)
+		if not order_quote.shipping or order_quote.shipping.id != choice:
+			frappe.throw(
+				_("The shipping chosen for {0} isn't offered any more. Choose it again.").format(invoice.name)
+			)
+		return order_quote
+	order = documents.order_for(cart, totals.tax_template_for(address, customer=invoice.customer))
+	return frappe._dict(
+		order=order,
+		address=address,
+		payment_method=None,
+		shipping=None,
+		shippings=[],
+		total=totals.order_total(order),
+	)

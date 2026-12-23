@@ -510,7 +510,7 @@ def cart_page() -> dict:
 def checkout_page() -> dict:
 	form = frappe.form_dict
 	try:
-		summary = checkout.get_checkout_summary(form.get("quote"), form.get("token"))
+		summary = checkout.get_checkout_summary(form.get("quote"), form.get("token"), form.get("invoice"))
 	except (frappe.PermissionError, frappe.ValidationError) as error:
 		# a quote's link that can't be paid any more says why, over an empty checkout
 		frappe.clear_messages()
@@ -727,18 +727,28 @@ def trade_form_state(trade: dict | None) -> dict:
 
 @frappe.whitelist(allow_guest=True)
 def quote_page() -> dict:
-	from shop.storefront import checkout, quotes
+	return document_page("quote_id", "Quotation")
+
+
+@frappe.whitelist(allow_guest=True)
+def invoice_page() -> dict:
+	return document_page("invoice_id", "Sales Invoice")
+
+
+def document_page(key: str, doctype: str) -> dict:
+	"""A quote, estimate or invoice opened with its private link, or by its signed-in customer."""
+	from shop.storefront import checkout, documents
 
 	form = frappe.form_dict
 	try:
-		quote = quotes.quote_summary(form.get("quote_id"), form.get("token"))
+		document = documents.page_summary(form.get(key), form.get("token"), doctype)
 	except frappe.PermissionError, frappe.DoesNotExistError:
 		frappe.clear_messages()
-		quote = None
+		document = None
 	return {
 		"store": store_details(),
-		"quote": quote,
-		"quote_invalid": None if quote else "true",
+		"document": document,
+		"document_invalid": None if document else "true",
 		"terms": checkout.terms_details(),
 	}
 

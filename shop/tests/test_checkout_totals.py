@@ -646,7 +646,9 @@ class TestCheckoutTotals(IntegrationTestCase):
 			summary = quotes.quote_summary(quotation.name, quotation.shop_access_token)
 		self.assertTrue(summary["pay_url"])
 		self.assertIn("bank", [method["method"] for method in quotes.quote_payment_methods(quotation)])
-		order = quotes.make_order(quotation)
+		from shop.storefront.documents import base_order
+
+		order = base_order(quotation)
 		order.insert(ignore_permissions=True)
 		order.submit()
 		self.assertEqual(flt(order.grand_total), flt(quotation.grand_total))
