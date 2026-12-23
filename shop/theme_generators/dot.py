@@ -682,12 +682,13 @@ def shell(refs, children):
 			"fontFamily": THEME.body,
 			"gap": "16px",
 			"minHeight": "100vh",
-			"paddingTop": "94px",
+			# room for the floating nav, which sits under the site's header instead when there is one
+			"paddingTop": "0" if THEME.header_component else "94px",
 			"width": "100%",
 		},
 		THEME.header() + children + [component_ref("dot-cart-drawer")],
 	)
-	node["mobileStyles"] = {"gap": "12px", "paddingTop": "78px"}
+	node["mobileStyles"] = {"gap": "12px", "paddingTop": "0" if THEME.header_component else "78px"}
 	return [node]
 
 
@@ -828,9 +829,8 @@ def nav(refs):
 			"justifyContent": "center",
 			"left": "0",
 			"padding": "0 20px",
-			"position": "fixed",
+			**({"marginTop": "4px", "position": "sticky", "top": "12px"} if THEME.header_component else {"position": "fixed", "top": "16px"}),
 			"right": "0",
-			"top": "16px",
 			"width": "100%",
 			"zIndex": "70",
 		},
