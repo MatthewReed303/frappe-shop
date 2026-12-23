@@ -140,10 +140,9 @@
 								</td>
 								<td class="px-3 py-2 text-right">
 									<FormControl
-										:model-value="line.rate ?? ''"
+										:model-value="line.rate ?? priced(index)?.rate ?? ''"
 										type="number"
 										min="0"
-										:placeholder="priced(index)?.rate?.toString() || ''"
 										:disabled="!editable"
 										@update:model-value="(value) => setRate(line, value)"
 									/>
@@ -192,10 +191,12 @@
 							<template #prefix><LucidePlus class="size-4" /></template>
 							Add custom line
 						</Button>
-						<span v-else class="self-center text-sm text-ink-gray-5">
-							For lines that aren't products, set the item for custom lines in
-							<router-link to="/settings" class="underline">Settings</router-link>.
-						</span>
+						<template v-else>
+							<span class="self-center text-sm text-ink-gray-5">
+								For lines that aren't products (set-up, labour, freight), make the item they use:
+							</span>
+							<NewServiceItem suggestion="Custom line" @created="useCustomItem" />
+						</template>
 					</div>
 				</div>
 
@@ -354,6 +355,7 @@ import { Button, FormControl, Switch, call, toast } from 'frappe-ui'
 import LucidePlus from '~icons/lucide/plus'
 import LucideX from '~icons/lucide/x'
 
+import NewServiceItem from '@/components/NewServiceItem.vue'
 import UiPageHeader from '@/components/UiPageHeader.vue'
 import UiPicker, { type PickerOption } from '@/components/UiPicker.vue'
 import UiStatusBadge from '@/components/UiStatusBadge.vue'
@@ -516,6 +518,15 @@ function addLine(custom: boolean) {
 	})
 }
 
+async function useCustomItem(item: string) {
+	try {
+		options.custom_line_item = await call(API + 'use_custom_line_item', { item })
+		addLine(true)
+	} catch (error: any) {
+		toast.error(error.messages?.[0] || 'Could not use the item')
+	}
+}
+
 async function searchCustomers(query: string) {
 	return call(API + 'search_customers', { query })
 }
@@ -531,10 +542,7 @@ function pickCustomer(option: PickerOption) {
 
 async function loadCustomer(customer: string, fill: boolean) {
 	const data = await call(API + 'customer_details', { customer })
-	addresses.value = data.addresses.map((row: { name: string; display: string }) => ({
-		label: row.display.replace(/<br>\s*/g, ', ').replace(/,\s*$/, ''),
-		value: row.name,
-	}))
+	addresses.value = data.addresses
 	if (fill) {
 		doc.contact_email = data.email || doc.contact_email
 		doc.address = addresses.value[0]?.value || ''

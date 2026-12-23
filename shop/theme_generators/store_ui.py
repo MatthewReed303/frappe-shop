@@ -109,6 +109,7 @@ small.checkout-option-price {{ font-weight:400; color:{muted}; font-size:12px; }
 .order-qty {{ color:{muted}; }}
 .order-qty::before {{ content:"× "; }}
 .order-amount {{ font-weight:600; }}
+[data-shop="line-amount"] {{ white-space:nowrap; }}
 .order-item-note {{ display:block; color:{muted}; font-size:12px; margin-top:2px; white-space:pre-line; }}
 .document-note {{ background:{card}; border-radius:{radius}; padding:12px 14px; font-size:13px; line-height:1.6; margin:0; white-space:pre-line; width:100%; box-sizing:border-box; }}
 .document-actions {{ display:flex; flex-direction:column; align-items:flex-start; gap:10px; width:100%; }}

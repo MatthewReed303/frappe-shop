@@ -153,6 +153,12 @@ def made_from(doc) -> list[dict]:
 		distinct=True,
 	)
 	made = [{"doctype": "Sales Order", "name": name} for name in orders]
+	made += [
+		{"doctype": "Sales Invoice", "name": name}
+		for name in frappe.get_all(
+			"Sales Invoice", filters={"shop_quotation": doc.name, "docstatus": ["<", 2]}, pluck="name"
+		)
+	]
 	if orders:
 		invoices = frappe.get_all(
 			"Sales Invoice Item",
@@ -160,7 +166,11 @@ def made_from(doc) -> list[dict]:
 			pluck="parent",
 			distinct=True,
 		)
-		made += [{"doctype": "Sales Invoice", "name": name} for name in invoices]
+		made += [
+			{"doctype": "Sales Invoice", "name": name}
+			for name in invoices
+			if not any(row["name"] == name for row in made)
+		]
 	return made
 
 
@@ -270,13 +280,16 @@ def make_invoice(name: str) -> dict:
 	"""A draft invoice for an accepted quotation, through its Sales Order, to check and send."""
 	only_managers()
 	quotation = frappe.get_doc("Quotation", name)
+	made = frappe.db.get_value("Sales Invoice", {"shop_quotation": name, "docstatus": ["<", 2]})
+	if made:
+		return {"doctype": "Sales Invoice", "name": made}
 	order = sd.existing_order(quotation)
-	if not order:
-		order = sd.order_from(quotation)
-		order.insert()
-		order.submit()
-	invoice = sd.invoice_from(order, quotation)
-	invoice.insert()
+	if order:
+		# already ordered (Make order): invoiced from that order
+		invoice = sd.invoice_from(order, quotation)
+		invoice.insert()
+	else:
+		invoice = sd.invoice_from_quote(quotation)
 	return {"doctype": "Sales Invoice", "name": invoice.name}
 
 
@@ -284,8 +297,6 @@ def make_invoice(name: str) -> dict:
 def customer_details(customer: str) -> dict:
 	"""What the editor offers for a customer: their addresses and email."""
 	only_managers()
-	from shop.api.customers import addresses
-
 	contact = frappe.db.get_value(
 		"Contact",
 		{"name": frappe.db.get_value("Customer", customer, "customer_primary_contact") or ""},
@@ -309,7 +320,30 @@ def customer_details(customer: str) -> dict:
 			limit=1,
 		)
 		contact = emails[0] if emails else None
-	return {"addresses": addresses(customer), "email": contact}
+	return {"addresses": address_choices(customer), "email": contact}
+
+
+def address_choices(customer: str) -> list[dict]:
+	"""The customer's addresses, each as one line: where it is, without phone or email."""
+	names = frappe.get_all(
+		"Dynamic Link",
+		filters={"parenttype": "Address", "link_doctype": "Customer", "link_name": customer},
+		pluck="parent",
+	)
+	rows = frappe.get_all(
+		"Address",
+		filters={"name": ["in", names or [""]], "disabled": 0},
+		fields=["name", "address_type", *sd.ADDRESS_FIELDS],
+		order_by="is_shipping_address desc, is_primary_address desc, modified desc",
+	)
+	return [
+		{
+			"value": row.name,
+			"label": ", ".join(str(row[field]) for field in sd.ADDRESS_FIELDS if row.get(field)),
+			"description": row.address_type,
+		}
+		for row in rows
+	]
 
 
 @frappe.whitelist()
@@ -440,3 +474,14 @@ def set_shipping(name: str, option: str | None = None) -> dict:
 	invoice = draft_invoice(name)
 	invoice.db_set("shop_shipping_option", option or None)
 	return invoice_preview(invoice)
+
+
+@frappe.whitelist(methods=["POST"])
+def use_custom_line_item(item: str) -> str:
+	"""Makes this service item the one custom lines use (Shop Settings' Item for Custom Quote Lines)."""
+	only_managers()
+	if frappe.get_cached_value("Item", item, "is_stock_item"):
+		frappe.throw(_("Custom lines need a service item, not one kept in stock"))
+	frappe.db.set_single_value("Shop Settings", "quote_line_item", item)
+	frappe.clear_cache(doctype="Shop Settings")
+	return item

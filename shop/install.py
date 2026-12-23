@@ -274,6 +274,16 @@ def custom_fields() -> dict:
 				"read_only": 1,
 				"insert_after": "shop_sent_on",
 			},
+			{
+				"fieldname": "shop_quotation",
+				"fieldtype": "Link",
+				"options": "Quotation",
+				"label": "From Quotation",
+				"read_only": 1,
+				"no_copy": 1,
+				"insert_after": "shop_shipping_option",
+				"description": "The quote the customer accepted; its order is made against it",
+			},
 		],
 		"Customer": [
 			{

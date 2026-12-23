@@ -169,6 +169,7 @@ def retax(order, quoted: str | None, template: str | None) -> None:
 	for row in order.items:
 		for field in ("price_list_rate", "rate", "discount_amount"):
 			row.set(field, flt(flt(row.get(field)) * factor, row.precision(field)))
+	order.discount_amount = flt(flt(order.discount_amount) * factor, order.precision("discount_amount"))
 
 
 def payment_methods(cart) -> list[dict]:

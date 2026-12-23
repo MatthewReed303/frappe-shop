@@ -2965,7 +2965,7 @@ def checkout_blocks(refs):
 			input_block(refs, "state", "State / region", half=True, prefill=True),
 			input_block(refs, "pincode", "Postcode", half=True, prefill=True),
 			country_select(refs),
-			input_block(refs, "po_no", "Purchase order number (optional)"),
+			input_block(refs, "po_no", "Purchase order number (optional)", prefill=True),
 			block("textarea", name="Order Note", attrs={"name": "order_note", "rows": "2", "maxlength": "1000",
 				  "aria-label": "Note for the order", "placeholder": "Note for the order (optional): delivery instructions, a gate code"},
 				  styles=field_styles(refs)),

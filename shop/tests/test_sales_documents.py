@@ -33,7 +33,8 @@ class TestSalesDocuments(IntegrationTestCase):
 		}
 		self.customer = self.make_customer()
 		original = {
-			f: self.settings.get(f) for f in ("quote_line_item", "card_fee_item", "enable_bank_transfer")
+			f: self.settings.get(f)
+			for f in ("quote_line_item", "card_fee_item", "enable_bank_transfer", "bank_transfer_days")
 		}
 		banks = [row.as_dict() for row in self.settings.bank_accounts]
 
@@ -165,11 +166,17 @@ class TestSalesDocuments(IntegrationTestCase):
 		quotation.reload()
 		self.assertEqual(sd.status(quotation), "Accepted")
 		invoice = api.make_invoice(quotation.name)
+		self.assertEqual(api.make_invoice(quotation.name), invoice)
+		draft = api.get_document("Sales Invoice", invoice["name"])
+		# an editable invoice at the quoted prices, to choose its shipping and send
+		self.assertTrue(draft["editable"])
+		self.assertEqual(draft["lines"][0]["rate"], quotation.items[0].rate)
+		api.send_document("Sales Invoice", invoice["name"])
 		quotation.reload()
 		self.assertEqual(sd.status(quotation), "Ordered")
 		made = {row["doctype"] for row in api.get_document("Quotation", quotation.name)["made"]}
 		self.assertEqual(made, {"Sales Order", "Sales Invoice"})
-		self.assertEqual(frappe.db.get_value("Sales Invoice", invoice["name"], "customer"), self.customer)
+		self.assertEqual(frappe.db.get_value("Sales Invoice", invoice["name"], "docstatus"), 1)
 
 	def test_a_quote_paid_online_cant_be_accepted_without_paying(self):
 		quotation, token = self.sent_quote(pay_now=1)
@@ -325,3 +332,20 @@ class TestSalesDocuments(IntegrationTestCase):
 		self.assertEqual(invoice.docstatus, 1)
 		order = frappe.get_doc("Sales Order", invoice.items[0].sales_order)
 		self.assertIn(options[0]["id"], order.shop_shipping_option)
+
+	def test_a_quotes_discount_isnt_taken_off_the_shipping_duties_and_fees(self):
+		quotation, token = self.sent_quote(qty=2, made_to_order=1, discount_percentage=10)
+		discount = flt(quotation.discount_amount)
+		self.assertGreater(discount, 0)
+		frappe.set_user("Guest")
+		_summary, result = self.pay(quotation, token)
+		frappe.set_user("Administrator")
+		order = frappe.get_doc("Sales Order", result["sales_order"])
+		self.assertEqual(flt(order.discount_amount), discount)
+		self.assertFalse(flt(order.additional_discount_percentage))
+
+	def test_a_bank_transfer_invoice_is_due_after_the_stores_bank_transfer_days(self):
+		frappe.db.set_single_value("Shop Settings", "bank_transfer_days", 7)
+		frappe.clear_cache(doctype="Shop Settings")
+		doc = sd.build(sd.INVOICE, self.customer, [{"item_code": ITEM, "qty": 1}])
+		self.assertEqual(str(doc.due_date), str(frappe.utils.add_days(doc.posting_date, 7)))

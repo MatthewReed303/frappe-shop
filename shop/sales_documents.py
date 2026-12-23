@@ -166,6 +166,13 @@ def build(kind: str, customer: str, lines: list[dict], details: dict | None = No
 			set_rate(row, flt(line.rate))
 		elif line.get("discount_percentage") not in (None, ""):
 			set_rate(row, flt(row.price_list_rate) * (1 - flt(line.discount_percentage) / 100))
+	if (
+		doc.doctype == "Sales Invoice"
+		and not details.get("due_date")
+		and not doc.get("payment_terms_template")
+	):
+		# paid by bank transfer within the days the store gives, unless the customer has payment terms
+		doc.due_date = add_days(doc.posting_date, cint(s.get("bank_transfer_days")))
 	discount = flt(details.get("discount_percentage"))
 	if discount:
 		doc.apply_discount_on = "Net Total"
@@ -437,10 +444,62 @@ def keep_quoted_prices(order, quotation) -> None:
 		source = quoted.get(row.get("quotation_item"))
 		if source:
 			row.update({field: source.get(field) for field in QUOTED_PRICE_FIELDS})
-	order.additional_discount_percentage = quotation.additional_discount_percentage
-	order.discount_amount = quotation.discount_amount
+	keep_discount(order, quotation)
 	freeze(order)
 	totals.calculate(order)
+
+
+def keep_discount(order, source) -> None:
+	"""The document's discount, as the amount it took off its own lines: the shipping, duties and fees
+	an order adds aren't discounted."""
+	order.apply_discount_on = source.apply_discount_on or "Net Total"
+	order.additional_discount_percentage = 0
+	order.discount_amount = source.discount_amount
+
+
+def invoice_from_quote(quotation):
+	"""A draft invoice for an accepted quotation, its lines at their quoted prices, to choose its
+	shipping (or let the customer pay online) and send. Its order is made when it is issued."""
+	if status(quotation) not in ("Sent", "Accepted"):
+		frappe.throw(_("{0} can't be invoiced").format(quotation.name))
+	lines = [
+		{
+			"item_code": row.item_code,
+			"item_name": row.item_name,
+			"description": row.description,
+			"qty": row.qty,
+			"rate": row.rate,
+		}
+		for row in quotation.items
+		if not totals.is_charge_item(row.item_code)
+	]
+	invoice = build(
+		INVOICE,
+		quotation.party_name,
+		lines,
+		{
+			"address": quotation.shipping_address_name or quotation.customer_address,
+			"discount_percentage": quotation.additional_discount_percentage,
+		},
+	)
+	set_details(
+		invoice,
+		{
+			"note": quotation.get("shop_note"),
+			"lead_time": quotation.get("shop_lead_time"),
+			"customer_reference": quotation.get("shop_customer_reference"),
+			"pay_now": 0,
+			"made_to_order": quotation.get("shop_made_to_order"),
+			"contact_email": quotation.contact_email,
+			"terms_template": quotation.tc_name,
+			"terms": quotation.terms,
+		},
+	)
+	invoice.shop_quotation = quotation.name
+	invoice.shop_access_token = frappe.generate_hash(length=32)
+	freeze(invoice)
+	invoice.insert()
+	return invoice
 
 
 def invoice_from(order, quotation=None):
@@ -493,25 +552,48 @@ def order_from_invoice(invoice):
 			"po_no": invoice.po_no,
 			"taxes_and_charges": invoice.taxes_and_charges,
 			"apply_discount_on": invoice.apply_discount_on,
-			"additional_discount_percentage": invoice.additional_discount_percentage,
-			"discount_amount": invoice.discount_amount,
 			"tc_name": invoice.tc_name,
 			"terms": invoice.terms,
 			"shop_access_token": frappe.generate_hash(length=32),
 		}
 	)
+	quoted = quoted_lines(invoice)
 	for row in invoice.items:
 		line = order.append("items", {field: row.get(field) for field in ORDER_LINE_FIELDS})
 		line.delivery_date = delivery
 		line.shop_line = row.name
+		source = quoted(row)
+		if source:
+			# the order is made against the quote the invoice came from, which is then Ordered
+			line.prevdoc_docname = source.parent
+			line.quotation_item = source.name
 	for tax in invoice.taxes:
 		order.append("taxes", {k: v for k, v in tax.as_dict().items() if k not in CHILD_SKIP})
 	order.set_missing_values(for_validate=True)
 	for row, line in zip(invoice.items, order.items, strict=True):
 		line.update({field: row.get(field) for field in QUOTED_PRICE_FIELDS})
+	keep_discount(order, invoice)
 	freeze(order)
 	totals.calculate(order)
 	return order
+
+
+def quoted_lines(invoice):
+	"""Finds, for each line of an invoice made from a quote, the quote's line it came from."""
+	if not invoice.get("shop_quotation"):
+		return lambda row: None
+	unused = list(frappe.get_doc("Quotation", invoice.shop_quotation).items)
+
+	def find(row):
+		match = next(
+			(line for line in unused if line.item_code == row.item_code and flt(line.qty) == flt(row.qty)),
+			None,
+		)
+		if match:
+			unused.remove(match)
+		return match
+
+	return find
 
 
 def waiting_invoice(order):

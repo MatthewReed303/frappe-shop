@@ -326,6 +326,7 @@ small.checkout-option-price { font-weight:400; color:var(--756af8f6-3bcf-4030-b0
 .order-qty { color:var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A); }
 .order-qty::before { content:"× "; }
 .order-amount { font-weight:600; }
+[data-shop="line-amount"] { white-space:nowrap; }
 .order-item-note { display:block; color:var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A); font-size:12px; margin-top:2px; white-space:pre-line; }
 .document-note { background:var(--6d034cc9-b213-4a44-a78c-db7be21e983a, #F4F4F5); border-radius:2px; padding:12px 14px; font-size:13px; line-height:1.6; margin:0; white-space:pre-line; width:100%; box-sizing:border-box; }
 .document-actions { display:flex; flex-direction:column; align-items:flex-start; gap:10px; width:100%; }

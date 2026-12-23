@@ -1034,7 +1034,14 @@
            "children": [],
            "classes": [],
            "customAttributes": {},
-           "dynamicValues": [],
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "prefill.po_no",
+             "property": "value",
+             "type": "attribute"
+            }
+           ],
            "element": "input",
            "mobileStyles": {},
            "tabletStyles": {}
@@ -2708,7 +2715,7 @@
  "idx": 0,
  "is_standard": 0,
  "is_template": 1,
- "modified": "2026-12-23 10:50:59.110222",
+ "modified": "2026-12-23 11:32:47.428509",
  "modified_by": "Administrator",
  "name": "page-ac8725a9",
  "owner": "Administrator",
