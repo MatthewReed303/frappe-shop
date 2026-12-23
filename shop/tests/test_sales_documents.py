@@ -378,8 +378,21 @@ class TestSalesDocuments(IntegrationTestCase):
 		invoice.reload()
 		shown = printing.document_print(invoice)
 		self.assertEqual(shown["title"], sd.INVOICE)
-		self.assertIn(f"Reference: {invoice.name}", shown["payment"]["lines"])
+		self.assertIn(("Reference", invoice.name), shown["payment"]["rows"])
+		self.assertIn(f"Please use {invoice.name} as the reference when you pay.", shown["payment"]["lines"])
 		self.assertIn(
 			"data-payment-details",
 			frappe.get_print("Sales Invoice", invoice.name, print_format="Shop Invoice"),
+		)
+
+	def test_estimates_take_their_own_naming_series(self):
+		series = frappe.get_meta("Quotation").get_field("naming_series").options.split("\n")[-1]
+		frappe.db.set_single_value("Shop Settings", "estimate_naming_series", series)
+		frappe.clear_cache(doctype="Shop Settings")
+		self.addCleanup(frappe.db.set_single_value, "Shop Settings", "estimate_naming_series", None)
+		self.assertEqual(
+			sd.build(sd.ESTIMATE, self.customer, [{"item_code": ITEM, "qty": 1}]).naming_series, series
+		)
+		self.assertNotEqual(
+			sd.build(sd.QUOTE, self.customer, [{"item_code": ITEM, "qty": 1}]).naming_series, series
 		)

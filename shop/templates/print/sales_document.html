@@ -29,6 +29,11 @@
 	.sd .box { border: 1px solid #d6d8db; border-radius: 6px; padding: 12px 14px; }
 	.sd .box .caption { margin-bottom: 6px; }
 	.sd .note-text { white-space: pre-line; }
+	.sd .pay { width: auto; }
+	.sd .pay td { padding: 2px 18px 2px 0; }
+	.sd .pay td.pay-label { color: #6b6f76; white-space: nowrap; }
+	.sd .pay tr.strong td { font-weight: 700; font-size: 11pt; color: #1d1f22; padding-top: 6px; }
+	.sd .pay-note { margin-top: 8px; }
 	.sd .terms { font-size: 8.5pt; color: #3d4046; }
 	.sd .terms p { margin: 0 0 6px; }
 	.sd .link { word-break: break-all; }
@@ -118,7 +123,14 @@
 	{% if p.payment %}
 	<div class="block box">
 		<div class="caption">{{ p.payment.heading }}</div>
-		{% for line in p.payment.lines %}<div>{{ line }}</div>{% endfor %}
+		{% if p.payment.rows %}
+		<table class="pay">
+			{% for label, value in p.payment.rows %}
+			<tr{% if label == p.payment.strong %} class="strong"{% endif %}><td class="pay-label">{{ label }}</td><td>{{ value }}</td></tr>
+			{% endfor %}
+		</table>
+		{% endif %}
+		{% for line in p.payment.lines %}<div class="pay-note">{{ line }}</div>{% endfor %}
 		{% if p.payment.link %}<div class="link"><a href="{{ p.payment.link }}">{{ p.payment.link }}</a></div>{% endif %}
 	</div>
 	{% endif %}

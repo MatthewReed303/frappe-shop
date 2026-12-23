@@ -116,6 +116,7 @@ def build(kind: str, customer: str, lines: list[dict], details: dict | None = No
 				"valid_till": details.get("valid_till")
 				or add_days(nowdate(), cint(s.get("quote_valid_days")) or 30),
 				"select_print_heading": ESTIMATE_HEADING if kind == ESTIMATE else None,
+				"naming_series": s.get("estimate_naming_series") if kind == ESTIMATE else None,
 				**common,
 			}
 		)
@@ -350,11 +351,17 @@ def bank_details_html(doc) -> str:
 	esc = frappe.utils.escape_html
 	details = "".join(f"<div>{esc(line)}</div>" for line in account.details)
 	amount = totals.money(flt(doc.get("outstanding_amount")) or totals.order_total(doc), doc.currency)
+	due = (
+		f"<br>{esc(_('Due'))}: <b>{esc(frappe.utils.formatdate(doc.due_date))}</b>"
+		if doc.get("due_date")
+		else ""
+	)
 	return (
 		'<div style="border:1px solid #ddd;border-radius:6px;padding:14px;margin:16px 0">'
 		f'<p style="margin:0 0 8px;font-weight:bold">{esc(_("Pay by bank transfer"))}</p>'
-		f'<p style="margin:0 0 8px">{esc(_("Amount"))}: <b>{esc(amount)}</b> ({esc(doc.currency)})<br>'
-		f"{esc(_('Reference'))}: <b>{esc(doc.name)}</b></p>{details}</div>"
+		f'<p style="margin:0 0 8px">{esc(_("Amount due"))}: <b>{esc(amount)}</b> ({esc(doc.currency)}){due}<br>'
+		f"{esc(_('Reference'))}: <b>{esc(doc.name)}</b></p>{details}"
+		f'<p style="margin:8px 0 0">{esc(_("Please use {0} as the reference when you pay.").format(doc.name))}</p></div>'
 	)
 
 

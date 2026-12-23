@@ -80,6 +80,7 @@
   "allow_quote_requests",
   "quote_valid_days",
   "quote_line_item",
+  "estimate_naming_series",
   "staff_notification_emails",
   "theme_pages_section",
   "theme_pages"
@@ -466,6 +467,12 @@
    "description": "Quotes made in the Shop admin use this service item for lines that aren't products, each with its own name, description and price"
   },
   {
+   "fieldname": "estimate_naming_series",
+   "fieldtype": "Data",
+   "label": "Estimate Naming Series",
+   "description": "The Quotation naming series for estimates, e.g. EST-.YY.####, so they're numbered apart from quotes. Add it to Quotation in Document Naming Settings first. Empty uses ERPNext's default."
+  },
+  {
    "fieldname": "staff_notification_emails",
    "fieldtype": "Small Text",
    "label": "Staff Notification Emails",
@@ -589,7 +596,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-23 10:00:00.000000",
+ "modified": "2026-12-23 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Shop",
  "name": "Shop Settings",

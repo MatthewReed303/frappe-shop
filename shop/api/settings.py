@@ -37,6 +37,7 @@ EDITABLE = (
 	"return_window_days",
 	"quote_valid_days",
 	"quote_line_item",
+	"estimate_naming_series",
 	"send_shipping_emails",
 	"require_terms",
 	"terms_and_conditions",
@@ -326,6 +327,11 @@ def get_settings() -> dict:
 			),
 			"fulfillment_providers": fulfillment_providers(),
 			"delivery_services": delivery_names(("label", "carrier", "service")),
+			"quotation_series": [
+				series
+				for series in (frappe.get_meta("Quotation").get_field("naming_series").options or "").split("\n")
+				if series
+			],
 			"order_series": [
 				series
 				for series in (frappe.get_meta("Sales Order").get_field("naming_series").options or "").split(

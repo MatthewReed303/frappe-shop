@@ -954,6 +954,14 @@
 					class="max-w-sm"
 				/>
 				<NewServiceItem suggestion="Custom line" @created="(name) => useItem('quote_line_item', name)" />
+				<UiPicker
+					v-model="accounts.estimate_naming_series"
+					label="Estimate naming series"
+					description="How estimates are numbered, apart from quotes (e.g. EST-.YY.####). New series are added to Quotation in Document Naming Settings."
+					:options="data.quotation_series || []"
+					empty-label="Same as quotes"
+					class="max-w-sm"
+				/>
 				<FormControl
 					v-model="accounts.staff_notification_emails"
 					type="textarea"
@@ -1104,6 +1112,7 @@ const accounts = reactive({
 	allow_quote_requests: false,
 	quote_valid_days: 30,
 	quote_line_item: '',
+	estimate_naming_series: '',
 	business_buyer_label: '',
 	terms_checkbox_note: '',
 	allow_trade_applications: true,
@@ -1408,6 +1417,7 @@ function hydrate(doc: Record<string, any>, only = '') {
 		allow_quote_requests: !!doc.allow_quote_requests,
 		quote_valid_days: doc.quote_valid_days || 30,
 		quote_line_item: doc.quote_line_item || '',
+		estimate_naming_series: doc.estimate_naming_series || '',
 		business_buyer_label: doc.business_buyer_label || '',
 		terms_checkbox_note: doc.terms_checkbox_note || '',
 		allow_trade_applications: !!doc.allow_trade_applications,

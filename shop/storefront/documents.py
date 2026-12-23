@@ -334,11 +334,17 @@ def invoice_payment_html(doc, state: str) -> str:
 		return ""
 	details = "".join(f"<div>{esc(line)}</div>" for line in account.details)
 	amount = totals.money(doc.outstanding_amount, doc.currency)
+	due = (
+		f"<br>{esc(_('Due'))}: <b>{esc(frappe.utils.formatdate(doc.due_date))}</b>"
+		if doc.get("due_date")
+		else ""
+	)
 	return (
 		f'<div class="order-payment bank"><h3>{esc(_("Pay by bank transfer"))}</h3>'
-		f"<p>{esc(_('Amount'))}: <b>{esc(amount)} {esc(doc.currency)}</b><br>"
+		f"<p>{esc(_('Amount due'))}: <b>{esc(amount)} {esc(doc.currency)}</b>{due}<br>"
 		f"{esc(_('Reference'))}: <b>{esc(doc.name)}</b></p>"
-		f'<div class="bank-details">{details}</div></div>'
+		f'<div class="bank-details">{details}</div>'
+		f"<p>{esc(_('Please use {0} as the reference when you pay.').format(doc.name))}</p></div>"
 	)
 
 

@@ -180,10 +180,21 @@ def payment(doc) -> dict | None:
 	account = totals.bank_account(doc.currency)
 	if not account:
 		return None
+	return {"heading": _("Pay by bank transfer"), "link": "", **transfer_lines(doc, account)}
+
+
+def transfer_lines(doc, account) -> dict:
+	"""What the customer needs to pay the invoice from their bank: how much, by when, where to, and
+	the invoice number as the reference, so the payment is matched to it."""
+	rows = [(_("Amount due"), f"{totals.money(doc.outstanding_amount, doc.currency)} {doc.currency}")]
+	if doc.get("due_date"):
+		rows.append((_("Due"), formatdate(doc.due_date)))
+	rows += [tuple(line.split(": ", 1)) if ": " in line else ("", line) for line in account.details]
+	rows.append((_("Reference"), doc.name))
 	return {
-		"heading": _("Pay by bank transfer"),
-		"lines": [*account.details, _("Reference: {0}").format(doc.name)],
-		"link": "",
+		"rows": rows,
+		"strong": _("Reference"),
+		"lines": [_("Please use {0} as the reference when you pay.").format(doc.name)],
 	}
 
 
