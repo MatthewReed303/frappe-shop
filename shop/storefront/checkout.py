@@ -12,10 +12,10 @@ from shop.storefront import pricing, shipping, stock, totals
 
 
 @frappe.whitelist(allow_guest=True)
-def get_checkout_summary() -> dict:
-	cart = cart_module.resolve_cart()
+def get_checkout_summary(quote: str | None = None, token: str | None = None) -> dict:
+	cart = checkout_cart(quote, token)
 	settings = frappe.get_cached_doc("Shop Settings")
-	return {
+	summary = {
 		"cart": cart_module.cart_payload(cart, exact=True),
 		"payment_methods": totals.payment_methods(),
 		"currency": settings.currency,
@@ -29,7 +29,33 @@ def get_checkout_summary() -> dict:
 		"quotes_enabled": "true" if settings.get("allow_quote_requests") else None,
 		"waiting_order": None if cart and cart.items else waiting_order(),
 		"buying_for_html": pricing.buying_for_html() or None,
+		"document": None,
 	}
+	if cart and cart.get("quotation"):
+		from shop.storefront import documents
+
+		with elevated():
+			payload = documents.summary(cart)
+			summary.update(
+				cart=payload,
+				document=payload["document"],
+				payment_methods=documents.payment_methods(cart),
+				prefill=dict(summary["prefill"], **documents.prefill(cart)),
+				quotes_enabled=None,
+				waiting_order=None,
+				buying_for_html=None,
+				bank_currency_note=None,
+			)
+	return summary
+
+
+def checkout_cart(quote: str | None = None, token: str | None = None):
+	"""The cart checkout works on: a quotation's own, when its link is followed, else the shopper's."""
+	if quote:
+		from shop.storefront import documents
+
+		return documents.checkout_cart(quote, token)
+	return cart_module.resolve_cart()
 
 
 def waiting_order() -> dict | None:
@@ -104,9 +130,11 @@ def quote(
 	shipping_option: str | None = None,
 	payment_method: str | None = None,
 	currency: str | None = None,
+	quote: str | None = None,
+	token: str | None = None,
 ) -> dict:
 	"""Totals for the checkout as the shopper fills it in: shipping options, fees, tax and total."""
-	cart = cart_module.resolve_cart()
+	cart = checkout_cart(quote, token)
 	if not cart or not cart.items:
 		frappe.throw(_("Your cart is empty"))
 	with elevated():
@@ -232,10 +260,12 @@ def place_order(
 	expected_total: float | None = None,
 	po_no: str | None = None,
 	order_note: str | None = None,
+	quote: str | None = None,
+	token: str | None = None,
 ) -> dict:
 	customer, address = plain_text(customer), plain_text(address)
 	payment_method = totals.resolve_method(payment_method)
-	cart = cart_module.resolve_cart()
+	cart = checkout_cart(quote, token)
 	validate_order(cart, customer, payment_method, accept_terms)
 	details = {
 		"customer": customer,
@@ -313,9 +343,14 @@ def make_order(
 	shown_currency: str | None = None,
 	shown_rate: float | None = None,
 ):
-	"""The quoted order, for the shopper's customer, made from the cart. Returns it and where its
-	confirmation is seen."""
-	party = get_or_create_customer(customer)
+	"""The quoted order, for the shopper's customer (or the customer of the quotation it pays), made
+	from the cart. Returns it and where its confirmation is seen."""
+	if cart.get("quotation"):
+		from shop.storefront import documents
+
+		party = documents.party(cart)
+	else:
+		party = get_or_create_customer(customer)
 	limit_unpaid_orders(party, payment_method)
 	shipping_address = create_address(party, customer, order_quote.address or address)
 	sales_order = create_sales_order(
@@ -570,7 +605,13 @@ def validate_order(cart, customer: dict, payment_method: str, accept_terms: int 
 	if not cart or not cart.items:
 		frappe.throw(_("Your cart is empty"))
 	settings = frappe.get_cached_doc("Shop Settings")
-	if payment_method not in [method["method"] for method in totals.payment_methods(swift=True)]:
+	if cart.get("quotation"):
+		from shop.storefront import documents
+
+		methods = documents.payment_methods(cart)
+	else:
+		methods = totals.payment_methods(swift=True)
+	if payment_method not in [method["method"] for method in methods]:
 		frappe.throw(_("This payment method is not available"))
 	if settings.get("require_terms") and not frappe.utils.cint(accept_terms):
 		frappe.throw(_("Please accept the terms and conditions"))
@@ -591,6 +632,14 @@ def lock_stock(item_codes: list[str]) -> None:
 
 
 def validate_stock(cart):
+	if cart.get("quotation"):
+		from shop.storefront import documents
+
+		# a quotation sells what it quotes, from stock unless it is made to order
+		if documents.needs_stock(cart):
+			lock_stock([row.item_code for row in cart.items])
+			validate_quantities([(row.item_code, flt(row.qty)) for row in cart.items])
+		return
 	lock_stock([row.item_code for row in cart.items])
 	for row in cart.items:
 		cart_module.validate_line(cart, row)
@@ -808,7 +857,7 @@ def create_sales_order(
 		)
 		sales_order.contact_email = email
 	# the buyer's own reference, which ERPNext carries onto the invoice, and what they asked of the order
-	sales_order.po_no = frappe.utils.strip_html(po_no or "").strip()[:140] or None
+	sales_order.po_no = frappe.utils.strip_html(po_no or "").strip()[:140] or sales_order.get("po_no") or None
 	sales_order.shop_order_note = frappe.utils.strip_html(order_note or "").strip()[:1000] or None
 	set_shop_details(sales_order, order_quote, terms_accepted, business_buyer)
 	totals.keep_prices(sales_order)

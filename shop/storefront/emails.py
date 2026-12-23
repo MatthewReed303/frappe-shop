@@ -13,6 +13,7 @@ from frappe.model.document import Document
 
 ORDER = "Sales Order"
 QUOTATION = "Quotation"
+SALES_INVOICE = "Sales Invoice"
 LEAD = "Lead"
 OPPORTUNITY = "Opportunity"
 
@@ -247,6 +248,43 @@ TEMPLATES = {
 		_lt(
 			"<p>Here is your quote. It's valid until {{ valid_till }}.</p>"
 			'<p><a href="{{ quote_url }}">View and accept the quote</a></p>'
+		),
+	),
+	"estimate_ready": (
+		"Shop: Estimate Ready",
+		QUOTATION,
+		_lt("Your estimate {{ doc.name }}"),
+		_lt(
+			"<p>Here is your estimate. It's valid until {{ valid_till }}.</p>"
+			'<p><a href="{{ quote_url }}">View and accept the estimate</a></p>'
+		),
+	),
+	"invoice_ready": (
+		"Shop: Invoice Ready",
+		SALES_INVOICE,
+		_lt("Invoice {{ doc.name }} from {{ store_name }}"),
+		_lt(
+			"<p>Here is your invoice {{ doc.name }} for {{ total }}.</p>{{ payment_html }}"
+			'<p><a href="{{ invoice_url }}">{{ link_label }}</a></p>'
+		),
+	),
+	"quote_accepted_staff": (
+		"Shop: Quote Accepted (Staff)",
+		QUOTATION,
+		_lt("{{ doc.customer_name }} accepted {{ doc.name }}"),
+		_lt(
+			"<p>{{ doc.customer_name | e }} accepted {{ kind }} <b>{{ doc.name }}</b> ({{ total }}).</p>"
+			'<p><a href="{{ admin_url }}">Open it</a> to make the invoice or the order, or to let them pay online.</p>'
+		),
+	),
+	"quote_declined_staff": (
+		"Shop: Quote Declined (Staff)",
+		QUOTATION,
+		_lt("{{ doc.customer_name }} declined {{ doc.name }}"),
+		_lt(
+			"<p>{{ doc.customer_name | e }} declined {{ kind }} <b>{{ doc.name }}</b> ({{ total }}).</p>"
+			"<p>{{ reason | e }}</p>"
+			'<p><a href="{{ admin_url }}">Open it</a></p>'
 		),
 	),
 	"trade_application_received": (

@@ -17,6 +17,7 @@
   "conversion_section",
   "coupon_code",
   "sales_order",
+  "quotation",
   "shipping_rate",
   "shipping_quotes"
  ],
@@ -101,6 +102,14 @@
    "read_only": 1
   },
   {
+   "fieldname": "quotation",
+   "fieldtype": "Link",
+   "label": "Quotation",
+   "options": "Quotation",
+   "read_only": 1,
+   "description": "The quote this cart pays for: its lines and prices are the quote's"
+  },
+  {
    "fieldname": "shipping_rate",
    "fieldtype": "Data",
    "label": "Shipping Rate",
@@ -115,7 +124,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-10 20:00:00.000000",
+ "modified": "2026-12-23 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Shop",
  "name": "Shop Cart",

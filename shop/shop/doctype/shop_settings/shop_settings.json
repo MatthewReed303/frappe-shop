@@ -79,6 +79,7 @@
   "email_statements",
   "allow_quote_requests",
   "quote_valid_days",
+  "quote_line_item",
   "staff_notification_emails",
   "theme_pages_section",
   "theme_pages"
@@ -451,12 +452,18 @@
   },
   {
    "default": "30",
-   "depends_on": "allow_quote_requests",
-   "description": "How long a quote made from a request stays valid.",
+   "description": "How long a quote stays valid.",
    "fieldname": "quote_valid_days",
    "fieldtype": "Int",
    "label": "Quote Valid For (Days)",
    "non_negative": 1
+  },
+  {
+   "fieldname": "quote_line_item",
+   "fieldtype": "Link",
+   "label": "Item for Custom Quote Lines",
+   "options": "Item",
+   "description": "Quotes made in the Shop admin use this service item for lines that aren't products, each with its own name, description and price"
   },
   {
    "fieldname": "staff_notification_emails",
@@ -582,7 +589,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-12-01 10:00:00.000000",
+ "modified": "2026-12-23 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Shop",
  "name": "Shop Settings",

@@ -30,10 +30,10 @@ def company_country() -> str:
 	return frappe.get_cached_value("Company", settings().company, "country")
 
 
-def tax_template_for(address: frappe._dict | None) -> str | None:
+def tax_template_for(address: frappe._dict | None, customer: str | None = None) -> str | None:
 	"""The sales tax template for an order going to this address: the ERPNext Tax Rule for the
 	shopping cart that matches it, else the store's Export Tax Template for orders shipped abroad,
-	else the store's Tax Template."""
+	else the store's Tax Template. The customer is the shopper's, unless one is given."""
 	from erpnext.accounts.doctype.tax_rule.tax_rule import get_tax_template
 	from frappe.utils import nowdate
 
@@ -48,7 +48,7 @@ def tax_template_for(address: frappe._dict | None) -> str | None:
 		"shipping_country": country,
 		"billing_country": country,
 	}
-	customer = pricing.session_customer()
+	customer = customer or pricing.session_customer()
 	if customer:
 		group, category = frappe.get_cached_value("Customer", customer, ["customer_group", "tax_category"])
 		args.update(customer_group=group, tax_category=category or "")
@@ -439,22 +439,27 @@ def compute(
 	the total shown is the total charged. Amounts are in the order currency. An order the customer
 	collects from the store is taxed where it is collected, whatever their address."""
 	from shop.storefront import cart as cart_module
-	from shop.storefront import pricing
+	from shop.storefront import documents, pricing
 
+	# a quotation paid at checkout is its customer's, at its prices and in its currency
+	document = documents.source(cart) if cart.get("quotation") else None
 	address = shipping_module.normalize_address(address)
 	taxed_at = frappe._dict(country=company_country()) if collected else address
 	export = is_export(taxed_at)
-	template = tax_template_for(taxed_at)
+	template = tax_template_for(taxed_at, customer=document.party_name if document else None)
 	method = resolve_method(payment_method)
 	if method == SWIFT and currency in bank_currencies() and not bank_account(currency, SWIFT):
 		method = BANK
-	currency = order_currency(method, currency, address)
+	currency = document.currency if document else order_currency(method, currency, address)
 
-	cart_module.refresh_rates(cart)
-	order = new_order(cart, pricing.session_customer(), currency, template)
+	if document:
+		order = documents.order_for(cart, template)
+	else:
+		cart_module.refresh_rates(cart)
+		order = new_order(cart, pricing.session_customer(), currency, template)
 	# a parcel sent abroad carries no tax from its carrier
 	order.flags.shop_export = is_export(address) and not collected
-	coupon = apply_coupon(order)
+	coupon = None if document else apply_coupon(order)
 	calculate(order)
 
 	subtotal = flt(order.base_total) - flt(order.base_discount_amount)

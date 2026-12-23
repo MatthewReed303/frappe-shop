@@ -17,6 +17,7 @@ class ShopCart(Document):
 		items: DF.Table[ShopCartItem]
 		email: DF.Data | None
 		last_active: DF.Datetime | None
+		quotation: DF.Link | None
 		reminded: DF.Check
 		sales_order: DF.Link | None
 		shipping_quotes: DF.Code | None

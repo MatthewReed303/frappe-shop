@@ -60,6 +60,7 @@ class ShopSettings(Document):
 		payment_reminder_hours: DF.Int
 		price_list: DF.Link | None
 		prices_include_tax: DF.Check
+		quote_line_item: DF.Link | None
 		quote_valid_days: DF.Int
 		require_terms: DF.Check
 		return_window_days: DF.Int

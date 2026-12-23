@@ -5,6 +5,9 @@ import frappe
 
 TRADE_SOURCE = "Store Trade Application"
 QUOTE_SOURCE = "Store Quote Request"
+QUOTE_DECLINED = "Declined by customer"
+# a quotation printed under this Print Heading is an estimate
+ESTIMATE_HEADING = "Estimate"
 
 
 def after_install():
@@ -243,6 +246,26 @@ def custom_fields() -> dict:
 				"no_copy": 1,
 				"insert_after": "shop_coupon_discount",
 			},
+			*sales_document_fields("shop_access_token", quotation=True),
+		],
+		"Sales Invoice": [
+			{
+				"fieldname": "shop_section",
+				"fieldtype": "Section Break",
+				"label": "Online Store",
+				"insert_after": "terms",
+				"collapsible": 1,
+			},
+			{
+				"fieldname": "shop_access_token",
+				"fieldtype": "Data",
+				"label": "Access Token",
+				"hidden": 1,
+				"read_only": 1,
+				"no_copy": 1,
+				"insert_after": "shop_section",
+			},
+			*sales_document_fields("shop_access_token"),
 		],
 		"Customer": [
 			{
@@ -346,6 +369,80 @@ def custom_fields() -> dict:
 	}
 
 
+def sales_document_fields(insert_after: str, quotation: bool = False) -> list[dict]:
+	"""What staff tell the customer on a quotation or invoice made in the store's admin, and how the
+	customer may take it up. A Sales Invoice has ERPNext's own Customer's Purchase Order field."""
+	fields = [
+		{
+			"fieldname": "shop_note",
+			"fieldtype": "Small Text",
+			"label": "Note to Customer",
+			"insert_after": insert_after,
+			"description": "Shown on the page the customer opens",
+		},
+		{
+			"fieldname": "shop_lead_time",
+			"fieldtype": "Data",
+			"label": "Lead Time",
+			"insert_after": "shop_note",
+			"description": "When it ships (e.g. 3 weeks after payment)",
+		},
+	]
+	if quotation:
+		fields.append(
+			{
+				"fieldname": "shop_customer_reference",
+				"fieldtype": "Data",
+				"label": "Customer's Reference",
+				"insert_after": "shop_lead_time",
+				"description": "Their purchase order number or reference, carried to the order and invoice",
+			}
+		)
+	fields += [
+		{
+			"fieldname": "shop_column",
+			"fieldtype": "Column Break",
+			"insert_after": fields[-1]["fieldname"],
+		},
+		{
+			"fieldname": "shop_allow_pay_now",
+			"fieldtype": "Check",
+			"default": "1",
+			"label": "Customer Can Pay Online",
+			"insert_after": "shop_column",
+			"no_copy": 1,
+			"description": "The customer's link goes to checkout, where they choose shipping and how to pay",
+		},
+		{
+			"fieldname": "shop_made_to_order",
+			"fieldtype": "Check",
+			"label": "Made to Order",
+			"insert_after": "shop_allow_pay_now",
+			"description": "It can be accepted and paid for with none in stock",
+		},
+		{
+			"fieldname": "shop_sent_on",
+			"fieldtype": "Datetime",
+			"label": "Sent to Customer On",
+			"read_only": 1,
+			"no_copy": 1,
+			"insert_after": "shop_made_to_order",
+		},
+	]
+	if quotation:
+		fields.append(
+			{
+				"fieldname": "shop_accepted_on",
+				"fieldtype": "Datetime",
+				"label": "Accepted by Customer On",
+				"read_only": 1,
+				"no_copy": 1,
+				"insert_after": "shop_sent_on",
+			}
+		)
+	return fields
+
+
 def order_line_fields() -> list[dict]:
 	"""The cart line an order line came from, and on an add-on the line it was bought with, so a
 	delivery can send it as part of that line."""
@@ -381,6 +478,16 @@ def create_custom_fields():
 			frappe.get_doc({"doctype": "UTM Source", "__newname": source, "description": description}).insert(
 				ignore_permissions=True
 			)
+	if frappe.db.table_exists("Quotation Lost Reason") and not frappe.db.exists(
+		"Quotation Lost Reason", QUOTE_DECLINED
+	):
+		frappe.get_doc({"doctype": "Quotation Lost Reason", "order_lost_reason": QUOTE_DECLINED}).insert(
+			ignore_permissions=True
+		)
+	if frappe.db.table_exists("Print Heading") and not frappe.db.exists("Print Heading", ESTIMATE_HEADING):
+		frappe.get_doc({"doctype": "Print Heading", "print_heading": ESTIMATE_HEADING}).insert(
+			ignore_permissions=True
+		)
 
 
 def create_shop_manager_role():
