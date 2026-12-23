@@ -122,3 +122,6 @@ shop_theme_components = []
 
 export_python_type_annotations = True
 require_type_annotated_api_methods = True
+
+# what the store's print formats lay out (printing.document_print)
+jinja = {"methods": ["shop.printing.document_print"]}

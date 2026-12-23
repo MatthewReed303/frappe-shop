@@ -485,3 +485,18 @@ def use_custom_line_item(item: str) -> str:
 	frappe.db.set_single_value("Shop Settings", "quote_line_item", item)
 	frappe.clear_cache(doctype="Shop Settings")
 	return item
+
+
+@frappe.whitelist()
+def download_pdf(doctype: str, name: str) -> None:
+	"""The document as a PDF, as the customer gets it."""
+	only_managers()
+	if doctype not in ("Quotation", "Sales Invoice"):
+		frappe.throw(_("Not a quote or invoice"))
+	doc = frappe.get_doc(doctype, name)
+	doc.check_permission("print")
+	from shop.printing import pdf
+
+	frappe.local.response.filename = f"{name}.pdf"
+	frappe.local.response.filecontent = pdf(doc)
+	frappe.local.response.type = "pdf"

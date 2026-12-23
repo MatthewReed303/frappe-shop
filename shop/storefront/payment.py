@@ -493,7 +493,9 @@ def invoice_attachments(invoice: str | None) -> list:
 	try:
 		# the invoice goes to its own customer, also from a payment confirmed while signed out
 		with elevated():
-			return [frappe.attach_print("Sales Invoice", invoice, file_name=invoice)]
+			from shop.printing import attachment
+
+			return [attachment(frappe.get_doc("Sales Invoice", invoice))]
 	except Exception:
 		# the email still goes out; the invoice is on the customer's account and order page
 		frappe.log_error(title=f"Could not attach invoice {invoice}")

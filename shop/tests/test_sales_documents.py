@@ -349,3 +349,37 @@ class TestSalesDocuments(IntegrationTestCase):
 		frappe.clear_cache(doctype="Shop Settings")
 		doc = sd.build(sd.INVOICE, self.customer, [{"item_code": ITEM, "qty": 1}])
 		self.assertEqual(str(doc.due_date), str(frappe.utils.add_days(doc.posting_date, 7)))
+
+	def test_a_sent_quote_comes_as_a_pdf_too(self):
+		from shop import printing
+
+		self.sent.reset_mock()
+		quotation, token = self.sent_quote(qty=1, note="Thanks for asking.")
+		attachments = self.sent.call_args.kwargs["attachments"]
+		self.assertEqual(attachments[0]["fname"], f"{quotation.name}.pdf")
+		self.assertTrue(attachments[0]["fcontent"].startswith(b"%PDF"))
+		shown = printing.document_print(quotation)
+		self.assertEqual(
+			(shown["title"], shown["number"], shown["note"]), (sd.QUOTE, quotation.name, "Thanks for asking.")
+		)
+		self.assertIn("token=", shown["payment"]["link"])
+		page = documents.page_summary(quotation.name, token, "Quotation")
+		self.assertIn("documents.pdf", page["pdf_url"])
+		frappe.set_user("Guest")
+		documents.pdf("Quotation", quotation.name, token)
+		self.assertEqual(frappe.local.response.type, "pdf")
+		with self.assertRaises(frappe.PermissionError):
+			documents.pdf("Quotation", quotation.name, "wrong-token")
+
+	def test_a_bank_transfer_invoice_prints_the_bank_details(self):
+		from shop import printing
+
+		invoice, _token = self.sent_invoice(qty=1, pay_now=0)
+		invoice.reload()
+		shown = printing.document_print(invoice)
+		self.assertEqual(shown["title"], sd.INVOICE)
+		self.assertIn(f"Reference: {invoice.name}", shown["payment"]["lines"])
+		self.assertIn(
+			"data-payment-details",
+			frappe.get_print("Sales Invoice", invoice.name, print_format="Shop Invoice"),
+		)

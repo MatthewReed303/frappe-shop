@@ -238,19 +238,19 @@ TEMPLATES = {
 	"quote_ready": (
 		"Shop: Quote Ready",
 		QUOTATION,
-		_lt("Your quote {{ doc.name }}"),
+		_lt("Your quote {{ doc.name }} from {{ store_name }}"),
 		_lt(
-			"<p>Here is your quote. It's valid until {{ valid_till }}.</p>"
-			'<p><a href="{{ quote_url }}">View and accept the quote</a></p>'
+			"<p>Please find your quote {{ doc.name }} attached. It's valid until {{ valid_till }}.</p>"
+			'<p><a href="{{ quote_url }}">View your quote</a></p>'
 		),
 	),
 	"estimate_ready": (
 		"Shop: Estimate Ready",
 		QUOTATION,
-		_lt("Your estimate {{ doc.name }}"),
+		_lt("Your estimate {{ doc.name }} from {{ store_name }}"),
 		_lt(
-			"<p>Here is your estimate. It's valid until {{ valid_till }}.</p>"
-			'<p><a href="{{ quote_url }}">View and accept the estimate</a></p>'
+			"<p>Please find your estimate {{ doc.name }} attached. It's valid until {{ valid_till }}.</p>"
+			'<p><a href="{{ quote_url }}">View your estimate</a></p>'
 		),
 	),
 	"invoice_ready": (
@@ -258,8 +258,8 @@ TEMPLATES = {
 		SALES_INVOICE,
 		_lt("Invoice {{ doc.name }} from {{ store_name }}"),
 		_lt(
-			"<p>Here is your invoice {{ doc.name }} for {{ total }}.</p>{{ payment_html }}"
-			'<p><a href="{{ invoice_url }}">{{ link_label }}</a></p>'
+			"<p>Please find invoice {{ doc.name }} for {{ total }} attached.</p>{{ payment_html }}"
+			'<p><a href="{{ invoice_url }}">View your invoice</a></p>'
 		),
 	),
 	"quote_accepted_staff": (

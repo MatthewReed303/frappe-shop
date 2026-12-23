@@ -1,0 +1,131 @@
+{%- set p = document_print(doc) -%}
+<style>
+	.sd { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #1d1f22; font-size: 10pt; line-height: 1.45; }
+	.sd table { width: 100%; border-collapse: collapse; }
+	.sd td, .sd th { vertical-align: top; padding: 0; }
+	.sd .muted { color: #6b6f76; }
+	.sd .small { font-size: 8.5pt; }
+	.sd .head td { padding-bottom: 18px; }
+	.sd .logo { max-height: 46px; max-width: 220px; margin-bottom: 8px; }
+	.sd .seller-name { font-size: 12pt; font-weight: 700; margin-bottom: 2px; }
+	.sd .title { text-align: right; }
+	.sd .title h1 { font-size: 22pt; font-weight: 700; letter-spacing: 0.04em; margin: 0 0 6px; text-transform: uppercase; }
+	.sd .facts td { padding: 1px 0 1px 14px; text-align: right; white-space: nowrap; }
+	.sd .facts td.fact { color: #6b6f76; }
+	.sd .rule { border-top: 2px solid #1d1f22; margin: 0 0 16px; }
+	.sd .parties td { width: 33%; padding-right: 16px; padding-bottom: 18px; }
+	.sd .caption { font-size: 7.5pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6b6f76; margin-bottom: 4px; }
+	.sd .lines th { font-size: 7.5pt; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6b6f76;
+		text-align: left; padding: 7px 8px; border-bottom: 1px solid #1d1f22; }
+	.sd .lines td { padding: 9px 8px; border-bottom: 1px solid #e3e4e6; }
+	.sd .lines .num { text-align: right; white-space: nowrap; }
+	.sd .lines .item { font-weight: 600; }
+	.sd .lines .note { color: #555a61; font-size: 9pt; margin-top: 2px; white-space: pre-line; }
+	.sd .sums { width: 46%; margin-left: 54%; margin-top: 10px; }
+	.sd .sums td { padding: 4px 8px; }
+	.sd .sums td.num { text-align: right; white-space: nowrap; }
+	.sd .sums tr.total td { border-top: 2px solid #1d1f22; font-size: 12pt; font-weight: 700; padding-top: 8px; }
+	.sd .block { margin-top: 22px; page-break-inside: avoid; }
+	.sd .box { border: 1px solid #d6d8db; border-radius: 6px; padding: 12px 14px; }
+	.sd .box .caption { margin-bottom: 6px; }
+	.sd .note-text { white-space: pre-line; }
+	.sd .terms { font-size: 8.5pt; color: #3d4046; }
+	.sd .terms p { margin: 0 0 6px; }
+	.sd .link { word-break: break-all; }
+	.sd .footer { margin-top: 30px; border-top: 1px solid #e3e4e6; padding-top: 10px; text-align: center; font-size: 8pt; color: #6b6f76; }
+	.sd .footer p { margin: 0; }
+</style>
+<div class="sd"{% if p.payment %} data-payment-details{% endif %}>
+	<table class="head">
+		<tr>
+			<td style="width: 55%">
+				{% if p.seller.logo %}<img class="logo" src="{{ p.seller.logo }}">{% else %}<div class="seller-name">{{ p.seller.name }}</div>{% endif %}
+				{% if p.seller.legal_name %}<div class="muted small">{{ p.seller.legal_name }}</div>{% endif %}
+				{% for line in p.seller.address %}<div class="muted small">{{ line }}</div>{% endfor %}
+				{% for line in p.seller.contact %}<div class="muted small">{{ line }}</div>{% endfor %}
+			</td>
+			<td class="title">
+				<h1>{{ p.title }}</h1>
+				<table class="facts" style="width: auto; margin-left: auto">
+					<tr><td class="fact">{{ _("Number") }}</td><td><b>{{ p.number }}</b></td></tr>
+					<tr><td class="fact">{{ _("Date") }}</td><td>{{ p.date }}</td></tr>
+					{% if p.dated %}<tr><td class="fact">{{ p.dated.label }}</td><td>{{ p.dated.value }}</td></tr>{% endif %}
+					{% if p.buyer.reference %}<tr><td class="fact">{{ _("Your reference") }}</td><td>{{ p.buyer.reference }}</td></tr>{% endif %}
+				</table>
+			</td>
+		</tr>
+	</table>
+	<div class="rule"></div>
+	<table class="parties">
+		<tr>
+			<td>
+				<div class="caption">{{ _("For") }}</div>
+				<div><b>{{ p.buyer.name }}</b></div>
+				{% for line in p.buyer.address %}<div>{{ line }}</div>{% endfor %}
+				{% if p.buyer.email %}<div class="muted">{{ p.buyer.email }}</div>{% endif %}
+			</td>
+			<td>
+				{% if p.buyer.ship_to %}
+				<div class="caption">{{ _("Ship to") }}</div>
+				{% for line in p.buyer.ship_to %}<div>{{ line }}</div>{% endfor %}
+				{% endif %}
+			</td>
+			<td>
+				{% if p.lead_time %}
+				<div class="caption">{{ _("Lead time") }}</div>
+				<div>{{ p.lead_time }}</div>
+				{% endif %}
+			</td>
+		</tr>
+	</table>
+
+	<table class="lines">
+		<thead>
+			<tr>
+				<th>{{ _("Item") }}</th>
+				<th class="num">{{ _("Qty") }}</th>
+				<th class="num">{{ _("Unit price") }}</th>
+				{% if p.discounted %}<th class="num">{{ _("Discount") }}</th>{% endif %}
+				<th class="num">{{ _("Amount") }}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for line in p.lines %}
+			<tr>
+				<td>
+					<div class="item">{{ line.name }}</div>
+					{% if line.note %}<div class="note">{{ line.note }}</div>{% endif %}
+				</td>
+				<td class="num">{{ line.qty }}</td>
+				<td class="num">{{ line.rate }}</td>
+				{% if p.discounted %}<td class="num">{{ line.discount }}</td>{% endif %}
+				<td class="num">{{ line.amount }}</td>
+			</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+
+	<table class="sums">
+		{% for row in p.rows %}<tr><td>{{ row.label }}</td><td class="num">{{ row.amount }}</td></tr>{% endfor %}
+		<tr class="total"><td>{{ p.total.label }}</td><td class="num">{{ p.total.amount }}</td></tr>
+		{% for row in p.paid %}<tr><td>{{ row.label }}</td><td class="num">{{ row.amount }}</td></tr>{% endfor %}
+	</table>
+
+	{% if p.note %}
+	<div class="block"><div class="caption">{{ _("Note") }}</div><div class="note-text">{{ p.note }}</div></div>
+	{% endif %}
+
+	{% if p.payment %}
+	<div class="block box">
+		<div class="caption">{{ p.payment.heading }}</div>
+		{% for line in p.payment.lines %}<div>{{ line }}</div>{% endfor %}
+		{% if p.payment.link %}<div class="link"><a href="{{ p.payment.link }}">{{ p.payment.link }}</a></div>{% endif %}
+	</div>
+	{% endif %}
+
+	{% if p.terms %}
+	<div class="block terms"><div class="caption">{{ _("Terms") }}</div>{{ p.terms }}</div>
+	{% endif %}
+
+	{% if p.footer %}<div class="footer">{{ p.footer }}</div>{% endif %}
+</div>

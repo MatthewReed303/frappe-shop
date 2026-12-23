@@ -1770,7 +1770,7 @@ class TestCheckoutTotals(IntegrationTestCase):
 				accounts.invoice_pdf(invoice, order=name, token=token)
 			self.assertEqual(
 				get_print.call_args.kwargs["print_format"],
-				frappe.get_meta("Sales Invoice").default_print_format or None,
+				"Shop Invoice",
 			)
 		finally:
 			frappe.set_user("Administrator")

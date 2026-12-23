@@ -5,6 +5,10 @@
 				<UiStatusBadge v-if="doc.status" :label="doc.status" />
 			</template>
 			<template #actions>
+				<Button v-if="doc.name" @click="downloadPdf">
+					<template #prefix><LucideDownload class="size-4" /></template>
+					Download PDF
+				</Button>
 				<template v-if="editable">
 					<Button v-if="doc.name" theme="red" variant="ghost" @click="removeDraft">Delete</Button>
 					<Button :loading="busy === 'save'" @click="save()">Save draft</Button>
@@ -352,6 +356,7 @@ import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { Button, FormControl, Switch, call, toast } from 'frappe-ui'
 
+import LucideDownload from '~icons/lucide/download'
 import LucidePlus from '~icons/lucide/plus'
 import LucideX from '~icons/lucide/x'
 
@@ -696,6 +701,13 @@ async function chooseShipping() {
 	} catch (error: any) {
 		toast.error(error.messages?.[0] || 'Could not choose the shipping')
 	}
+}
+
+async function downloadPdf() {
+	// what was typed since the last save is in the PDF too
+	if (doc.editable && !(await save(true))) return
+	const query = new URLSearchParams({ doctype: doc.doctype, name: doc.name })
+	window.open(`/api/method/shop.api.sales_documents.download_pdf?${query}`, '_blank')
 }
 
 async function removeDraft() {

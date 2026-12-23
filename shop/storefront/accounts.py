@@ -619,10 +619,9 @@ def invoice_pdf(name: str, order: str | None = None, token: str | None = None):
 	from shop.storefront.checkout import elevated
 
 	with elevated():
-		# name the print format, as the desk does: without it Frappe renders the default format
-		# with the site's PDF generator instead of the one the format is built for
-		print_format = frappe.get_meta("Sales Invoice").default_print_format or None
-		pdf = frappe.get_print("Sales Invoice", name, print_format=print_format, as_pdf=True)
+		from shop.printing import pdf as document_pdf
+
+		pdf = document_pdf(frappe.get_doc("Sales Invoice", name))
 	frappe.local.response.filename = f"{name}.pdf"
 	frappe.local.response.filecontent = pdf
 	frappe.local.response.type = "pdf"

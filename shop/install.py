@@ -34,6 +34,7 @@ def setup():
 	create_shop_manager_role()
 	create_custom_fields()
 	create_email_templates()
+	create_print_formats()
 	sync_templates()
 	apply_default_theme()
 	apply_route_prefix()
@@ -69,6 +70,12 @@ def enable_customer_signup():
 		frappe.db.set_single_value("Website Settings", "disable_signup", 1)
 	elif frappe.db.get_single_value("Website Settings", "disable_signup"):
 		frappe.db.set_single_value("Website Settings", "disable_signup", 0)
+
+
+def create_print_formats():
+	from shop.printing import ensure_formats
+
+	ensure_formats()
 
 
 def create_email_templates():

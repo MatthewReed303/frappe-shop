@@ -314,24 +314,28 @@ def send(doc) -> str:
 		issue(doc)
 	doc.db_set("shop_sent_on", frappe.utils.now_datetime())
 	link = document_url(doc)
+	doc.reload()
+	from shop.printing import attachment
+
+	pdf = [attachment(doc)]
 	if doc.doctype == "Quotation":
 		emails.send(
 			"estimate_ready" if kind == ESTIMATE else "quote_ready",
 			doc.contact_email,
 			doc,
+			attachments=pdf,
 			quote_url=link,
 			valid_till=frappe.utils.formatdate(doc.valid_till),
 		)
 	else:
-		pay_now = doc.docstatus == 0
 		emails.send(
 			"invoice_ready",
 			doc.contact_email,
 			doc,
+			attachments=pdf,
 			invoice_url=link,
-			link_label=_("Choose shipping and pay") if pay_now else _("View the invoice"),
 			total=totals.money(totals.order_total(doc), doc.currency),
-			payment_html="" if pay_now else bank_details_html(doc),
+			payment_html="" if doc.docstatus == 0 else bank_details_html(doc),
 		)
 	doc.add_comment("Info", _("{0} emailed to {1}.").format(_(kind), doc.contact_email))
 	return link

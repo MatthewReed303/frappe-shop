@@ -284,9 +284,9 @@ def page_summary(name: str, token: str | None, doctype: str) -> dict:
 		html = lines_html(doc)
 		payment_html = invoice_payment_html(doc, state)
 		pdf_url = (
-			"/api/method/shop.storefront.accounts.invoice_pdf?"
-			+ urlencode({"name": doc.name, **({"token": token} if token else {})})
-			if doc.doctype == "Sales Invoice" and doc.docstatus == 1
+			"/api/method/shop.storefront.documents.pdf?"
+			+ urlencode({"doctype": doc.doctype, "name": doc.name, **({"token": token} if token else {})})
+			if doc.docstatus == 1
 			else None
 		)
 	# only a token that opened the document is put back into the page
@@ -368,3 +368,20 @@ def decline(name: str, token: str | None = None, reason: str | None = None) -> d
 			frappe.throw(_("This can no longer be declined."))
 		sd.decline(doc, reason)
 	return {"message": _("Thanks for letting us know.")}
+
+
+@frappe.whitelist(allow_guest=True)
+@rate_limit(limit=30, seconds=60)
+def pdf(doctype: str, name: str, token: str | None = None) -> None:
+	"""A sent quote, estimate or invoice as a PDF, for whoever holds its link or is its customer."""
+	from shop.printing import pdf as document_pdf
+	from shop.storefront.checkout import elevated
+
+	with elevated():
+		doc = load(name, token, doctype)
+		if doc.docstatus != 1:
+			raise frappe.PermissionError
+		content = document_pdf(doc)
+	frappe.local.response.filename = f"{name}.pdf"
+	frappe.local.response.filecontent = content
+	frappe.local.response.type = "pdf"
