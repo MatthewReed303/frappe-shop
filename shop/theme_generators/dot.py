@@ -98,7 +98,7 @@ def _generate():
 		("dot-product", "Product", "product/:slug", build("product_blocks", product_blocks), "product_page", ("product",), False),
 		("dot-collection", "Collection", "collection/:slug", build("collection_blocks", collection_blocks), "collection_page", (), False),
 		("dot-cart", "Cart", "cart", build("cart_blocks", cart_blocks), "cart_page", ("cart",), False),
-		("dot-checkout", "Checkout", "checkout", build("checkout_blocks", checkout_blocks), "checkout_page", ("cart", "addresses", "prefill", "default_country"), False),
+		("dot-checkout", "Checkout", "checkout", build("checkout_blocks", checkout_blocks), "checkout_page", ("cart", "addresses", "prefill", "default_country", "document"), False),
 		(
 			"dot-order-confirmation",
 			"Order Confirmed",

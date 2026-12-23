@@ -96,7 +96,7 @@ def _generate():
 		("frappe-product", "Product", "product/:slug", build("product_blocks", product_blocks), "product_page", ("product",), False),
 		("frappe-collection", "Collection", "collection/:slug", build("collection_blocks", collection_blocks), "collection_page", (), False),
 		("frappe-cart", "Cart", "cart", build("cart_blocks", cart_blocks), "cart_page", ("cart",), False),
-		("frappe-checkout", "Checkout", "checkout", build("checkout_blocks", checkout_blocks), "checkout_page", ("cart", "addresses", "prefill", "default_country"), False),
+		("frappe-checkout", "Checkout", "checkout", build("checkout_blocks", checkout_blocks), "checkout_page", ("cart", "addresses", "prefill", "default_country", "document"), False),
 		(
 			"frappe-order-confirmation",
 			"Order Confirmed",

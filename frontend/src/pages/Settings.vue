@@ -940,12 +940,20 @@
 					description="Shoppers can ask for a quote at checkout instead of ordering."
 				/>
 				<FormControl
-					v-if="accounts.allow_quote_requests"
 					v-model.number="accounts.quote_valid_days"
 					type="number"
 					label="Quotes valid for (days)"
+					description="How long a quote or estimate stays valid."
 					class="max-w-sm"
 				/>
+				<UiPicker
+					v-model="accounts.quote_line_item"
+					label="Item for custom lines"
+					description="Sales documents use this service item for lines that aren't products, each with its own name and price."
+					:options="itemOptions"
+					class="max-w-sm"
+				/>
+				<NewServiceItem suggestion="Custom line" @created="(name) => useItem('quote_line_item', name)" />
 				<FormControl
 					v-model="accounts.staff_notification_emails"
 					type="textarea"
@@ -1095,6 +1103,7 @@ const accounts = reactive({
 	email_statements: false,
 	allow_quote_requests: false,
 	quote_valid_days: 30,
+	quote_line_item: '',
 	business_buyer_label: '',
 	terms_checkbox_note: '',
 	allow_trade_applications: true,
@@ -1398,6 +1407,7 @@ function hydrate(doc: Record<string, any>, only = '') {
 		email_statements: !!doc.email_statements,
 		allow_quote_requests: !!doc.allow_quote_requests,
 		quote_valid_days: doc.quote_valid_days || 30,
+		quote_line_item: doc.quote_line_item || '',
 		business_buyer_label: doc.business_buyer_label || '',
 		terms_checkbox_note: doc.terms_checkbox_note || '',
 		allow_trade_applications: !!doc.allow_trade_applications,
@@ -1549,11 +1559,12 @@ const taxOptions = computed(() => [
 
 // a new service item joins the choices and is picked; the section is saved as usual
 function useItem(
-	field: 'card_fee_item' | 'transfer_fee_item' | 'conversion_fee_item' | 'shipping_item' | 'duties_item',
+	field: 'card_fee_item' | 'transfer_fee_item' | 'conversion_fee_item' | 'shipping_item' | 'duties_item' | 'quote_line_item',
 	name: string,
 ) {
 	settings.data.service_items = [...(settings.data.service_items || []), { label: name, value: name }]
 	if (field === 'shipping_item') shipping.shipping_item = name
+	else if (field === 'quote_line_item') accounts.quote_line_item = name
 	else if (field === 'duties_item') duties.duties_item = name
 	else payments[field] = name
 	toast.success(`${name} created. Save to use it.`)

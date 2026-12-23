@@ -36,6 +36,7 @@ EDITABLE = (
 	"cart_reminder_hours",
 	"return_window_days",
 	"quote_valid_days",
+	"quote_line_item",
 	"send_shipping_emails",
 	"require_terms",
 	"terms_and_conditions",

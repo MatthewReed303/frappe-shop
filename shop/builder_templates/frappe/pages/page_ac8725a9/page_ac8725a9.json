@@ -180,6 +180,147 @@
       {
        "attributes": {},
        "baseStyles": {
+        "width": "100%"
+       },
+       "blockId": "f236e98f2c",
+       "blockName": "Checkout Document",
+       "children": [
+        {
+         "attributes": {},
+         "baseStyles": {},
+         "blockId": "3295c57883",
+         "children": [
+          {
+           "attributes": {},
+           "baseStyles": {
+            "fontSize": "14px",
+            "fontWeight": "600",
+            "margin": "0"
+           },
+           "blockId": "0ef04ad51e",
+           "children": [],
+           "classes": [],
+           "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "document.heading",
+             "property": "innerHTML",
+             "type": "key"
+            }
+           ],
+           "element": "p",
+           "innerHTML": "",
+           "mobileStyles": {},
+           "tabletStyles": {}
+          },
+          {
+           "attributes": {},
+           "baseStyles": {},
+           "blockId": "37b2058e82",
+           "children": [],
+           "classes": [
+            "document-note"
+           ],
+           "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "document.note",
+             "property": "innerHTML",
+             "type": "key"
+            }
+           ],
+           "element": "p",
+           "innerHTML": "",
+           "mobileStyles": {},
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "document.note"
+           }
+          },
+          {
+           "attributes": {},
+           "baseStyles": {
+            "color": "var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A)",
+            "fontSize": "12px",
+            "gridColumn": "span 2",
+            "lineHeight": "1.5",
+            "width": "100%"
+           },
+           "blockId": "18611cba16",
+           "children": [],
+           "classes": [
+            "checkout-hint"
+           ],
+           "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "document.lead_time",
+             "property": "innerHTML",
+             "type": "key"
+            }
+           ],
+           "element": "p",
+           "innerHTML": "",
+           "mobileStyles": {},
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "document.lead_time"
+           }
+          }
+         ],
+         "classes": [
+          "document-actions"
+         ],
+         "customAttributes": {},
+         "element": "div",
+         "mobileStyles": {},
+         "tabletStyles": {},
+         "visibilityCondition": {
+          "comesFrom": "dataScript",
+          "key": "document"
+         }
+        },
+        {
+         "attributes": {},
+         "baseStyles": {},
+         "blockId": "00afc6208d",
+         "children": [],
+         "classes": [
+          "document-note"
+         ],
+         "customAttributes": {},
+         "dynamicValues": [
+          {
+           "comesFrom": "dataScript",
+           "key": "document_error",
+           "property": "innerHTML",
+           "type": "key"
+          }
+         ],
+         "element": "p",
+         "innerHTML": "",
+         "mobileStyles": {},
+         "tabletStyles": {},
+         "visibilityCondition": {
+          "comesFrom": "dataScript",
+          "key": "document_error"
+         }
+        }
+       ],
+       "classes": [],
+       "customAttributes": {},
+       "element": "div",
+       "mobileStyles": {},
+       "tabletStyles": {}
+      },
+      {
+       "attributes": {},
+       "baseStyles": {
         "alignItems": "center",
         "display": "flex",
         "flexDirection": "column",
@@ -188,7 +329,7 @@
         "textAlign": "center",
         "width": "100%"
        },
-       "blockId": "f236e98f2c",
+       "blockId": "bd4d839be9",
        "blockName": "Empty Checkout",
        "children": [
         {
@@ -199,7 +340,7 @@
           "height": "fit-content",
           "width": "fit-content"
          },
-         "blockId": "3295c57883",
+         "blockId": "1dccd8d28b",
          "children": [],
          "classes": [],
          "customAttributes": {},
@@ -217,7 +358,7 @@
           "gap": "10px",
           "width": "100%"
          },
-         "blockId": "00afc6208d",
+         "blockId": "69213561c3",
          "blockName": "Waiting Order",
          "children": [
           {
@@ -228,7 +369,7 @@
             "height": "fit-content",
             "width": "fit-content"
            },
-           "blockId": "3b74c42624",
+           "blockId": "9605d61875",
            "children": [],
            "classes": [],
            "customAttributes": {},
@@ -262,7 +403,7 @@
             "textDecoration": "none",
             "width": "fit-content"
            },
-           "blockId": "0c446f6533",
+           "blockId": "65924c9c4e",
            "children": [],
            "classes": [],
            "customAttributes": {},
@@ -290,7 +431,7 @@
             "textDecoration": "underline",
             "width": "fit-content"
            },
-           "blockId": "c0777ab9dc",
+           "blockId": "21f0cd429f",
            "children": [],
            "classes": [],
            "customAttributes": {},
@@ -329,7 +470,7 @@
           "textDecoration": "underline",
           "width": "fit-content"
          },
-         "blockId": "694ebb3b6c",
+         "blockId": "ba44cdb7ad",
          "children": [],
          "classes": [],
          "customAttributes": {},
@@ -358,7 +499,7 @@
         "marginTop": "20px",
         "width": "100%"
        },
-       "blockId": "bd4d839be9",
+       "blockId": "37d7bad8cf",
        "children": [
         {
          "attributes": {
@@ -370,7 +511,7 @@
           "gridTemplateColumns": "repeat(2, minmax(0, 1fr))",
           "width": "100%"
          },
-         "blockId": "1dccd8d28b",
+         "blockId": "ccb35ec7be",
          "blockName": "Checkout Form",
          "children": [
           {
@@ -382,7 +523,7 @@
             "height": "fit-content",
             "width": "fit-content"
            },
-           "blockId": "a7b3e3044f",
+           "blockId": "95f32f2047",
            "children": [],
            "classes": [],
            "customAttributes": {},
@@ -399,7 +540,7 @@
             "gridColumn": "span 2",
             "width": "100%"
            },
-           "blockId": "44076d6b09",
+           "blockId": "a39a8044e4",
            "blockName": "Buying For",
            "children": [],
            "classes": [],
@@ -440,7 +581,7 @@
             "padding": "11px 13px",
             "width": "100%"
            },
-           "blockId": "828bb3206c",
+           "blockId": "849bce0c88",
            "blockName": "Input · email",
            "children": [],
            "classes": [],
@@ -467,7 +608,7 @@
             "marginTop": "10px",
             "width": "fit-content"
            },
-           "blockId": "dcf9472b38",
+           "blockId": "3c24fdc5e3",
            "children": [],
            "classes": [],
            "customAttributes": {},
@@ -483,7 +624,7 @@
             "gridColumn": "span 2",
             "width": "100%"
            },
-           "blockId": "7671ca8253",
+           "blockId": "c67ac57b17",
            "blockName": "Saved Addresses",
            "children": [
             {
@@ -503,12 +644,12 @@
               "padding": "11px 13px",
               "width": "100%"
              },
-             "blockId": "b3a311fa79",
+             "blockId": "15cdc0c550",
              "children": [
               {
                "attributes": {},
                "baseStyles": {},
-               "blockId": "4503e9dea6",
+               "blockId": "e8482c2284",
                "children": [],
                "classes": [],
                "customAttributes": {},
@@ -574,7 +715,7 @@
             "padding": "11px 13px",
             "width": "100%"
            },
-           "blockId": "45a6983eef",
+           "blockId": "e51d3cfbdd",
            "blockName": "Input · full_name",
            "children": [],
            "classes": [],
@@ -610,7 +751,7 @@
             "padding": "11px 13px",
             "width": "100%"
            },
-           "blockId": "ec208ed737",
+           "blockId": "166ff1bcff",
            "blockName": "Input · phone",
            "children": [],
            "classes": [],
@@ -647,7 +788,7 @@
             "padding": "11px 13px",
             "width": "100%"
            },
-           "blockId": "f80e26da1c",
+           "blockId": "990a5979ae",
            "blockName": "Input · address_line1",
            "children": [],
            "classes": [],
@@ -683,7 +824,7 @@
             "padding": "11px 13px",
             "width": "100%"
            },
-           "blockId": "25827a53b0",
+           "blockId": "a62ad707cd",
            "blockName": "Input · address_line2",
            "children": [],
            "classes": [],
@@ -720,7 +861,7 @@
             "padding": "11px 13px",
             "width": "100%"
            },
-           "blockId": "2a6f68cb18",
+           "blockId": "8a4b1b1d67",
            "blockName": "Input · city",
            "children": [],
            "classes": [],
@@ -756,7 +897,7 @@
             "padding": "11px 13px",
             "width": "100%"
            },
-           "blockId": "f6cd00419f",
+           "blockId": "6f01e7bed5",
            "blockName": "Input · state",
            "children": [],
            "classes": [],
@@ -792,7 +933,7 @@
             "padding": "11px 13px",
             "width": "100%"
            },
-           "blockId": "abc4500c49",
+           "blockId": "2e394dc8ce",
            "blockName": "Input · pincode",
            "children": [],
            "classes": [],
@@ -828,13 +969,13 @@
             "padding": "11px 13px",
             "width": "100%"
            },
-           "blockId": "d90f0a9fa2",
+           "blockId": "e5845eca58",
            "blockName": "Country",
            "children": [
             {
              "attributes": {},
              "baseStyles": {},
-             "blockId": "8891a7459d",
+             "blockId": "a97b66744c",
              "children": [],
              "classes": [],
              "customAttributes": {},
@@ -888,7 +1029,7 @@
             "padding": "11px 13px",
             "width": "100%"
            },
-           "blockId": "f3443a1007",
+           "blockId": "46be0c0154",
            "blockName": "Input · po_no",
            "children": [],
            "classes": [],
@@ -918,7 +1059,7 @@
             "padding": "11px 13px",
             "width": "100%"
            },
-           "blockId": "80e46f71c7",
+           "blockId": "cce69722d8",
            "blockName": "Order Note",
            "children": [],
            "classes": [],
@@ -937,7 +1078,7 @@
             "marginTop": "10px",
             "width": "fit-content"
            },
-           "blockId": "00a5484923",
+           "blockId": "2af13c07b2",
            "children": [],
            "classes": [],
            "customAttributes": {},
@@ -957,7 +1098,7 @@
             "gridColumn": "span 2",
             "width": "100%"
            },
-           "blockId": "c7f05a25bf",
+           "blockId": "98a85bde91",
            "blockName": "Shipping Options",
            "children": [
             {
@@ -969,7 +1110,7 @@
               "lineHeight": "1.5",
               "width": "100%"
              },
-             "blockId": "221c8b2d82",
+             "blockId": "062919fdc2",
              "children": [],
              "classes": [
               "checkout-hint"
@@ -997,7 +1138,7 @@
             "marginTop": "10px",
             "width": "fit-content"
            },
-           "blockId": "42b8d1f1e0",
+           "blockId": "ab1337d102",
            "children": [],
            "classes": [],
            "customAttributes": {},
@@ -1015,13 +1156,13 @@
             "gridColumn": "span 2",
             "width": "100%"
            },
-           "blockId": "9faa9b4e25",
+           "blockId": "daf66b1699",
            "blockName": "Payment Methods",
            "children": [
             {
              "attributes": {},
              "baseStyles": {},
-             "blockId": "2bae097f7d",
+             "blockId": "49bfcd1231",
              "blockName": "Payment Method",
              "children": [
               {
@@ -1030,7 +1171,7 @@
                 "type": "radio"
                },
                "baseStyles": {},
-               "blockId": "15cd2ec673",
+               "blockId": "226cb5655b",
                "children": [],
                "classes": [],
                "customAttributes": {},
@@ -1049,7 +1190,7 @@
               {
                "attributes": {},
                "baseStyles": {},
-               "blockId": "e4f2b4d447",
+               "blockId": "76cf29824c",
                "children": [],
                "classes": [
                 "checkout-option-label"
@@ -1073,7 +1214,7 @@
                 "data-shop": "payment-fee"
                },
                "baseStyles": {},
-               "blockId": "10aedf4b52",
+               "blockId": "ee39aaae05",
                "children": [],
                "classes": [
                 "checkout-option-price"
@@ -1131,7 +1272,7 @@
             "gridColumn": "span 2",
             "width": "100%"
            },
-           "blockId": "5a54e6d538",
+           "blockId": "0affb74770",
            "blockName": "Bank Currency",
            "children": [
             {
@@ -1145,7 +1286,7 @@
               "gridColumn": "span 2",
               "width": "100%"
              },
-             "blockId": "387898311e",
+             "blockId": "e278bfc36f",
              "blockName": "Bank Currency Choice",
              "children": [
               {
@@ -1156,7 +1297,7 @@
                 "height": "fit-content",
                 "width": "fit-content"
                },
-               "blockId": "12fe38b69d",
+               "blockId": "573e0bf97b",
                "children": [],
                "classes": [],
                "customAttributes": {},
@@ -1182,7 +1323,7 @@
                 "padding": "11px 13px",
                 "width": "100%"
                },
-               "blockId": "dc65841779",
+               "blockId": "9511663785",
                "children": [],
                "classes": [],
                "customAttributes": {},
@@ -1209,7 +1350,7 @@
               "gridColumn": "span 2",
               "width": "100%"
              },
-             "blockId": "1d4619da29",
+             "blockId": "88059dc7ca",
              "blockName": "Bank Route",
              "children": [
               {
@@ -1220,7 +1361,7 @@
                 "height": "fit-content",
                 "width": "fit-content"
                },
-               "blockId": "d0902eff66",
+               "blockId": "8d05d23dab",
                "children": [],
                "classes": [],
                "customAttributes": {},
@@ -1246,7 +1387,7 @@
                 "padding": "11px 13px",
                 "width": "100%"
                },
-               "blockId": "fe65e36bf8",
+               "blockId": "82db0d154b",
                "children": [],
                "classes": [],
                "customAttributes": {},
@@ -1270,7 +1411,7 @@
               "lineHeight": "1.5",
               "width": "100%"
              },
-             "blockId": "2baee76b71",
+             "blockId": "89ad2a9053",
              "children": [],
              "classes": [
               "checkout-hint"
@@ -1312,7 +1453,7 @@
             "lineHeight": "1.5",
             "width": "100%"
            },
-           "blockId": "20070e71be",
+           "blockId": "4f497292e8",
            "children": [],
            "classes": [
             "checkout-hint"
@@ -1333,13 +1474,13 @@
             "marginTop": "6px",
             "width": "100%"
            },
-           "blockId": "63c1884fe1",
+           "blockId": "43e47c244b",
            "blockName": "Terms",
            "children": [
             {
              "attributes": {},
              "baseStyles": {},
-             "blockId": "0e383237f3",
+             "blockId": "4fd655a7c3",
              "children": [
               {
                "attributes": {
@@ -1348,7 +1489,7 @@
                 "type": "checkbox"
                },
                "baseStyles": {},
-               "blockId": "1b7de1751a",
+               "blockId": "66996ed176",
                "children": [],
                "classes": [],
                "customAttributes": {},
@@ -1359,12 +1500,12 @@
               {
                "attributes": {},
                "baseStyles": {},
-               "blockId": "4869cf3479",
+               "blockId": "6556e8f24a",
                "children": [
                 {
                  "attributes": {},
                  "baseStyles": {},
-                 "blockId": "54d74bea1f",
+                 "blockId": "2f36759ec5",
                  "children": [],
                  "classes": [],
                  "customAttributes": {},
@@ -1380,7 +1521,7 @@
                   "target": "_blank"
                  },
                  "baseStyles": {},
-                 "blockId": "51c1916cdc",
+                 "blockId": "f73b0c3f94",
                  "children": [],
                  "classes": [],
                  "customAttributes": {},
@@ -1400,7 +1541,7 @@
                 {
                  "attributes": {},
                  "baseStyles": {},
-                 "blockId": "59ece42d33",
+                 "blockId": "92fee1029a",
                  "children": [],
                  "classes": [
                   "terms-note"
@@ -1442,7 +1583,7 @@
             {
              "attributes": {},
              "baseStyles": {},
-             "blockId": "c03365fadc",
+             "blockId": "7d265b8297",
              "children": [
               {
                "attributes": {
@@ -1450,7 +1591,7 @@
                 "type": "checkbox"
                },
                "baseStyles": {},
-               "blockId": "8ad25b8394",
+               "blockId": "681c8f3518",
                "children": [],
                "classes": [],
                "customAttributes": {},
@@ -1461,7 +1602,7 @@
               {
                "attributes": {},
                "baseStyles": {},
-               "blockId": "b8b5b61637",
+               "blockId": "2924251e8a",
                "children": [],
                "classes": [],
                "customAttributes": {},
@@ -1518,7 +1659,7 @@
             "padding": "14px 32px",
             "width": "100%"
            },
-           "blockId": "fc83a77eb7",
+           "blockId": "650bab219c",
            "children": [],
            "classes": [
             "form-submit"
@@ -1536,13 +1677,13 @@
             "marginTop": "6px",
             "width": "100%"
            },
-           "blockId": "fe6df5a45a",
+           "blockId": "9addb88fa4",
            "blockName": "Request Quote",
            "children": [
             {
              "attributes": {},
              "baseStyles": {},
-             "blockId": "1c3025e2b3",
+             "blockId": "5f4f57d7a1",
              "children": [],
              "classes": [],
              "customAttributes": {},
@@ -1570,7 +1711,7 @@
               "padding": "11px 13px",
               "width": "100%"
              },
-             "blockId": "245e8e1bb9",
+             "blockId": "a6edae3080",
              "children": [],
              "classes": [],
              "customAttributes": {},
@@ -1584,7 +1725,7 @@
               "type": "button"
              },
              "baseStyles": {},
-             "blockId": "6afcb3f7de",
+             "blockId": "bb131a90e1",
              "children": [],
              "classes": [
               "quote-button"
@@ -1601,7 +1742,7 @@
               "hidden": "hidden"
              },
              "baseStyles": {},
-             "blockId": "cbefae88f3",
+             "blockId": "d3083eff0c",
              "children": [],
              "classes": [
               "form-done"
@@ -1647,7 +1788,7 @@
           "padding": "22px",
           "width": "100%"
          },
-         "blockId": "69213561c3",
+         "blockId": "6e7b2fa2e8",
          "blockName": "Summary Card",
          "children": [
           {
@@ -1658,7 +1799,7 @@
             "height": "fit-content",
             "width": "fit-content"
            },
-           "blockId": "9605d61875",
+           "blockId": "8f9f185117",
            "children": [],
            "classes": [],
            "customAttributes": {},
@@ -1675,7 +1816,7 @@
             "gap": "12px",
             "width": "100%"
            },
-           "blockId": "65924c9c4e",
+           "blockId": "6e765ec31f",
            "blockName": "Summary Items",
            "children": [
             {
@@ -1687,7 +1828,7 @@
               "gap": "12px",
               "width": "100%"
              },
-             "blockId": "5182730d96",
+             "blockId": "d07b17f855",
              "blockName": "Summary Row",
              "children": [
               {
@@ -1704,7 +1845,7 @@
                 "objectFit": "cover",
                 "width": "44px"
                },
-               "blockId": "813b1e5d7d",
+               "blockId": "2a8e8c423a",
                "children": [],
                "classes": [],
                "customAttributes": {},
@@ -1734,7 +1875,7 @@
                 "flexGrow": "1",
                 "gap": "2px"
                },
-               "blockId": "248417c4a5",
+               "blockId": "b0cdfda7e8",
                "children": [
                 {
                  "attributes": {},
@@ -1744,7 +1885,7 @@
                   "height": "fit-content",
                   "width": "fit-content"
                  },
-                 "blockId": "60b015eb9b",
+                 "blockId": "a6d868fd67",
                  "children": [],
                  "classes": [],
                  "customAttributes": {},
@@ -1769,7 +1910,7 @@
                   "height": "fit-content",
                   "width": "fit-content"
                  },
-                 "blockId": "2cac4df940",
+                 "blockId": "34b0329e81",
                  "children": [],
                  "classes": [],
                  "customAttributes": {},
@@ -1777,6 +1918,28 @@
                   {
                    "comesFrom": "dataScript",
                    "key": "qty",
+                   "property": "innerHTML",
+                   "type": "key"
+                  }
+                 ],
+                 "element": "p",
+                 "innerHTML": "",
+                 "mobileStyles": {},
+                 "tabletStyles": {}
+                },
+                {
+                 "attributes": {},
+                 "baseStyles": {},
+                 "blockId": "a884d1a0bf",
+                 "children": [],
+                 "classes": [
+                  "order-item-note"
+                 ],
+                 "customAttributes": {},
+                 "dynamicValues": [
+                  {
+                   "comesFrom": "dataScript",
+                   "key": "note",
                    "property": "innerHTML",
                    "type": "key"
                   }
@@ -1803,7 +1966,7 @@
                 "height": "fit-content",
                 "width": "fit-content"
                },
-               "blockId": "4ced14cfc7",
+               "blockId": "49c9ad6d8a",
                "children": [],
                "classes": [],
                "customAttributes": {},
@@ -1854,211 +2017,226 @@
           {
            "attributes": {},
            "baseStyles": {
-            "borderTopColor": "var(--faaf07da-6dd1-479e-b766-862cdabc746b, #E4E4E7)",
-            "borderTopStyle": "solid",
-            "borderTopWidth": "1px",
-            "display": "flex",
-            "flexDirection": "column",
-            "gap": "10px",
-            "paddingTop": "14px",
             "width": "100%"
            },
-           "blockId": "21f0cd429f",
-           "blockName": "Coupon",
+           "blockId": "7baf3c339c",
+           "blockName": "Checkout Coupon",
            "children": [
-            {
-             "attributes": {
-              "data-shop": "coupon-form"
-             },
-             "baseStyles": {
-              "display": "flex",
-              "flexDirection": "row",
-              "gap": "8px",
-              "width": "100%"
-             },
-             "blockId": "777de41384",
-             "blockName": "Coupon Form",
-             "children": [
-              {
-               "attributes": {
-                "name": "code",
-                "placeholder": "Coupon code",
-                "type": "text"
-               },
-               "baseStyles": {
-                "backgroundColor": "var(--5606e7cf-f76c-4598-b795-d92c7e39fa39, #FFFFFF)",
-                "borderColor": "var(--faaf07da-6dd1-479e-b766-862cdabc746b, #E4E4E7)",
-                "borderRadius": "2px",
-                "borderStyle": "solid",
-                "borderWidth": "1px",
-                "color": "var(--f32b020d-8d73-41c1-9d55-30c9ee4d15fc, #18181B)",
-                "flexGrow": "1",
-                "fontSize": "13px",
-                "minWidth": "0px",
-                "padding": "10px 12px",
-                "width": "100%"
-               },
-               "blockId": "d3a8a7f3c4",
-               "children": [],
-               "classes": [],
-               "customAttributes": {},
-               "element": "input",
-               "mobileStyles": {},
-               "tabletStyles": {}
-              },
-              {
-               "attributes": {
-                "type": "submit"
-               },
-               "baseStyles": {
-                "backgroundColor": "var(--5606e7cf-f76c-4598-b795-d92c7e39fa39, #FFFFFF)",
-                "borderColor": "var(--f32b020d-8d73-41c1-9d55-30c9ee4d15fc, #18181B)",
-                "borderRadius": "2px",
-                "borderStyle": "solid",
-                "borderWidth": "1px",
-                "color": "var(--f32b020d-8d73-41c1-9d55-30c9ee4d15fc, #18181B)",
-                "flexShrink": "0",
-                "fontSize": "11px",
-                "fontWeight": "700",
-                "letterSpacing": "0.08em",
-                "padding": "0 16px",
-                "textTransform": "uppercase",
-                "width": "fit-content"
-               },
-               "blockId": "3c8d742067",
-               "children": [],
-               "classes": [],
-               "customAttributes": {},
-               "element": "button",
-               "innerHTML": "Apply",
-               "mobileStyles": {},
-               "tabletStyles": {}
-              }
-             ],
-             "classes": [],
-             "customAttributes": {},
-             "element": "form",
-             "mobileStyles": {},
-             "tabletStyles": {}
-            },
             {
              "attributes": {},
              "baseStyles": {
-              "alignItems": "center",
+              "borderTopColor": "var(--faaf07da-6dd1-479e-b766-862cdabc746b, #E4E4E7)",
+              "borderTopStyle": "solid",
+              "borderTopWidth": "1px",
               "display": "flex",
-              "flexDirection": "row",
-              "gap": "8px",
+              "flexDirection": "column",
+              "gap": "10px",
+              "paddingTop": "14px",
               "width": "100%"
              },
-             "blockId": "d3228ccf25",
-             "blockName": "Coupon Applied",
+             "blockId": "187f663a05",
+             "blockName": "Coupon",
              "children": [
               {
-               "attributes": {},
-               "baseStyles": {
-                "color": "var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A)",
-                "fontSize": "13px",
-                "height": "fit-content",
-                "width": "fit-content"
+               "attributes": {
+                "data-shop": "coupon-form"
                },
-               "blockId": "e6f7ea62b4",
-               "children": [],
-               "classes": [],
-               "customAttributes": {},
-               "element": "p",
-               "innerHTML": "Coupon",
-               "mobileStyles": {},
-               "tabletStyles": {}
-              },
-              {
-               "attributes": {},
-               "baseStyles": {
-                "backgroundColor": "var(--6d034cc9-b213-4a44-a78c-db7be21e983a, #F4F4F5)",
-                "borderRadius": "2px",
-                "fontSize": "12px",
-                "fontWeight": "600",
-                "height": "fit-content",
-                "letterSpacing": "0.04em",
-                "padding": "2px 7px",
-                "width": "fit-content"
-               },
-               "blockId": "eba90c08e7",
-               "children": [],
-               "classes": [],
-               "customAttributes": {},
-               "dynamicValues": [
-                {
-                 "comesFrom": "dataScript",
-                 "key": "cart.coupon.code",
-                 "property": "innerHTML",
-                 "type": "key"
-                }
-               ],
-               "element": "p",
-               "innerHTML": "",
-               "mobileStyles": {},
-               "tabletStyles": {}
-              },
-              {
-               "attributes": {},
                "baseStyles": {
                 "display": "flex",
                 "flexDirection": "row",
-                "flexGrow": "1",
-                "justifyContent": "flex-end"
+                "gap": "8px",
+                "width": "100%"
                },
-               "blockId": "35fbde2e4c",
+               "blockId": "183dc3c7af",
+               "blockName": "Coupon Form",
                "children": [
+                {
+                 "attributes": {
+                  "name": "code",
+                  "placeholder": "Coupon code",
+                  "type": "text"
+                 },
+                 "baseStyles": {
+                  "backgroundColor": "var(--5606e7cf-f76c-4598-b795-d92c7e39fa39, #FFFFFF)",
+                  "borderColor": "var(--faaf07da-6dd1-479e-b766-862cdabc746b, #E4E4E7)",
+                  "borderRadius": "2px",
+                  "borderStyle": "solid",
+                  "borderWidth": "1px",
+                  "color": "var(--f32b020d-8d73-41c1-9d55-30c9ee4d15fc, #18181B)",
+                  "flexGrow": "1",
+                  "fontSize": "13px",
+                  "minWidth": "0px",
+                  "padding": "10px 12px",
+                  "width": "100%"
+                 },
+                 "blockId": "aff5772427",
+                 "children": [],
+                 "classes": [],
+                 "customAttributes": {},
+                 "element": "input",
+                 "mobileStyles": {},
+                 "tabletStyles": {}
+                },
+                {
+                 "attributes": {
+                  "type": "submit"
+                 },
+                 "baseStyles": {
+                  "backgroundColor": "var(--5606e7cf-f76c-4598-b795-d92c7e39fa39, #FFFFFF)",
+                  "borderColor": "var(--f32b020d-8d73-41c1-9d55-30c9ee4d15fc, #18181B)",
+                  "borderRadius": "2px",
+                  "borderStyle": "solid",
+                  "borderWidth": "1px",
+                  "color": "var(--f32b020d-8d73-41c1-9d55-30c9ee4d15fc, #18181B)",
+                  "flexShrink": "0",
+                  "fontSize": "11px",
+                  "fontWeight": "700",
+                  "letterSpacing": "0.08em",
+                  "padding": "0 16px",
+                  "textTransform": "uppercase",
+                  "width": "fit-content"
+                 },
+                 "blockId": "d845faa284",
+                 "children": [],
+                 "classes": [],
+                 "customAttributes": {},
+                 "element": "button",
+                 "innerHTML": "Apply",
+                 "mobileStyles": {},
+                 "tabletStyles": {}
+                }
+               ],
+               "classes": [],
+               "customAttributes": {},
+               "element": "form",
+               "mobileStyles": {},
+               "tabletStyles": {}
+              },
+              {
+               "attributes": {},
+               "baseStyles": {
+                "alignItems": "center",
+                "display": "flex",
+                "flexDirection": "row",
+                "gap": "8px",
+                "width": "100%"
+               },
+               "blockId": "ad3313462e",
+               "blockName": "Coupon Applied",
+               "children": [
+                {
+                 "attributes": {},
+                 "baseStyles": {
+                  "color": "var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A)",
+                  "fontSize": "13px",
+                  "height": "fit-content",
+                  "width": "fit-content"
+                 },
+                 "blockId": "8d65cbd617",
+                 "children": [],
+                 "classes": [],
+                 "customAttributes": {},
+                 "element": "p",
+                 "innerHTML": "Coupon",
+                 "mobileStyles": {},
+                 "tabletStyles": {}
+                },
+                {
+                 "attributes": {},
+                 "baseStyles": {
+                  "backgroundColor": "var(--6d034cc9-b213-4a44-a78c-db7be21e983a, #F4F4F5)",
+                  "borderRadius": "2px",
+                  "fontSize": "12px",
+                  "fontWeight": "600",
+                  "height": "fit-content",
+                  "letterSpacing": "0.04em",
+                  "padding": "2px 7px",
+                  "width": "fit-content"
+                 },
+                 "blockId": "09b1c3822d",
+                 "children": [],
+                 "classes": [],
+                 "customAttributes": {},
+                 "dynamicValues": [
+                  {
+                   "comesFrom": "dataScript",
+                   "key": "cart.coupon.code",
+                   "property": "innerHTML",
+                   "type": "key"
+                  }
+                 ],
+                 "element": "p",
+                 "innerHTML": "",
+                 "mobileStyles": {},
+                 "tabletStyles": {}
+                },
                 {
                  "attributes": {},
                  "baseStyles": {
                   "display": "flex",
                   "flexDirection": "row",
-                  "gap": "2px"
+                  "flexGrow": "1",
+                  "justifyContent": "flex-end"
                  },
-                 "blockId": "ed5990f1b7",
+                 "blockId": "0fcca5d0c0",
                  "children": [
                   {
                    "attributes": {},
                    "baseStyles": {
-                    "color": "var(--e3b29f6d-fd4d-401b-a990-65d4601bebd6, #15803D)",
-                    "fontSize": "13px",
-                    "fontWeight": "500",
-                    "height": "fit-content",
-                    "width": "fit-content"
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "gap": "2px"
                    },
-                   "blockId": "f8503ae335",
-                   "children": [],
-                   "classes": [],
-                   "customAttributes": {},
-                   "element": "p",
-                   "innerHTML": "−",
-                   "mobileStyles": {},
-                   "tabletStyles": {}
-                  },
-                  {
-                   "attributes": {},
-                   "baseStyles": {
-                    "color": "var(--e3b29f6d-fd4d-401b-a990-65d4601bebd6, #15803D)",
-                    "fontSize": "13px",
-                    "fontWeight": "500",
-                    "height": "fit-content",
-                    "width": "fit-content"
-                   },
-                   "blockId": "7f52209e12",
-                   "children": [],
-                   "classes": [],
-                   "customAttributes": {},
-                   "dynamicValues": [
+                   "blockId": "8083a684b8",
+                   "children": [
                     {
-                     "comesFrom": "dataScript",
-                     "key": "cart.coupon.formatted_discount",
-                     "property": "innerHTML",
-                     "type": "key"
+                     "attributes": {},
+                     "baseStyles": {
+                      "color": "var(--e3b29f6d-fd4d-401b-a990-65d4601bebd6, #15803D)",
+                      "fontSize": "13px",
+                      "fontWeight": "500",
+                      "height": "fit-content",
+                      "width": "fit-content"
+                     },
+                     "blockId": "b3098f4830",
+                     "children": [],
+                     "classes": [],
+                     "customAttributes": {},
+                     "element": "p",
+                     "innerHTML": "−",
+                     "mobileStyles": {},
+                     "tabletStyles": {}
+                    },
+                    {
+                     "attributes": {},
+                     "baseStyles": {
+                      "color": "var(--e3b29f6d-fd4d-401b-a990-65d4601bebd6, #15803D)",
+                      "fontSize": "13px",
+                      "fontWeight": "500",
+                      "height": "fit-content",
+                      "width": "fit-content"
+                     },
+                     "blockId": "1ef788bdee",
+                     "children": [],
+                     "classes": [],
+                     "customAttributes": {},
+                     "dynamicValues": [
+                      {
+                       "comesFrom": "dataScript",
+                       "key": "cart.coupon.formatted_discount",
+                       "property": "innerHTML",
+                       "type": "key"
+                      }
+                     ],
+                     "element": "p",
+                     "innerHTML": "",
+                     "mobileStyles": {},
+                     "tabletStyles": {}
                     }
                    ],
-                   "element": "p",
-                   "innerHTML": "",
+                   "classes": [],
+                   "customAttributes": {},
+                   "element": "div",
                    "mobileStyles": {},
                    "tabletStyles": {}
                   }
@@ -2068,53 +2246,57 @@
                  "element": "div",
                  "mobileStyles": {},
                  "tabletStyles": {}
+                },
+                {
+                 "attributes": {
+                  "data-shop": "coupon-remove",
+                  "type": "button"
+                 },
+                 "baseStyles": {
+                  "backgroundColor": "transparent",
+                  "borderWidth": "0px",
+                  "color": "var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A)",
+                  "fontSize": "12px",
+                  "textDecoration": "underline",
+                  "width": "fit-content"
+                 },
+                 "blockId": "409fc04993",
+                 "children": [],
+                 "classes": [],
+                 "customAttributes": {},
+                 "element": "button",
+                 "innerHTML": "Remove",
+                 "mobileStyles": {},
+                 "tabletStyles": {}
                 }
                ],
                "classes": [],
                "customAttributes": {},
                "element": "div",
                "mobileStyles": {},
-               "tabletStyles": {}
-              },
-              {
-               "attributes": {
-                "data-shop": "coupon-remove",
-                "type": "button"
-               },
-               "baseStyles": {
-                "backgroundColor": "transparent",
-                "borderWidth": "0px",
-                "color": "var(--756af8f6-3bcf-4030-b01b-4760b963e8c2, #71717A)",
-                "fontSize": "12px",
-                "textDecoration": "underline",
-                "width": "fit-content"
-               },
-               "blockId": "a67e7abb1d",
-               "children": [],
-               "classes": [],
-               "customAttributes": {},
-               "element": "button",
-               "innerHTML": "Remove",
-               "mobileStyles": {},
-               "tabletStyles": {}
+               "tabletStyles": {},
+               "visibilityCondition": {
+                "comesFrom": "dataScript",
+                "key": "cart.coupon.code"
+               }
               }
              ],
              "classes": [],
              "customAttributes": {},
              "element": "div",
              "mobileStyles": {},
-             "tabletStyles": {},
-             "visibilityCondition": {
-              "comesFrom": "dataScript",
-              "key": "cart.coupon.code"
-             }
+             "tabletStyles": {}
             }
            ],
            "classes": [],
            "customAttributes": {},
            "element": "div",
            "mobileStyles": {},
-           "tabletStyles": {}
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "coupons"
+           }
           },
           {
            "attributes": {
@@ -2130,7 +2312,7 @@
             "paddingTop": "14px",
             "width": "100%"
            },
-           "blockId": "7148557205",
+           "blockId": "867692494f",
            "blockName": "Checkout Totals",
            "children": [
             {
@@ -2141,7 +2323,7 @@
               "justifyContent": "space-between",
               "width": "100%"
              },
-             "blockId": "034bec4cf8",
+             "blockId": "a174286934",
              "children": [
               {
                "attributes": {},
@@ -2152,7 +2334,7 @@
                 "height": "fit-content",
                 "width": "fit-content"
                },
-               "blockId": "a457954bf9",
+               "blockId": "8c65b0889e",
                "children": [],
                "classes": [],
                "customAttributes": {},
@@ -2170,7 +2352,7 @@
                 "height": "fit-content",
                 "width": "fit-content"
                },
-               "blockId": "bfcea956da",
+               "blockId": "5030c8b209",
                "children": [],
                "classes": [],
                "customAttributes": {},
@@ -2203,7 +2385,7 @@
               "lineHeight": "1.5",
               "width": "100%"
              },
-             "blockId": "2e0ec1afd5",
+             "blockId": "0364829eef",
              "children": [],
              "classes": [
               "checkout-hint"
@@ -2526,11 +2708,11 @@
  "idx": 0,
  "is_standard": 0,
  "is_template": 1,
- "modified": "2026-12-12 08:53:15.468356",
+ "modified": "2026-12-23 10:50:59.110222",
  "modified_by": "Administrator",
  "name": "page-ac8725a9",
  "owner": "Administrator",
- "page_data_script": "result = frappe.call(\"shop.storefront.page_data.checkout_page\")\ndata.update(result)\ndata.page_data = {\"cart\": result.get(\"cart\"), \"addresses\": result.get(\"addresses\"), \"prefill\": result.get(\"prefill\"), \"default_country\": result.get(\"default_country\")}",
+ "page_data_script": "result = frappe.call(\"shop.storefront.page_data.checkout_page\")\ndata.update(result)\ndata.page_data = {\"cart\": result.get(\"cart\"), \"addresses\": result.get(\"addresses\"), \"prefill\": result.get(\"prefill\"), \"default_country\": result.get(\"default_country\"), \"document\": result.get(\"document\")}",
  "page_name": "page-ac8725a9",
  "page_title": "Checkout",
  "preview": "/builder_assets/frappe/page-ac8725a9/preview.webp",

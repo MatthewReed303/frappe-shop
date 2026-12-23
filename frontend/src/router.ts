@@ -27,6 +27,19 @@ const routes = [
 				component: () => import('@/pages/OrderDetail.vue'),
 				props: true,
 			},
+			{ path: 'documents', name: 'Documents', component: () => import('@/pages/Documents.vue') },
+			{
+				path: 'documents/new/:kind',
+				name: 'DocumentCreate',
+				component: () => import('@/pages/DocumentEditor.vue'),
+				props: true,
+			},
+			{
+				path: 'documents/:doctype/:name',
+				name: 'DocumentEditor',
+				component: () => import('@/pages/DocumentEditor.vue'),
+				props: true,
+			},
 			{
 				path: 'fulfillments',
 				name: 'Fulfillments',

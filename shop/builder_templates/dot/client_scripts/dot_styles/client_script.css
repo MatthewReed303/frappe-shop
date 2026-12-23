@@ -366,6 +366,15 @@ small.checkout-option-price { font-weight:400; color:var(--e1b35a3c-0189-43b5-9e
 .order-qty { color:var(--e1b35a3c-0189-43b5-9e2c-e295cc81f525, #8A8A8F); }
 .order-qty::before { content:"× "; }
 .order-amount { font-weight:600; }
+.order-item-note { display:block; color:var(--e1b35a3c-0189-43b5-9e2c-e295cc81f525, #8A8A8F); font-size:12px; margin-top:2px; white-space:pre-line; }
+.document-note { background:var(--c1682560-a9a1-4a76-9e0e-778bfca1f2e5, #F3F3F4); border-radius:12px; padding:12px 14px; font-size:13px; line-height:1.6; margin:0; white-space:pre-line; width:100%; box-sizing:border-box; }
+.document-actions { display:flex; flex-direction:column; align-items:flex-start; gap:10px; width:100%; }
+.document-actions button.order-pay-button { border:0; cursor:pointer; font:inherit; font-weight:600; }
+.document-actions details { width:100%; }
+.document-actions summary { cursor:pointer; font-size:13px; text-decoration:underline; }
+.document-actions form { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+.document-actions textarea { font:inherit; font-size:14px; padding:9px 10px; color:var(--6a70d365-ff72-446b-b3ce-e700d422c404, #0B0B0C); background:var(--14e519f0-b9a6-4acd-ae4a-f8e5664c13fa, #FFFFFF); border:1px solid var(--89b2d9a1-4c11-45a1-8a99-099334bf7d38, #E4E4E7); border-radius:12px; min-height:80px; resize:vertical; }
+.document-actions .quote-button { align-self:flex-start; margin-top:0; }
 .order-totals { display:flex; flex-direction:column; gap:6px; }
 .order-payment { border:1px solid var(--89b2d9a1-4c11-45a1-8a99-099334bf7d38, #E4E4E7); border-radius:12px; padding:16px 18px; font-size:13px; line-height:1.6; }
 .order-payment h3 { margin:0 0 8px; font-size:15px; }

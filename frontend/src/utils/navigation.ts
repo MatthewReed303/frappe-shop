@@ -14,6 +14,7 @@ export const navGroups = [
 		label: 'Orders',
 		items: [
 			{ label: 'Orders', route: '/orders', icon: 'lucide-shopping-cart' },
+			{ label: 'Sales documents', route: '/documents', icon: 'lucide-file-text' },
 			{ label: 'Fulfillments', route: '/fulfillments', icon: 'lucide-truck' },
 			{ label: 'Returns', route: '/returns', icon: 'lucide-undo-2' },
 			{ label: 'Customers', route: '/customers', icon: 'lucide-users' },

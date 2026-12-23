@@ -280,29 +280,74 @@
             {
              "attributes": {},
              "baseStyles": {
-              "color": "var(--e1b35a3c-0189-43b5-9e2c-e295cc81f525, #8A8A8F)",
-              "fontFamily": "DM Mono",
-              "fontSize": "11px",
-              "fontWeight": "400",
-              "height": "fit-content",
-              "letterSpacing": "0.14em",
-              "textTransform": "uppercase",
-              "width": "fit-content"
+              "display": "flex",
+              "flexDirection": "column",
+              "gap": "2px"
              },
              "blockId": "d060683f38",
-             "children": [],
-             "classes": [],
-             "customAttributes": {},
-             "dynamicValues": [
+             "children": [
               {
-               "comesFrom": "dataScript",
-               "key": "quote.name",
-               "property": "innerHTML",
-               "type": "key"
+               "attributes": {},
+               "baseStyles": {
+                "color": "var(--e1b35a3c-0189-43b5-9e2c-e295cc81f525, #8A8A8F)",
+                "fontFamily": "DM Mono",
+                "fontSize": "11px",
+                "fontWeight": "400",
+                "height": "fit-content",
+                "letterSpacing": "0.12em",
+                "textTransform": "uppercase",
+                "width": "fit-content"
+               },
+               "blockId": "9db3a8e85d",
+               "children": [],
+               "classes": [],
+               "customAttributes": {},
+               "dynamicValues": [
+                {
+                 "comesFrom": "dataScript",
+                 "key": "quote.kind",
+                 "property": "innerHTML",
+                 "type": "key"
+                }
+               ],
+               "element": "p",
+               "innerHTML": "",
+               "mobileStyles": {},
+               "tabletStyles": {}
+              },
+              {
+               "attributes": {},
+               "baseStyles": {
+                "color": "var(--e1b35a3c-0189-43b5-9e2c-e295cc81f525, #8A8A8F)",
+                "fontFamily": "DM Mono",
+                "fontSize": "11px",
+                "fontWeight": "400",
+                "height": "fit-content",
+                "letterSpacing": "0.14em",
+                "textTransform": "uppercase",
+                "width": "fit-content"
+               },
+               "blockId": "e4ebf44ee2",
+               "children": [],
+               "classes": [],
+               "customAttributes": {},
+               "dynamicValues": [
+                {
+                 "comesFrom": "dataScript",
+                 "key": "quote.name",
+                 "property": "innerHTML",
+                 "type": "key"
+                }
+               ],
+               "element": "h2",
+               "innerHTML": "Quote",
+               "mobileStyles": {},
+               "tabletStyles": {}
               }
              ],
-             "element": "h2",
-             "innerHTML": "Quote",
+             "classes": [],
+             "customAttributes": {},
+             "element": "div",
              "mobileStyles": {},
              "tabletStyles": {}
             },
@@ -372,10 +417,101 @@
           },
           {
            "attributes": {},
+           "baseStyles": {},
+           "blockId": "336b8c8022",
+           "blockName": "Document Note",
+           "children": [],
+           "classes": [
+            "document-note"
+           ],
+           "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "quote.note",
+             "property": "innerHTML",
+             "type": "key"
+            }
+           ],
+           "element": "p",
+           "innerHTML": "",
+           "mobileStyles": {},
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "quote.note"
+           }
+          },
+          {
+           "attributes": {},
+           "baseStyles": {
+            "color": "var(--e1b35a3c-0189-43b5-9e2c-e295cc81f525, #8A8A8F)",
+            "fontSize": "12px",
+            "gridColumn": "span 2",
+            "lineHeight": "1.5",
+            "width": "100%"
+           },
+           "blockId": "f7bf27ad99",
+           "children": [],
+           "classes": [
+            "checkout-hint"
+           ],
+           "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "quote.lead_time",
+             "property": "innerHTML",
+             "type": "key"
+            }
+           ],
+           "element": "p",
+           "innerHTML": "",
+           "mobileStyles": {},
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "quote.lead_time"
+           }
+          },
+          {
+           "attributes": {},
+           "baseStyles": {
+            "color": "var(--e1b35a3c-0189-43b5-9e2c-e295cc81f525, #8A8A8F)",
+            "fontSize": "12px",
+            "gridColumn": "span 2",
+            "lineHeight": "1.5",
+            "width": "100%"
+           },
+           "blockId": "ab0d00f8c9",
+           "children": [],
+           "classes": [
+            "checkout-hint"
+           ],
+           "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "quote.reference",
+             "property": "innerHTML",
+             "type": "key"
+            }
+           ],
+           "element": "p",
+           "innerHTML": "",
+           "mobileStyles": {},
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "quote.reference"
+           }
+          },
+          {
+           "attributes": {},
            "baseStyles": {
             "width": "100%"
            },
-           "blockId": "336b8c8022",
+           "blockId": "fd3568ad0f",
            "blockName": "Quote Lines",
            "children": [],
            "classes": [
@@ -407,396 +543,249 @@
          }
         },
         {
-         "attributes": {
-          "data-shop": "quote-form"
-         },
+         "attributes": {},
          "baseStyles": {},
          "blockId": "2e1a94b048",
-         "blockName": "Quote Form",
+         "blockName": "Quote Actions",
          "children": [
           {
            "attributes": {},
-           "baseStyles": {
-            "color": "var(--e1b35a3c-0189-43b5-9e2c-e295cc81f525, #8A8A8F)",
-            "fontFamily": "DM Mono",
-            "fontSize": "10px",
-            "fontWeight": "400",
-            "gridColumn": "span 2",
-            "height": "fit-content",
-            "letterSpacing": "0.16em",
-            "marginTop": "12px",
-            "textTransform": "uppercase",
-            "width": "fit-content"
-           },
+           "baseStyles": {},
            "blockId": "4e1dc2ba65",
            "children": [],
-           "classes": [],
+           "classes": [
+            "order-pay-button"
+           ],
            "customAttributes": {},
-           "element": "p",
-           "innerHTML": "Pay by",
-           "mobileStyles": {},
-           "tabletStyles": {}
-          },
-          {
-           "attributes": {},
-           "baseStyles": {
-            "display": "flex",
-            "flexDirection": "column",
-            "gap": "8px",
-            "gridColumn": "span 2",
-            "width": "100%"
-           },
-           "blockId": "da1b2d8f1e",
-           "children": [
+           "dynamicValues": [
             {
-             "attributes": {},
-             "baseStyles": {},
-             "blockId": "dc9a219331",
-             "children": [
-              {
-               "attributes": {
-                "name": "payment_method",
-                "required": "required",
-                "type": "radio"
-               },
-               "baseStyles": {},
-               "blockId": "ac1d39997d",
-               "children": [],
-               "classes": [],
-               "customAttributes": {},
-               "dynamicValues": [
-                {
-                 "comesFrom": "dataScript",
-                 "key": "method",
-                 "property": "value",
-                 "type": "attribute"
-                }
-               ],
-               "element": "input",
-               "mobileStyles": {},
-               "tabletStyles": {}
-              },
-              {
-               "attributes": {},
-               "baseStyles": {},
-               "blockId": "6f14c3c641",
-               "children": [],
-               "classes": [
-                "checkout-option-label"
-               ],
-               "customAttributes": {},
-               "dynamicValues": [
-                {
-                 "comesFrom": "dataScript",
-                 "key": "label",
-                 "property": "innerHTML",
-                 "type": "key"
-                }
-               ],
-               "element": "span",
-               "innerHTML": "Payment",
-               "mobileStyles": {},
-               "tabletStyles": {}
-              },
-              {
-               "attributes": {},
-               "baseStyles": {},
-               "blockId": "0f8b444f6a",
-               "children": [],
-               "classes": [
-                "checkout-option-price"
-               ],
-               "customAttributes": {},
-               "dynamicValues": [
-                {
-                 "comesFrom": "dataScript",
-                 "key": "fee_note",
-                 "property": "innerHTML",
-                 "type": "key"
-                }
-               ],
-               "element": "small",
-               "innerHTML": "",
-               "mobileStyles": {},
-               "tabletStyles": {}
-              }
-             ],
-             "classes": [
-              "checkout-option"
-             ],
-             "customAttributes": {},
-             "element": "label",
-             "mobileStyles": {},
-             "tabletStyles": {}
+             "comesFrom": "dataScript",
+             "key": "quote.pay_url",
+             "property": "href",
+             "type": "attribute"
             }
            ],
-           "classes": [],
-           "customAttributes": {},
-           "dataKey": {
-            "comesFrom": "dataScript",
-            "key": "quote.payment_methods"
-           },
-           "element": "div",
-           "isRepeaterBlock": true,
-           "mobileStyles": {},
-           "tabletStyles": {}
-          },
-          {
-           "attributes": {},
-           "baseStyles": {
-            "display": "flex",
-            "flexDirection": "column",
-            "gap": "10px",
-            "gridColumn": "span 2",
-            "marginTop": "8px",
-            "width": "100%"
-           },
-           "blockId": "77611f3950",
-           "blockName": "Terms",
-           "children": [
-            {
-             "attributes": {},
-             "baseStyles": {},
-             "blockId": "4ece6e7a55",
-             "children": [
-              {
-               "attributes": {
-                "name": "accept_terms",
-                "required": "required",
-                "type": "checkbox"
-               },
-               "baseStyles": {},
-               "blockId": "9a218d47b9",
-               "children": [],
-               "classes": [],
-               "customAttributes": {},
-               "element": "input",
-               "mobileStyles": {},
-               "tabletStyles": {}
-              },
-              {
-               "attributes": {},
-               "baseStyles": {},
-               "blockId": "7b0f09c1bf",
-               "children": [
-                {
-                 "attributes": {},
-                 "baseStyles": {},
-                 "blockId": "3c4d4db971",
-                 "children": [],
-                 "classes": [],
-                 "customAttributes": {},
-                 "element": "span",
-                 "innerHTML": "I accept the ",
-                 "mobileStyles": {},
-                 "tabletStyles": {}
-                },
-                {
-                 "attributes": {
-                  "data-shop": "terms-link",
-                  "href": "/terms",
-                  "target": "_blank"
-                 },
-                 "baseStyles": {},
-                 "blockId": "2c019b9490",
-                 "children": [],
-                 "classes": [],
-                 "customAttributes": {},
-                 "dynamicValues": [
-                  {
-                   "comesFrom": "dataScript",
-                   "key": "terms.url",
-                   "property": "href",
-                   "type": "attribute"
-                  }
-                 ],
-                 "element": "a",
-                 "innerHTML": "Terms and Conditions",
-                 "mobileStyles": {},
-                 "tabletStyles": {}
-                },
-                {
-                 "attributes": {},
-                 "baseStyles": {},
-                 "blockId": "0f2e17efd5",
-                 "children": [],
-                 "classes": [
-                  "terms-note"
-                 ],
-                 "customAttributes": {},
-                 "dynamicValues": [
-                  {
-                   "comesFrom": "dataScript",
-                   "key": "terms.note",
-                   "property": "innerHTML",
-                   "type": "key"
-                  }
-                 ],
-                 "element": "span",
-                 "innerHTML": "",
-                 "mobileStyles": {},
-                 "tabletStyles": {},
-                 "visibilityCondition": {
-                  "comesFrom": "dataScript",
-                  "key": "terms.note"
-                 }
-                }
-               ],
-               "classes": [],
-               "customAttributes": {},
-               "element": "span",
-               "mobileStyles": {},
-               "tabletStyles": {}
-              }
-             ],
-             "classes": [
-              "checkout-check"
-             ],
-             "customAttributes": {},
-             "element": "label",
-             "mobileStyles": {},
-             "tabletStyles": {}
-            },
-            {
-             "attributes": {},
-             "baseStyles": {},
-             "blockId": "8e22c55e58",
-             "children": [
-              {
-               "attributes": {
-                "name": "business_buyer",
-                "type": "checkbox"
-               },
-               "baseStyles": {},
-               "blockId": "f844191fe5",
-               "children": [],
-               "classes": [],
-               "customAttributes": {},
-               "element": "input",
-               "mobileStyles": {},
-               "tabletStyles": {}
-              },
-              {
-               "attributes": {},
-               "baseStyles": {},
-               "blockId": "0afc0d9295",
-               "children": [],
-               "classes": [],
-               "customAttributes": {},
-               "dynamicValues": [
-                {
-                 "comesFrom": "dataScript",
-                 "key": "terms.business_label",
-                 "property": "innerHTML",
-                 "type": "key"
-                }
-               ],
-               "element": "span",
-               "innerHTML": "",
-               "mobileStyles": {},
-               "tabletStyles": {}
-              }
-             ],
-             "classes": [
-              "checkout-check"
-             ],
-             "customAttributes": {},
-             "element": "label",
-             "mobileStyles": {},
-             "tabletStyles": {},
-             "visibilityCondition": {
-              "comesFrom": "dataScript",
-              "key": "terms.business_label"
-             }
-            }
-           ],
-           "classes": [],
-           "customAttributes": {},
-           "element": "div",
+           "element": "a",
+           "innerHTML": "Pay now",
            "mobileStyles": {},
            "tabletStyles": {},
            "visibilityCondition": {
             "comesFrom": "dataScript",
-            "key": "terms"
+            "key": "quote.pay_url"
+           }
+          },
+          {
+           "attributes": {},
+           "baseStyles": {},
+           "blockId": "da1b2d8f1e",
+           "children": [],
+           "classes": [
+            "checkout-note"
+           ],
+           "customAttributes": {},
+           "element": "p",
+           "innerHTML": "Choose the shipping and how to pay at checkout.",
+           "mobileStyles": {},
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "quote.pay_url"
            }
           },
           {
            "attributes": {
-            "data-shop": "error",
-            "role": "alert"
+            "data-shop": "quote-accept",
+            "type": "button"
            },
-           "baseStyles": {
-            "display": "none",
-            "gridColumn": "span 2"
-           },
-           "blockId": "38e44c8c00",
+           "baseStyles": {},
+           "blockId": "77611f3950",
            "children": [],
            "classes": [
-            "checkout-error"
+            "order-pay-button"
            ],
            "customAttributes": {},
-           "element": "div",
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "quote.name",
+             "property": "data-quote",
+             "type": "attribute"
+            },
+            {
+             "comesFrom": "dataScript",
+             "key": "quote.token",
+             "property": "data-token",
+             "type": "attribute"
+            }
+           ],
+           "element": "button",
+           "innerHTML": "Accept",
            "mobileStyles": {},
-           "tabletStyles": {}
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "quote.can_accept"
+           }
+          },
+          {
+           "attributes": {},
+           "baseStyles": {},
+           "blockId": "38e44c8c00",
+           "blockName": "Decline",
+           "children": [
+            {
+             "attributes": {},
+             "baseStyles": {},
+             "blockId": "58b73402bc",
+             "children": [],
+             "classes": [],
+             "customAttributes": {},
+             "element": "summary",
+             "innerHTML": "Decline",
+             "mobileStyles": {},
+             "tabletStyles": {}
+            },
+            {
+             "attributes": {
+              "data-shop": "quote-decline"
+             },
+             "baseStyles": {},
+             "blockId": "69146695de",
+             "children": [
+              {
+               "attributes": {
+                "aria-label": "Why you're declining",
+                "name": "reason",
+                "placeholder": "Tell us why, if you like",
+                "rows": "3"
+               },
+               "baseStyles": {},
+               "blockId": "3c8110ca52",
+               "children": [],
+               "classes": [],
+               "customAttributes": {},
+               "element": "textarea",
+               "mobileStyles": {},
+               "tabletStyles": {}
+              },
+              {
+               "attributes": {
+                "data-shop": "error",
+                "role": "alert"
+               },
+               "baseStyles": {
+                "display": "none",
+                "gridColumn": "span 2"
+               },
+               "blockId": "a547581b9d",
+               "children": [],
+               "classes": [
+                "checkout-error"
+               ],
+               "customAttributes": {},
+               "element": "div",
+               "mobileStyles": {},
+               "tabletStyles": {}
+              },
+              {
+               "attributes": {
+                "type": "submit"
+               },
+               "baseStyles": {},
+               "blockId": "66daa6b408",
+               "children": [],
+               "classes": [
+                "quote-button"
+               ],
+               "customAttributes": {},
+               "element": "button",
+               "innerHTML": "Decline",
+               "mobileStyles": {},
+               "tabletStyles": {}
+              }
+             ],
+             "classes": [],
+             "customAttributes": {},
+             "dynamicValues": [
+              {
+               "comesFrom": "dataScript",
+               "key": "quote.name",
+               "property": "data-quote",
+               "type": "attribute"
+              },
+              {
+               "comesFrom": "dataScript",
+               "key": "quote.token",
+               "property": "data-token",
+               "type": "attribute"
+              }
+             ],
+             "element": "form",
+             "mobileStyles": {},
+             "tabletStyles": {}
+            }
+           ],
+           "classes": [],
+           "customAttributes": {},
+           "element": "details",
+           "mobileStyles": {},
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "quote.can_decline"
+           }
+          },
+          {
+           "attributes": {},
+           "baseStyles": {},
+           "blockId": "400548e0c5",
+           "children": [],
+           "classes": [
+            "form-done"
+           ],
+           "customAttributes": {},
+           "dynamicValues": [
+            {
+             "comesFrom": "dataScript",
+             "key": "quote.accepted",
+             "property": "innerHTML",
+             "type": "key"
+            }
+           ],
+           "element": "p",
+           "innerHTML": "",
+           "mobileStyles": {},
+           "tabletStyles": {},
+           "visibilityCondition": {
+            "comesFrom": "dataScript",
+            "key": "quote.accepted"
+           }
           },
           {
            "attributes": {
-            "type": "submit"
+            "data-shop": "quote-result",
+            "hidden": "hidden"
            },
-           "baseStyles": {
-            "backgroundColor": "var(--6a70d365-ff72-446b-b3ce-e700d422c404, #0B0B0C)",
-            "borderColor": "var(--6a70d365-ff72-446b-b3ce-e700d422c404, #0B0B0C)",
-            "borderRadius": "999px",
-            "borderStyle": "solid",
-            "borderWidth": "1px",
-            "color": "var(--14e519f0-b9a6-4acd-ae4a-f8e5664c13fa, #FFFFFF)",
-            "fontFamily": "DM Mono",
-            "fontSize": "11px",
-            "gridColumn": "span 2",
-            "height": "fit-content",
-            "letterSpacing": "0.14em",
-            "marginTop": "10px",
-            "padding": "14px 28px",
-            "textAlign": "center",
-            "textDecoration": "none",
-            "textTransform": "uppercase",
-            "width": "100%"
-           },
-           "blockId": "400548e0c5",
+           "baseStyles": {},
+           "blockId": "e06c20c8ac",
            "children": [],
-           "classes": [],
+           "classes": [
+            "form-done"
+           ],
            "customAttributes": {},
-           "element": "button",
-           "innerHTML": "Accept quote and place order",
+           "element": "p",
+           "innerHTML": "",
            "mobileStyles": {},
            "tabletStyles": {}
           }
          ],
          "classes": [
-          "account-form"
+          "document-actions"
          ],
          "customAttributes": {},
-         "dynamicValues": [
-          {
-           "comesFrom": "dataScript",
-           "key": "quote.name",
-           "property": "data-quote",
-           "type": "attribute"
-          },
-          {
-           "comesFrom": "dataScript",
-           "key": "quote.token",
-           "property": "data-token",
-           "type": "attribute"
-          }
-         ],
-         "element": "form",
+         "element": "div",
          "mobileStyles": {},
-         "tabletStyles": {},
-         "visibilityCondition": {
-          "comesFrom": "dataScript",
-          "key": "quote.can_accept"
-         }
+         "tabletStyles": {}
         },
         {
          "attributes": {
@@ -1135,7 +1124,7 @@
  "idx": 0,
  "is_standard": 0,
  "is_template": 1,
- "modified": "2026-11-10 10:28:31.865121",
+ "modified": "2026-12-23 10:43:40.424057",
  "modified_by": "Administrator",
  "name": "page-3d384d47",
  "owner": "Administrator",

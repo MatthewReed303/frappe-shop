@@ -80,7 +80,8 @@
 
 	async function refreshCartCount() {
 		if (!document.querySelector('[data-shop="cart-count"]')) return;
-		if (window.page_data && window.page_data.cart) {
+		// a quote paid at checkout isn't the shopper's cart: their own count is asked for
+		if (window.page_data && window.page_data.cart && !window.page_data.document) {
 			updateCartCount(window.page_data.cart.item_count || 0);
 			return;
 		}
@@ -637,7 +638,9 @@
 			});
 			if (seq !== checkout.seq) return null;
 			checkout.quote = quote;
-			hideError(form);
+			// the reason an order wasn't placed stays shown when its total is worked out again
+			if (!checkout.keepError) hideError(form);
+			checkout.keepError = false;
 			renderQuote(form, quote);
 			return quote;
 		} catch (error) {
@@ -788,6 +791,7 @@
 			checkout.submitting = false;
 			showError(error.message, form);
 			if (submit) submit.disabled = false;
+			checkout.keepError = true;
 			scheduleQuote(0);
 		}
 	}

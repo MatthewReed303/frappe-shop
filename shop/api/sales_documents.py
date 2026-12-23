@@ -10,6 +10,7 @@ from frappe.utils import add_days, cint, flt, nowdate
 from shop import sales_documents as sd
 from shop.api import only_managers
 from shop.storefront import totals
+from shop.storefront.documents import note
 
 KIND_FILTERS = {
 	sd.QUOTE: ("Quotation", {"select_print_heading": ["!=", sd.ESTIMATE_HEADING]}),
@@ -95,7 +96,11 @@ def get_document(doctype: str, name: str) -> dict:
 		"doctype": doctype,
 		"kind": sd.kind_of(doc),
 		"status": sd.status(doc),
-		"editable": doc.docstatus == 0 and not (doctype == "Sales Invoice" and doc.get("shop_sent_on")),
+		# an invoice made from an order has the order's lines
+		"editable": doc.docstatus == 0
+		and not doc.get("shop_sent_on")
+		and not any(row.get("sales_order") for row in doc.items),
+		"can_send": doc.docstatus == 0 and not doc.get("shop_sent_on"),
 		"customer": customer,
 		"customer_name": doc.customer_name,
 		"contact_email": doc.contact_email,
@@ -104,7 +109,7 @@ def get_document(doctype: str, name: str) -> dict:
 			{
 				"item_code": row.item_code,
 				"item_name": row.item_name,
-				"description": "" if row.description == row.item_name else row.description,
+				"description": (row.description or "") if sd.is_custom_line(row) else note(row),
 				"qty": row.qty,
 				"rate": row.rate,
 				"custom": sd.is_custom_line(row),
