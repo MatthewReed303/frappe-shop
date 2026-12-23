@@ -235,12 +235,6 @@ TEMPLATES = {
 			'<p><a href="{{ desk_url }}">Open the opportunity</a></p>'
 		),
 	),
-	"quote_changed_staff": (
-		"Shop: Quote Prices Changed",
-		QUOTATION,
-		_lt("Quote {{ doc.name }} can't be accepted: prices have changed"),
-		_lt('<p>{{ note | e }}</p><p><a href="{{ desk_url }}">Open the quotation</a></p>'),
-	),
 	"quote_ready": (
 		"Shop: Quote Ready",
 		QUOTATION,

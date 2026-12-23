@@ -22,10 +22,14 @@ from shop.theme_generators.store_ui import (
 	card_summary,
 	catalog_menu_button,
 	catalog_menu_panel,
+	checkout_document,
 	currency_picker,
+	document_actions,
+	document_details,
 	forgot_password,
 	form_error,
 	hint,
+	line_note,
 	listing,
 	notice,
 	online_only,
@@ -3047,6 +3051,7 @@ def checkout_blocks(refs):
 						styles={"color": refs["muted"], "fontSize": "12px", "height": "fit-content", "width": "fit-content"},
 						dynamicValues=[dv("qty", "innerHTML")],
 					),
+					line_note(),
 				],
 			),
 			block(
@@ -3072,7 +3077,7 @@ def checkout_blocks(refs):
 				{"display": "flex", "flexDirection": "column", "gap": "12px", "width": "100%"},
 				name="Summary Items",
 			),
-			coupon_box(refs),
+			block("div", name="Checkout Coupon", visibilityCondition={"key": "coupons", "comesFrom": "dataScript"}, styles={"width": "100%"}, children=[coupon_box(refs)]),
 			block(
 				"div",
 				name="Checkout Totals",
@@ -3099,6 +3104,7 @@ def checkout_blocks(refs):
 		[
 			heading(refs, "Checkout", size="26px", mobile_size="22px"),
 			error_banner(refs),
+			checkout_document(refs),
 			block(
 				"div",
 				name="Empty Checkout",
@@ -3771,37 +3777,27 @@ def trade_blocks(refs):
 
 
 def quote_blocks(refs):
-	"""A quotation sent to the customer, accepted and paid online."""
-	method = block("label", classes=["checkout-option"], children=[
-		block("input", attrs={"type": "radio", "name": "payment_method", "required": "required"}, dynamicValues=[dv("method", "value", "attribute")]),
-		block("span", text="Payment", classes=["checkout-option-label"], dynamicValues=[dv("label", "innerHTML")]),
-		block("small", text="", classes=["checkout-option-price"], dynamicValues=[dv("fee_note", "innerHTML")]),
-	])
-	form = block("form", name="Quote Form", attrs={"data-shop": "quote-form"}, classes=["account-form"],
-				 visibilityCondition={"key": "quote.can_accept", "comesFrom": "dataScript"},
-				 dynamicValues=[dv("quote.name", "data-quote", "attribute"), dv("quote.token", "data-token", "attribute")],
-				 children=[
-					 form_section_label(refs, "Pay by"),
-					 repeater("quote.payment_methods", method, {"display": "flex", "flexDirection": "column", "gap": "8px", "gridColumn": "span 2", "width": "100%"}),
-					 terms_box(),
-					 form_error(),
-					 submit_button(refs, "Accept quote and place order"),
-				 ])
+	"""A quote or estimate sent to the customer: paid for at checkout, or accepted or declined."""
 	card = block("div", name="Quote Card", visibilityCondition={"key": "quote", "comesFrom": "dataScript"}, styles={"width": "100%"}, children=[summary_card(refs, [
 		block("div", styles={"display": "flex", "justifyContent": "space-between", "width": "100%"}, children=[
-			block("h2", text="Quote", styles={"fontSize": "15px", "fontWeight": "600", "height": "fit-content", "width": "fit-content"},
-				  dynamicValues=[dv("quote.name", "innerHTML")]),
+			block("div", styles={"display": "flex", "flexDirection": "column", "gap": "2px"}, children=[
+				block("p", text="", styles={"color": refs["muted"], "fontSize": "12px", "height": "fit-content", "width": "fit-content"},
+					  dynamicValues=[dv("quote.kind", "innerHTML")]),
+				block("h2", text="Quote", styles={"fontSize": "15px", "fontWeight": "600", "height": "fit-content", "width": "fit-content"},
+					  dynamicValues=[dv("quote.name", "innerHTML")]),
+			]),
 			block("p", text="", styles={"color": refs["badge"], "fontSize": "13px", "fontWeight": "600", "height": "fit-content", "width": "fit-content"},
 				  dynamicValues=[dv("quote.status", "innerHTML")]),
 		]),
 		hint(refs, dynamicValues=[dv("quote.valid_till", "innerHTML")]),
+		*document_details(refs),
 		html_block("quote.lines_html", "Quote Lines", ["order-totals"]),
 	])])
 	return page_shell(refs, "Your quote", [
 		block("p", text="This quote link isn't valid. Check the link in your email, or contact us.",
 			  visibilityCondition={"key": "quote_invalid", "comesFrom": "dataScript"}, classes=["checkout-hint"]),
 		card,
-		form,
+		document_actions(),
 		block("a", text="View the order", attrs={"href": "/account/orders"}, classes=["order-pay-button"],
 			  visibilityCondition={"key": "quote.order_url", "comesFrom": "dataScript"},
 			  dynamicValues=[dv("quote.order_url", "href", "attribute")]),

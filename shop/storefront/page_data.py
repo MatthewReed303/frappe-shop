@@ -508,7 +508,14 @@ def cart_page() -> dict:
 
 @frappe.whitelist(allow_guest=True)
 def checkout_page() -> dict:
-	return {"store": store_details(), **checkout.get_checkout_summary()}
+	form = frappe.form_dict
+	try:
+		summary = checkout.get_checkout_summary(form.get("quote"), form.get("token"))
+	except (frappe.PermissionError, frappe.ValidationError) as error:
+		# a quote's link that can't be paid any more says why, over an empty checkout
+		frappe.clear_messages()
+		summary = dict(checkout.get_checkout_summary(), document=None, document_error=str(error))
+	return {"store": store_details(), **summary}
 
 
 @frappe.whitelist(allow_guest=True)
@@ -611,18 +618,15 @@ def account_html(customers: list[str]) -> str:
 	)
 	if quotes:
 		html += f"<h2>{esc(_('Quotes'))}</h2><div class='account-table'>"
-		from frappe.utils import getdate, nowdate
-
-		from shop.storefront.quotes import quote_status
+		from shop import sales_documents
+		from shop.storefront.documents import customer_status
 
 		for row in quotes:
-			expired = bool(row.valid_till and getdate(row.valid_till) < getdate(nowdate()))
-			closed = row.status in ("Lost", "Cancelled")
-			ordered = "Ordered" if row.status == "Ordered" else None
-			state = quote_status(row, ordered, expired, closed)
+			state = sales_documents.status(frappe.get_doc("Quotation", row.name))
 			# a lost or expired quote has nothing to open
-			can_open = row.docstatus == 1 and (ordered or not (expired or closed))
+			can_open = row.docstatus == 1 and state not in ("Expired", "Lost", "Cancelled")
 			link = store_url(f"quote/{row.name}?token={row.shop_access_token}") if can_open else ""
+			state = customer_status(state)
 			total = flt(row.rounded_total) or flt(row.grand_total)
 			html += (
 				f'<div class="account-row"><span>{esc(row.name)}</span><span>{esc(frappe.utils.formatdate(row.transaction_date))}</span>'

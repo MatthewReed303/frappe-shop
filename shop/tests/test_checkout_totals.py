@@ -644,15 +644,15 @@ class TestCheckoutTotals(IntegrationTestCase):
 		# the customer opens the emailed link without signing in
 		with self.set_user("Guest"):
 			summary = quotes.quote_summary(quotation.name, quotation.shop_access_token)
-		self.assertTrue(summary["can_accept"])
-		self.assertIn("bank", [method["method"] for method in summary["payment_methods"]])
+		self.assertTrue(summary["pay_url"])
+		self.assertIn("bank", [method["method"] for method in quotes.quote_payment_methods(quotation)])
 		order = quotes.make_order(quotation)
 		order.insert(ignore_permissions=True)
 		order.submit()
 		self.assertEqual(flt(order.grand_total), flt(quotation.grand_total))
 
-	def test_a_quote_isnt_accepted_at_other_prices(self):
-		from shop.storefront import quotes
+	def test_a_quote_is_paid_at_its_prices_after_the_store_changes_them(self):
+		from shop.storefront import checkout, quotes
 
 		rule = self.quantity_break(3, 15)
 		self.set(allow_quote_requests=1)
@@ -660,6 +660,7 @@ class TestCheckoutTotals(IntegrationTestCase):
 		result = quotes.request_quote(customer=BUYER, address=self.home_address)
 		quotation = frappe.get_doc("Quotation", result["quote"])
 		quotation.submit()
+		quoted = flt(next(row for row in quotation.items if row.item_code == ITEM).rate)
 		# after the quote is sent, the store raises the price and ends the quantity break
 		price = frappe.db.get_value(
 			"Item Price", {"item_code": ITEM, "price_list": frappe.get_cached_doc("Shop Settings").price_list}
@@ -668,20 +669,22 @@ class TestCheckoutTotals(IntegrationTestCase):
 		self.addCleanup(frappe.db.set_value, "Item Price", price, "price_list_rate", self.price)
 		frappe.db.set_value("Pricing Rule", rule, "disable", 1)
 
-		orders = frappe.db.count("Sales Order")
-		with patch("frappe.enqueue") as enqueue, self.set_user("Guest"):
-			with self.assertRaisesRegex(frappe.ValidationError, "prices have changed"):
-				quotes.accept_quote(quotation.name, quotation.shop_access_token, "bank")
-		self.assertEqual(frappe.db.count("Sales Order"), orders)
-		staff = enqueue.call_args.kwargs
-		self.assertEqual(staff["quotation"], quotation.name)
-
-		quotes.tell_staff_prices_changed(quotation.name, staff["order_total"])
-		quotes.tell_staff_prices_changed(quotation.name, staff["order_total"])
-		notes = frappe.get_all(
-			"Comment", filters={"reference_name": quotation.name, "content": ["like", "%would now cost%"]}
-		)
-		self.assertEqual(len(notes), 1)
+		token = quotation.shop_access_token
+		with self.set_user("Guest"):
+			quote = checkout.quote(
+				address=self.home_address, payment_method="bank", quote=quotation.name, token=token
+			)
+			placed = checkout.place_order(
+				customer=BUYER,
+				address=self.home_address,
+				payment_method="bank",
+				accept_terms=1,
+				expected_total=quote["total"],
+				quote=quotation.name,
+				token=token,
+			)
+		order = frappe.get_doc("Sales Order", placed["sales_order"])
+		self.assertEqual(flt(next(row for row in order.items if row.item_code == ITEM).rate), quoted)
 
 	def test_stock_an_order_waits_for_isnt_sold_again(self):
 		from shop.storefront import stock

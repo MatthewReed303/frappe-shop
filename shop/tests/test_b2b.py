@@ -567,21 +567,35 @@ class TestTradeAccounts(IntegrationTestCase):
 		self.assertEqual(quotation.shop_request_message, "PO 123")
 		quotation.submit()
 		quotes.send_quote(quotation.name)
-		summary = quotes.quote_summary(quotation.name, quotation.shop_access_token)
-		self.assertTrue(summary["can_accept"])
+		token = quotation.shop_access_token
+		summary = quotes.quote_summary(quotation.name, token)
+		self.assertIn(f"checkout?quote={quotation.name}", summary["pay_url"])
+		self.assertTrue(summary["can_decline"])
+		self.assertFalse(summary["can_accept"])
 		with self.assertRaises(frappe.PermissionError):
 			quotes.quote_summary(quotation.name, "wrong-token")
 		frappe.set_user("Guest")
-		accepted = quotes.accept_quote(
-			quotation.name, quotation.shop_access_token, totals.BANK, accept_terms=1
+		quote = checkout.quote(
+			address=self.address, payment_method=totals.BANK, quote=quotation.name, token=token
+		)
+		placed = checkout.place_order(
+			customer={"email": "quote.buyer@example.com", "full_name": "Quote Buyer"},
+			address=self.address,
+			payment_method=totals.BANK,
+			accept_terms=1,
+			expected_total=quote["total"],
+			quote=quotation.name,
+			token=token,
 		)
 		frappe.set_user("Administrator")
-		order = frappe.get_doc("Sales Order", accepted["sales_order"])
-		self.assertEqual(flt(order.grand_total), flt(quotation.grand_total))
+		order = frappe.get_doc("Sales Order", placed["sales_order"])
+		self.assertEqual(order.items[0].prevdoc_docname, quotation.name)
+		self.assertEqual(flt(order.items[0].rate), flt(quotation.items[0].rate))
 		self.assertEqual(order.shop_payment_method, totals.BANK)
-		self.assertIn(order.shop_access_token, accepted["redirect"])
+		self.assertEqual(quotes.quote_summary(quotation.name, token)["status"], "Ordered")
 		with self.assertRaises(frappe.ValidationError):
-			quotes.accept_quote(quotation.name, quotation.shop_access_token, totals.BANK, accept_terms=1)
+			frappe.set_user("Guest")
+			checkout.quote(address=self.address, quote=quotation.name, token=token)
 
 	def test_a_quote_is_paid_online_only_through_a_gateway_in_its_currency(self):
 		from unittest.mock import patch

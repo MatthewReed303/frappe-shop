@@ -109,6 +109,15 @@ small.checkout-option-price {{ font-weight:400; color:{muted}; font-size:12px; }
 .order-qty {{ color:{muted}; }}
 .order-qty::before {{ content:"× "; }}
 .order-amount {{ font-weight:600; }}
+.order-item-note {{ display:block; color:{muted}; font-size:12px; margin-top:2px; white-space:pre-line; }}
+.document-note {{ background:{card}; border-radius:{radius}; padding:12px 14px; font-size:13px; line-height:1.6; margin:0; white-space:pre-line; width:100%; box-sizing:border-box; }}
+.document-actions {{ display:flex; flex-direction:column; align-items:flex-start; gap:10px; width:100%; }}
+.document-actions button.order-pay-button {{ border:0; cursor:pointer; font:inherit; font-weight:600; }}
+.document-actions details {{ width:100%; }}
+.document-actions summary {{ cursor:pointer; font-size:13px; text-decoration:underline; }}
+.document-actions form {{ display:flex; flex-direction:column; gap:8px; margin-top:8px; }}
+.document-actions textarea {{ font:inherit; font-size:14px; padding:9px 10px; color:{ink}; background:{paper}; border:1px solid {line}; border-radius:{radius}; min-height:80px; resize:vertical; }}
+.document-actions .quote-button {{ align-self:flex-start; margin-top:0; }}
 .order-totals {{ display:flex; flex-direction:column; gap:6px; }}
 .order-payment {{ border:1px solid {line}; border-radius:{radius}; padding:16px 18px; font-size:13px; line-height:1.6; }}
 .order-payment h3 {{ margin:0 0 8px; font-size:15px; }}
@@ -430,6 +439,61 @@ def online_only(target: dict) -> dict:
 	"""The block, shown only for a product sold online, not one sold by quote."""
 	target["visibilityCondition"] = {"key": "product.sold_online", "comesFrom": "dataScript"}
 	return target
+
+
+def document_details(refs):
+	"""What staff wrote on a quote for its customer: a note, the lead time and the customer's reference."""
+	return [
+		block("p", text="", name="Document Note", classes=["document-note"],
+			  visibilityCondition={"key": "quote.note", "comesFrom": "dataScript"}, dynamicValues=[dv("quote.note", "innerHTML")]),
+		hint(refs, visibilityCondition={"key": "quote.lead_time", "comesFrom": "dataScript"}, dynamicValues=[dv("quote.lead_time", "innerHTML")]),
+		hint(refs, visibilityCondition={"key": "quote.reference", "comesFrom": "dataScript"}, dynamicValues=[dv("quote.reference", "innerHTML")]),
+	]
+
+
+def checkout_document(refs):
+	"""At checkout for a quote: which one is being paid, and what staff wrote on it."""
+	shown = lambda key: {"key": key, "comesFrom": "dataScript"}  # noqa: E731
+	return block("div", name="Checkout Document", styles={"width": "100%"}, children=[
+		block("div", classes=["document-actions"], visibilityCondition=shown("document"), children=[
+			block("p", text="", styles={"fontSize": "14px", "fontWeight": "600", "margin": "0"}, dynamicValues=[dv("document.heading", "innerHTML")]),
+			block("p", text="", classes=["document-note"], visibilityCondition=shown("document.note"), dynamicValues=[dv("document.note", "innerHTML")]),
+			hint(refs, visibilityCondition=shown("document.lead_time"), dynamicValues=[dv("document.lead_time", "innerHTML")]),
+		]),
+		block("p", text="", classes=["document-note"], visibilityCondition=shown("document_error"), dynamicValues=[dv("document_error", "innerHTML")]),
+	])
+
+
+def line_note():
+	"""A line's note under its name, on a quote paid at checkout."""
+	return block("p", text="", classes=["order-item-note"], dynamicValues=[dv("note", "innerHTML")])
+
+
+def document_actions():
+	"""What the customer can do with a quote: pay for it at checkout, or accept it, or decline it and
+	say why."""
+	shown = lambda key: {"key": key, "comesFrom": "dataScript"}  # noqa: E731
+	ids = [dv("quote.name", "data-quote", "attribute"), dv("quote.token", "data-token", "attribute")]
+	return block("div", name="Quote Actions", classes=["document-actions"], children=[
+		block("a", text="Pay now", classes=["order-pay-button"], visibilityCondition=shown("quote.pay_url"),
+			  dynamicValues=[dv("quote.pay_url", "href", "attribute")]),
+		block("p", text="Choose the shipping and how to pay at checkout.", classes=["checkout-note"],
+			  visibilityCondition=shown("quote.pay_url")),
+		block("button", text="Accept", attrs={"type": "button", "data-shop": "quote-accept"}, classes=["order-pay-button"],
+			  visibilityCondition=shown("quote.can_accept"), dynamicValues=ids),
+		block("details", name="Decline", visibilityCondition=shown("quote.can_decline"), children=[
+			block("summary", text="Decline"),
+			block("form", attrs={"data-shop": "quote-decline"}, dynamicValues=ids, children=[
+				block("textarea", attrs={"name": "reason", "rows": "3", "aria-label": "Why you're declining",
+										 "placeholder": "Tell us why, if you like"}),
+				form_error(),
+				block("button", text="Decline", attrs={"type": "submit"}, classes=["quote-button"]),
+			]),
+		]),
+		block("p", text="", classes=["form-done"], visibilityCondition=shown("quote.accepted"),
+			  dynamicValues=[dv("quote.accepted", "innerHTML")]),
+		block("p", text="", attrs={"data-shop": "quote-result", "hidden": "hidden"}, classes=["form-done"]),
+	])
 
 
 def quote_request_form():

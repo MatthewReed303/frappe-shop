@@ -29,6 +29,7 @@ def get_checkout_summary(quote: str | None = None, token: str | None = None) -> 
 		"quotes_enabled": "true" if settings.get("allow_quote_requests") else None,
 		"waiting_order": None if cart and cart.items else waiting_order(),
 		"buying_for_html": pricing.buying_for_html() or None,
+		"coupons": "true",
 		"document": None,
 	}
 	if cart and cart.get("quotation"):
@@ -42,6 +43,7 @@ def get_checkout_summary(quote: str | None = None, token: str | None = None) -> 
 				payment_methods=documents.payment_methods(cart),
 				prefill=dict(summary["prefill"], **documents.prefill(cart)),
 				quotes_enabled=None,
+				coupons=None,
 				waiting_order=None,
 				buying_for_html=None,
 				bank_currency_note=None,
@@ -348,10 +350,11 @@ def make_order(
 	if cart.get("quotation"):
 		from shop.storefront import documents
 
+		# staff sent the quotation: its customer pays it however many orders they have unpaid
 		party = documents.party(cart)
 	else:
 		party = get_or_create_customer(customer)
-	limit_unpaid_orders(party, payment_method)
+		limit_unpaid_orders(party, payment_method)
 	shipping_address = create_address(party, customer, order_quote.address or address)
 	sales_order = create_sales_order(
 		cart,

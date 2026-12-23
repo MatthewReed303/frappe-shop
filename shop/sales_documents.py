@@ -403,6 +403,7 @@ def order_from(quotation):
 	if quotation.docstatus != 1 or status(quotation) in ("Ordered", "Declined", "Lost", "Cancelled"):
 		frappe.throw(_("{0} can't be made into an order").format(quotation.name))
 	order = make_sales_order(quotation.name)
+	keep_quoted_prices(order, quotation)
 	order.delivery_date = add_days(nowdate(), cint(totals.settings().get("delivery_days")))
 	for row in order.items:
 		row.delivery_date = order.delivery_date
@@ -411,6 +412,30 @@ def order_from(quotation):
 	order.shop_access_token = frappe.generate_hash(length=32)
 	freeze(order)
 	return order
+
+
+QUOTED_PRICE_FIELDS = (
+	"price_list_rate",
+	"discount_percentage",
+	"discount_amount",
+	"margin_type",
+	"margin_rate_or_amount",
+	"rate",
+)
+
+
+def keep_quoted_prices(order, quotation) -> None:
+	"""Each line at the price it was quoted, whatever the store's prices and rules are now: ERPNext
+	prices a Sales Order made from a quotation again."""
+	quoted = {row.name: row for row in quotation.items}
+	for row in order.items:
+		source = quoted.get(row.get("quotation_item"))
+		if source:
+			row.update({field: source.get(field) for field in QUOTED_PRICE_FIELDS})
+	order.additional_discount_percentage = quotation.additional_discount_percentage
+	order.discount_amount = quotation.discount_amount
+	freeze(order)
+	totals.calculate(order)
 
 
 def invoice_from(order, quotation=None):

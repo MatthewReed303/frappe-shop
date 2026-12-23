@@ -595,6 +595,12 @@
 			.join("");
 	}
 
+	// a quote paid at checkout: its link names it, and every checkout call says which
+	function checkoutDocument() {
+		const params = new URLSearchParams(window.location.search);
+		return params.get("quote") ? { quote: params.get("quote"), token: params.get("token") || undefined } : {};
+	}
+
 	function checkoutChoice(form) {
 		const data = new FormData(form);
 		const currency = form.querySelector('select[name="currency"]');
@@ -624,7 +630,11 @@
 		const totalsBox = document.querySelector('[data-shop="checkout-totals"]');
 		totalsBox && totalsBox.setAttribute("aria-busy", "true");
 		try {
-			const quote = await call("shop.storefront.checkout.quote", { address: formAddress(form), ...checkoutChoice(form) });
+			const quote = await call("shop.storefront.checkout.quote", {
+				address: formAddress(form),
+				...checkoutChoice(form),
+				...checkoutDocument(),
+			});
 			if (seq !== checkout.seq) return null;
 			checkout.quote = quote;
 			hideError(form);
@@ -771,6 +781,7 @@
 				po_no: data.get("po_no") || undefined,
 				order_note: data.get("order_note") || undefined,
 				expected_total: quote.total,
+				...checkoutDocument(),
 			});
 			window.location.href = result.payment_url || result.confirmation_url;
 		} catch (error) {
@@ -798,19 +809,41 @@
 		}
 	}
 
-	async function acceptQuote(form) {
-		const data = new FormData(form);
+	function quoteDone(message) {
+		const done = document.querySelector('[data-shop="quote-result"]');
+		if (done) {
+			done.textContent = message;
+			done.hidden = false;
+		}
+		document.querySelectorAll('[data-shop="quote-accept"], details:has([data-shop="quote-decline"])').forEach((element) => {
+			element.hidden = true;
+		});
+	}
+
+	async function acceptQuote(button) {
+		button.disabled = true;
+		try {
+			const result = await call("shop.storefront.documents.accept", {
+				name: button.dataset.quote,
+				token: button.dataset.token,
+			});
+			quoteDone(result.message);
+		} catch (error) {
+			showError(error.message);
+			button.disabled = false;
+		}
+	}
+
+	async function declineQuote(form) {
 		const submit = form.querySelector('[type="submit"]');
 		if (submit) submit.disabled = true;
 		try {
-			const result = await call("shop.storefront.quotes.accept_quote", {
+			const result = await call("shop.storefront.documents.decline", {
 				name: form.dataset.quote,
 				token: form.dataset.token,
-				payment_method: data.get("payment_method"),
-				accept_terms: data.get("accept_terms") ? 1 : 0,
-				business_buyer: data.get("business_buyer") ? 1 : 0,
+				reason: new FormData(form).get("reason") || "",
 			});
-			window.location.href = result.redirect;
+			quoteDone(result.message);
 		} catch (error) {
 			showError(error.message, form);
 			if (submit) submit.disabled = false;
@@ -904,6 +937,7 @@
 		else if (action === "qty-dec") setQty(target, rowQty(target) - 1);
 		else if (action === "remove") setQty(target, 0);
 		else if (action === "request-quote") submitQuoteRequest(target);
+		else if (action === "quote-accept") acceptQuote(target);
 		else if (action === "forgot-password") forgotPassword(target.closest("form"));
 	});
 
@@ -951,9 +985,9 @@
 				),
 				accept_terms: data.get("accept_terms") ? 1 : 0,
 			}));
-		} else if (form.dataset.shop === "quote-form") {
+		} else if (form.dataset.shop === "quote-decline") {
 			event.preventDefault();
-			acceptQuote(form);
+			declineQuote(form);
 		} else if (form.dataset.shop === "review-form") {
 			event.preventDefault();
 			submitReview(form);

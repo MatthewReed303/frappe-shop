@@ -27,6 +27,23 @@ def load(name: str, token: str | None):
 	raise frappe.PermissionError
 
 
+# a document's state as its customer reads it
+CUSTOMER_STATUS = {
+	"Draft": "Being prepared",
+	"Sent": "Ready to accept",
+	"Accepted": "Accepted",
+	"Declined": "Declined",
+	"Lost": "Closed",
+	"Cancelled": "Closed",
+	"Expired": "Expired",
+	"Ordered": "Ordered",
+}
+
+
+def customer_status(state: str) -> str:
+	return _(CUSTOMER_STATUS.get(state, state))
+
+
 def can_take_up(doc) -> bool:
 	return doc.docstatus == 1 and sd.status(doc) in ("Sent", "Accepted")
 
@@ -155,8 +172,9 @@ def summary(cart) -> dict:
 		"document": {
 			"name": doc.name,
 			"kind": _(sd.kind_of(doc)),
+			"heading": _("Paying for {0} {1}").format(_(sd.kind_of(doc)).lower(), doc.name),
 			"note": doc.get("shop_note") or "",
-			"lead_time": doc.get("shop_lead_time") or "",
+			"lead_time": _("Lead time: {0}").format(doc.shop_lead_time) if doc.get("shop_lead_time") else "",
 		},
 	}
 
